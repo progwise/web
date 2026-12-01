@@ -14,7 +14,7 @@ Content lives in `src/pages/index.astro` and styling in `src/styles/global.css`.
 
 ## Sessions
 
-The sessions of the series are in `src/data/sessions.ts`, one entry each: date, title, who it is for, and where people register. A session without `registrationUrl` is listed with "Registration opens soon". A session with a `price` gets "Book a seat" and the price on its link; payment itself is taken where people register.
+The sessions of the series are in `src/data/sessions.ts`, one entry each: date, title, who it is for, and where people register. A session without `registrationUrl` is listed with "Registration opens soon". A session with a `price` gets "Book a seat" and the price on its link; payment itself is taken where people register. What the page says about cost follows the entries: while no session has a price, the top of the page says the sessions are free; once one has, that sentence goes and every session says "Free" or its price.
 
 `public/series.png` is the image shown when the site is shared as a link.
 

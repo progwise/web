@@ -13,9 +13,13 @@ const day = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
   timeZone: "UTC",
 });
+// What the page says about cost follows the sessions: while none has a price
+// the hero says they are free; once one has, each session says its own.
+const allFree = sessions.every((session) => !session.price);
 const listed = sessions.map((session) => ({
   ...session,
   day: day.format(new Date(`${session.date}T12:00:00Z`)),
+  cost: allFree ? undefined : (session.price ?? "Free"),
   action: session.price ? `Book a seat, ${session.price}` : "Register",
 }));
 ---
@@ -76,8 +80,8 @@ const listed = sessions.map((session) => ({
           leaves you with something to use in your own work the same day.
         </p>
         <p class="status">
-          The talk is in German; slides and code are in English. Sessions are
-          free, and seats are limited.
+          The talk is in German; slides and code are in English.
+          {allFree ? "Sessions are free, and seats are limited." : "Seats are limited."}
         </p>
       </section>
       <section class="section" id="sessions">
@@ -89,6 +93,7 @@ const listed = sessions.map((session) => ({
                 <p class="session-when">
                   <time datetime={session.date}>{session.day}</time> ·{" "}
                   {series.time} · {session.audience}
+                  {session.cost && ` · ${session.cost}`}
                 </p>
                 <h3>{session.title}</h3>
                 {session.registrationUrl ? (
