@@ -1,5 +1,23 @@
 ---
 import "../styles/global.css";
+import { series, sessions } from "../data/sessions";
+
+const title = `progwise — ${series.name}`;
+const description =
+  "A series of live sessions on building software with AI, from wish to release. Each session shows one step live on a real task, in 45 minutes.";
+
+const day = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const listed = sessions.map((session) => ({
+  ...session,
+  day: day.format(new Date(`${session.date}T12:00:00Z`)),
+  action: session.price ? `Book a seat, ${session.price}` : "Register",
+}));
 ---
 
 <!doctype html>
@@ -7,24 +25,19 @@ import "../styles/global.css";
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="Progwise is building the next-generation platform for developers and their customers to create, maintain, and evolve software with AI agents, engineering guardrails, and human expertise."
-    />
+    <meta name="description" content={description} />
     <meta name="theme-color" content="#ffffff" />
-    <meta
-      property="og:title"
-      content="Progwise — You shape. Agents build. Experts guide."
-    />
-    <meta
-      property="og:description"
-      content="Explore the platform Progwise is building for developers and their customers to create, maintain, and evolve software with AI."
-    />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.progwise.net/" />
+    <meta property="og:image" content="https://www.progwise.net/series.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://www.progwise.net/" />
     <link rel="icon" href="/favicon.svg" />
-    <title>Progwise — You shape. Agents build. Experts guide.</title>
+    <title>{title}</title>
   </head>
   <body>
     <a class="skip" href="#main">
@@ -42,142 +55,95 @@ import "../styles/global.css";
         progwise
       </a>
       <nav aria-label="Main navigation">
-        <a href="#platform">The platform</a>
-        <a href="#how">How it works</a>
-        <a href="#contact">Let’s talk</a>
+        <a href="#sessions">Sessions</a>
+        <a href="#about">About</a>
+        <a href="#verq">verQ</a>
+        <a href="#contact">Contact</a>
       </nav>
     </header>
     <main id="main">
       <section class="hero">
-        <p class="eyebrow">The next chapter of building software</p>
-        <h1>You shape. Agents build. Experts guide.</h1>
+        <p class="eyebrow">
+          {series.season} · Live sessions, Thursdays at {series.time}
+        </p>
+        <h1>{series.name}</h1>
         <p class="intro">
-          A shared platform for developers and their customers to create,
-          maintain, and evolve software with AI.
+          A series of live sessions on building software with AI, from wish to
+          release.
         </p>
         <p>
-          Software development is becoming a business-driven process. The people
-          who know the business decide what the software should do. Developers
-          and designers are the experts they bring in.
+          Each session shows one step live on a real task, in 45 minutes, and
+          leaves you with something to use in your own work the same day.
         </p>
         <p class="status">
-          The platform is in development at Progwise. This is the experience
-          we’re building.
-        </p>
-        <p>
-          Our ambition is a first version in days, followed by years of
-          continuous improvement, with lower delivery and maintenance costs.
+          The talk is in German; slides and code are in English. Sessions are
+          free, and seats are limited.
         </p>
       </section>
-      <section class="section" id="platform">
-        <h2>Your projects. Your customers. One shared process.</h2>
-        <h3>For developers and software companies</h3>
+      <section class="section" id="sessions">
+        <h2>{series.season}</h2>
+        <ol class="sessions" role="list">
+          {
+            listed.map((session) => (
+              <li>
+                <p class="session-when">
+                  <time datetime={session.date}>{session.day}</time> ·{" "}
+                  {series.time} · {session.audience}
+                </p>
+                <h3>{session.title}</h3>
+                {session.registrationUrl ? (
+                  <a class="session-action" href={session.registrationUrl}>
+                    {session.action}
+                  </a>
+                ) : (
+                  <p class="session-soon">Registration opens soon.</p>
+                )}
+              </li>
+            ))
+          }
+        </ol>
         <p>
-          Run your customer projects in one place. Code, pipelines, and
-          deployments are hosted on the platform, built on Git. Set the
-          engineering standards once, invite customers and designers, and bring
-          your expertise where it’s needed.
-        </p>
-        <p>
-          We’re starting with a few supported tech stacks, so agents, pipelines,
-          and deployments work the same way in every project. Bring existing
-          projects with their full Git history.
-        </p>
-        <h3>For business people and designers</h3>
-        <p>
-          Describe what you need in your own words. Your AI consultant asks
-          questions, suggests ideas, and prepares decisions you can approve,
-          decline, or refine. Your development team handles technical choices
-          and explains their impact on cost and timing.
+          More sessions follow from 14 January 2027.
+          <a href={series.calendarUrl}>Subscribe to the series</a> to hear when
+          registration opens.
         </p>
       </section>
-      <section class="section" id="how">
-        <h2>From the first request to the next release.</h2>
+      <section class="section" id="about">
+        <h2>Why this series</h2>
         <p>
-          The same steps take a project from its first version through every
-          improvement. Everyday changes stay in the business team’s hands,
-          without hiring a developer for every amendment.
+          AI now writes code faster than people do. What stays with us is saying
+          what is wanted, having the result checked, and deciding.
         </p>
-        <figure class="lifecycle">
-          <figcaption>How a project evolves</figcaption>
-          <ol role="list">
-            <li>
-              <strong>Start the project.</strong> The developer sets the
-              engineering rules and invites the customer.
-            </li>
-            <li>
-              <strong>Request.</strong> Describe a need, a problem, or an idea.
-              The AI consultant asks questions and proposes an outcome.
-            </li>
-            <li>
-              <strong>Agreed work.</strong> Agree what will be done and what
-              counts as done.
-              <span class="lifecycle-note">
-                Waiting for a decision or funding? Work resumes when it’s
-                available.
-              </span>
-            </li>
-            <li>
-              <strong>Change.</strong> Agents build it, run the checks, and
-              prepare a preview. The customer approves the outcome; developers
-              review the code where required.
-              <span class="lifecycle-note">
-                Needs revision? The same change is updated and reviewed again.
-              </span>
-            </li>
-            <li>
-              <strong>Release.</strong> The approved change goes live and is
-              recorded.
-              <span class="lifecycle-note">
-                The next improvement starts again at Request.
-              </span>
-            </li>
-          </ol>
-          <p class="lifecycle-archive">
-            <strong>Archive the project.</strong> Active work ends. Decisions,
-            changes, and release history are kept.
-          </p>
-        </figure>
-        <p class="lifecycle-terms">
-          For developers: agreed work is an issue, and a change is a branch and
-          pull request. The pull request is merged after the customer approves
-          the preview and any required code review is complete.
-        </p>
-        <details>
-          <summary>How we plan to protect existing software and data</summary>
-          <p>
-            Limited agent permissions, isolated previews, automated tests, and
-            specialist review provide safeguards. Backups, tested data
-            migrations, and verified recovery procedures protect existing data.
-            Release plans cover monitoring and recovery for both software and
-            databases.
-          </p>
-        </details>
-        <h3>Meet in the project office</h3>
         <p>
-          Meetings take place in a shared virtual office with rooms and people
-          you can walk up to. Review previews together and turn conversations
-          into recorded decisions and work.
+          The series walks through that process step by step: from a wish to an
+          issue, from an issue to a pull request, through review, to a release.
+          It also looks at the human side: what changes for the people who used
+          to write the code, and for the teams and customers who rely on it.
         </p>
-        <h3>Keep control of spending</h3>
         <p>
-          Project work is funded monthly in advance and starts after payment.
-          The platform tracks spending, updates forecasts, and warns when funds
-          run low. Chargeable work pauses when funding runs out, and additional
-          spending needs your agreement.
+          The sessions are run by Michael Vogt, who has been writing software
+          for 43 years.
+        </p>
+      </section>
+      <section class="section" id="verq">
+        <h2>What we are building: verQ</h2>
+        <p>
+          verQ organises how people and AI develop software together: what is
+          wanted, who does what, what was decided, what was reviewed and what is
+          delivered. The sessions show this process at work.
         </p>
         <p class="status">
-          Project funding is separate from the platform subscription. Platform
-          pricing is still being developed.
+          verQ is in development at progwise.
+          <a href="https://verq.dev">verq.dev</a>
         </p>
       </section>
       <section class="section" id="contact">
-        <h2>Help shape what comes next.</h2>
+        <h2>Get in touch.</h2>
         <p>
-          Build software for customers, or shape the tools your business uses?
-          We’d like to hear how you work.
+          A question about a session, or about building software with AI in your
+          team? We’d like to hear how you work.
         </p>
-        <a href="mailto:info@progwise.net?subject=The%20next%20chapter%20of%20building%20software">
+        <a href="mailto:info@progwise.net?subject=Code%2C%20Review%2C%20Release%20with%20AI">
           info@progwise.net
         </a>
       </section>
