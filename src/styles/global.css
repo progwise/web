@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Outfit:wght@600&display=swap");
 
 :root {
   font-family: "DM Sans", sans-serif;
@@ -21,8 +21,7 @@ a {
 a:hover {
   text-decoration-thickness: 2px;
 }
-a:focus-visible,
-summary:focus-visible {
+a:focus-visible {
   outline: 2px solid #305c81;
   outline-offset: 5px;
 }
@@ -45,10 +44,11 @@ header {
   gap: 9px;
   flex-shrink: 0;
   color: #24292f;
+  font-family: "Outfit", sans-serif;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.01em;
 }
 nav {
   display: flex;
@@ -110,19 +110,6 @@ h3 {
 .section p {
   color: #48515a;
 }
-details {
-  margin-top: 24px;
-}
-summary {
-  cursor: pointer;
-  font-weight: 500;
-}
-details[open] summary {
-  margin-bottom: 16px;
-}
-details p {
-  font-size: 15px;
-}
 footer {
   display: flex;
   justify-content: space-between;
@@ -181,50 +168,32 @@ footer span {
   height: auto;
 }
 
-.lifecycle {
-  margin: 28px 0 12px;
-  padding: 20px 24px;
-  border: 1px solid #e8eaed;
-}
-.lifecycle figcaption {
-  font-weight: 600;
-}
-.lifecycle ol {
-  margin: 16px 0;
-  padding: 0 0 0 18px;
-  border-left: 1px solid #b8c8d7;
+.sessions {
+  margin: 0 0 28px;
+  padding: 0;
   list-style: none;
 }
-.lifecycle li {
-  position: relative;
-  padding-bottom: 14px;
-  color: #48515a;
+.sessions li {
+  padding-block: 18px;
+  border-top: 1px solid #e8eaed;
 }
-.lifecycle li:last-child {
-  padding-bottom: 0;
+.sessions li:first-child {
+  padding-top: 0;
+  border-top: 0;
 }
-.lifecycle li::before {
-  position: absolute;
-  top: 0.7em;
-  left: -22px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #305c81;
-  content: "";
-}
-.lifecycle strong {
-  color: #24292f;
-}
-.lifecycle-note {
-  display: block;
-  font-size: 14px;
-}
-.lifecycle .lifecycle-archive {
+.session-when {
   margin: 0;
-  padding-top: 14px;
-  border-top: 1px dashed #b8c8d7;
-}
-.lifecycle-terms {
+  color: #687079;
   font-size: 14px;
+}
+.sessions h3 {
+  margin: 4px 0 8px;
+}
+.session-action {
+  font-weight: 500;
+}
+.sessions .session-soon {
+  margin: 0;
+  color: #687079;
+  font-size: 15px;
 }
