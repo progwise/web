@@ -11,33 +11,6 @@ const description = t(
   "Custom software for complex systems. Progwise combines architecture, AI-assisted development and independent review. You control the project from day one.",
   "Individualsoftware für komplexe Systeme. Wir verbinden Architektur, KI-gestützte Entwicklung und unabhängige Prüfung. Sie behalten vom ersten Tag an die Kontrolle."
 );
-const processSteps = [
-  [
-    t("Define the outcome", "Ziel und Umfang festlegen"),
-    t("You describe the problem and what should change. We examine existing workflows, interfaces and dependencies. Together we agree on the scope and how to verify the result. You or someone you authorise approves the requirements.",
-      "Sie beschreiben das Problem und was sich ändern soll. Wir untersuchen die betroffenen Abläufe, Schnittstellen und Abhängigkeiten. Gemeinsam legen wir den Umfang und die Abnahmekriterien fest. Sie oder eine von Ihnen beauftragte Person geben die Anforderungen frei.")
-  ],
-  [
-    t("Design, implement and test", "Lösung entwerfen, umsetzen und testen"),
-    t("We assess how the change fits the architecture, record key design decisions and implement it in a separate branch. Automated tests check the new behaviour and catch regressions. If we uncover a change in scope, we come back to you for approval.",
-      "Wir prüfen, wie die Änderung in die Architektur passt, dokumentieren wesentliche Entscheidungen und setzen sie in einem eigenen Entwicklungszweig um. Automatisierte Tests prüfen das neue Verhalten und bestehende Funktionen. Ändert sich der vereinbarte Umfang, holen wir erneut Ihre Freigabe ein.")
-  ],
-  [
-    t("Review independently", "Unabhängig prüfen"),
-    t("A reviewer who took no part in implementation checks the code and tests against the agreed requirements. The review also covers the impact on other components and long-term maintenance. The reviewer verifies each fix before closing the finding.",
-      "Wer die Änderung prüft, war an der Umsetzung nicht beteiligt. Die Prüfung umfasst Code und Tests, die vereinbarten Anforderungen sowie die Folgen für andere Komponenten und die langfristige Wartbarkeit. Wer einen Mangel feststellt, prüft auch die Korrektur.")
-  ],
-  [
-    t("Accept the change", "Änderung abnehmen"),
-    t("Before merging, the maintainer checks that the acceptance criteria are met, required tests have passed and blocking issues are resolved. Your team can trace the change back to the original request, decisions and review.",
-      "Vor der Übernahme in den Hauptzweig prüft die Projektverantwortliche oder der Projektverantwortliche, ob die Abnahmekriterien erfüllt, die erforderlichen Tests bestanden und alle blockierenden Befunde geklärt sind. Ihr Team kann die Änderung bis zur ursprünglichen Anforderung zurückverfolgen.")
-  ],
-  [
-    t("Decide when to go live", "Produktivbetrieb freigeben"),
-    t("Acceptance and deployment are separate decisions. We group accepted changes into a versioned release. Once the responsible person authorises deployment, the same version tested in the staging environment goes into production.",
-      "Die Abnahme einer Änderung und die Freigabe für den Betrieb sind getrennte Entscheidungen. Wir bündeln abgenommene Änderungen in einer Version. Nach der Freigabe kommt dieselbe Version zum Einsatz, die zuvor in der Testumgebung geprüft wurde.")
-  ]
-];
 const url = new URL(Astro.url.pathname, Astro.site);
 const questions = [
   [t("Can I use my own AI tools?", "Kann ich meine eigenen KI-Werkzeuge nutzen?"),
@@ -75,46 +48,23 @@ const questions = [
   <main id="main">
     <section class="intro">
       <h1>{headline} <em>{promise}</em></h1>
-      <p>{t("Complex software takes experience, thoughtful architecture and a development process your team can rely on.",
-        "Komplexe Software entsteht durch das Zusammenspiel von Erfahrung, durchdachter Architektur und einem verlässlichen Entwicklungsprozess.")}</p>
-      <p>{t("We bring AI into that process and give you the means to run and develop your software independently. You control the project from day one.",
-        "Wir verbinden professionelle Softwareentwicklung mit den Möglichkeiten künstlicher Intelligenz. Dabei schaffen wir die Voraussetzungen dafür, dass Sie langfristig unabhängig bleiben. Vom ersten Tag an.")}</p>
+      <p>{t("We design complex software around your business. From day one, you control the code, the infrastructure and who works on it.",
+        "Wir richten die Architektur Ihrer Software an Ihren Geschäftsabläufen aus. Vom ersten Tag an kontrollieren Sie den Code und die Infrastruktur. Sie entscheiden, wer an Ihrer Software arbeitet.")}</p>
     </section>
     <section class="story" id="process">
+      <h2>{t("How we work", "Unser Vorgehen")}</h2>
       <div>
-        <h2>{t("How we develop complex software", "Wie wir komplexe Software entwickeln")}</h2>
-        <p>{t("You set the priorities. For every change, we agree on what success looks like, who can make decisions and who will check the result. Your team can follow the work from the first request through to deployment.",
-          "Sie setzen die Prioritäten. Für jede Änderung klären wir gemeinsam, woran wir den Erfolg messen, wer entscheiden darf und wer das Ergebnis prüft. Ihr Team kann den Weg von der ersten Anfrage bis zum Einsatz im laufenden Betrieb nachvollziehen.")}</p>
-      </div>
-      <ol>
-        {processSteps.map(([heading, copy]) => <li><h3>{heading}</h3><p>{copy}</p></li>)}
-      </ol>
-    </section>
-    <section class="story">
-      <h2>{t("Where AI fits in", "Welche Aufgaben übernimmt KI?")}</h2>
-      <div>
-        <p>{t("We assign AI agents specific tasks within this process. An agent can analyse dependencies, implement an approved change, write tests or independently review another contributor’s work. The same quality standards apply to people and AI.",
-          "Wir übertragen KI-Agenten klar umrissene Aufgaben innerhalb dieses Prozesses. Ein Agent kann Abhängigkeiten untersuchen, eine freigegebene Änderung umsetzen, Tests schreiben oder die Arbeit anderer unabhängig prüfen. Für Menschen und KI gelten dieselben Qualitätsmaßstäbe.")}</p>
-        <p>{t("When a decision falls outside an agent’s authority, it asks the person responsible. We record significant decisions and their reasoning alongside the work so anyone who joins later can understand why the system works as it does.",
-          "Liegt eine Entscheidung außerhalb der Befugnisse eines Agenten, fragt er bei der zuständigen Person nach. Wesentliche Entscheidungen und ihre Gründe dokumentieren wir direkt bei der jeweiligen Aufgabe. So kann auch ein neues Team nachvollziehen, warum das System so funktioniert.")}</p>
+        <p>{t("Before implementation, we agree with you on what should change and how to verify it. We document design decisions, automate tests and have each change independently reviewed. Going live requires separate approval.",
+          "Vor der Umsetzung klären wir mit Ihnen, was sich ändern soll und wie wir das Ergebnis prüfen. Wir dokumentieren Architekturentscheidungen, automatisieren Tests und lassen jede Änderung unabhängig prüfen. Der Einsatz im laufenden Betrieb erfordert eine eigene Freigabe.")}</p>
+        <p>{t("AI agents work within defined responsibilities. The same tests and reviews apply to their work.",
+          "KI-Agenten übernehmen klar definierte Aufgaben. Für ihre Arbeit gelten dieselben Tests und Prüfungen.")}</p>
       </div>
     </section>
     <section class="story" id="independence">
+      <h2>{t("What keeps you independent", "Was Sie unabhängig macht")}</h2>
       <div>
-        <h2>{t("Your independence starts on day one", "Ihre Unabhängigkeit beginnt am ersten Tag")}</h2>
-        <p>{t("If another team took over tomorrow, could it understand the decisions, run the tests and deploy the next version without waiting for us?",
-          "Könnte ein anderes Team morgen die Entscheidungen nachvollziehen, die Tests ausführen und die nächste Version in Betrieb nehmen, ohne auf uns zu warten?")}</p>
-      </div>
-      <div>
-        <h3>{t("The project history stays with you", "Das Projektwissen bleibt bei Ihnen")}</h3>
-        <p>{t("You control the Git repository and the system where we track work and reviews. Your team has the complete source code, change history, business rules, architecture decisions, tests and AI instructions. You can invite experts to review our work at any time.",
-          "Sie kontrollieren das Git-Repository und die Plattform, auf der wir Aufgaben und Prüfungen dokumentieren. Ihrem Team liegen der vollständige Quellcode, die Änderungshistorie, Geschäftsregeln, Architekturentscheidungen, Tests und KI-Anweisungen vor. Sie können unsere Arbeit jederzeit unabhängig prüfen lassen.")}</p>
-        <h3>{t("You decide who runs the software", "Sie bestimmen, wer die Software betreibt")}</h3>
-        <p>{t("You control the infrastructure and operating accounts. You can grant, revoke or restore access and export your data and files. Instructions for building, deploying and restoring a working version stay with the code.",
-          "Sie kontrollieren die Infrastruktur und alle Betriebskonten. Sie können Zugänge vergeben, entziehen oder wiederherstellen und Ihre Daten und Dateien exportieren. Die Anleitungen für die Erstellung, Bereitstellung und Wiederherstellung einer lauffähigen Version liegen beim Code.")}</p>
-        <h3>{t("You choose how to continue", "Sie entscheiden, wie es weitergeht")}</h3>
-        <p>{t("Keep working with us, bring in another team or use your own AI tools without a Progwise subscription. Even without programming experience, you can describe a change in your own words and have AI prepare it for the same tests and independent review.",
-          "Arbeiten Sie mit uns weiter, holen Sie ein anderes Team dazu oder nutzen Sie Ihre eigenen KI-Werkzeuge ohne Progwise-Abo. Auch ohne Programmierkenntnisse können Sie Änderungen in eigenen Worten beschreiben und mit KI ausarbeiten. Für diese Änderungen gelten dieselben Tests und unabhängigen Prüfungen.")}</p>
+        <p>{t("Your Git repository holds the complete source code, business rules, tests, AI instructions and deployment guides. You can continue with us, bring in another team or use your own AI tools without a Progwise subscription.",
+          "In Ihrem Git-Repository liegen der vollständige Quellcode, die Geschäftsregeln, Tests, KI-Anweisungen und Anleitungen für den Betrieb. Sie können mit uns weiterarbeiten, ein anderes Team beauftragen oder Ihre eigenen KI-Werkzeuge nutzen. Dafür brauchen Sie kein Progwise-Abo.")}</p>
         <details>
           <summary>{t("Costs, AI tools and software rights","Kosten, KI-Werkzeuge und Nutzungsrechte")}</summary>
           {questions.map(([question, answer]) => <Fragment><h3>{question}</h3><p>{answer}</p></Fragment>)}
@@ -125,7 +75,7 @@ const questions = [
   <footer id="contact">
     <p>{t("We want you to stay because you value our work.", "Wir möchten, dass Sie bei uns bleiben, weil unsere Arbeit Sie überzeugt.")}</p>
     <a href="mailto:info@progwise.net">info@progwise.net ↗</a>
-    <a class="workshops" href="/workshops/" lang="en">Workshops</a>
+    <a class="language" href={de ? "/" : "/de/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
     <small>© {new Date().getFullYear()} Progwise Ltd.</small>
   </footer>
 </body>
