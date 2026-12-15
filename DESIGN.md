@@ -29,8 +29,8 @@ Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weigh
 
 ## Navigation and layout
 
-- Keep the logo, language switch or home link, contact link and section navigation visible at every width. On narrow screens, put section links on a second row with room to wrap.
-- Both homepages link to the process, independence and workshops. The workshop page links to sessions, about, verQ and the homepage. Keep contact reachable on every page.
+- Keep the logo, language switch, contact link and section navigation visible at every width. On narrow screens, put section links on a second row with room to wrap.
+- Use the same header on every page. Keep Process, Independence, Workshops, language and Contact in the same order, translated for the current language. Process and Independence point to the corresponding homepage sections. Page-specific links belong in the page content.
 - Keep the skip link, visible keyboard focus and at least 44px of vertical tap area for mobile navigation links.
 - Stack section headings above their content on narrow screens. Allow for longer German words. Avoid clipping, horizontal scrolling and overlapping links.
 
