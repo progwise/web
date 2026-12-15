@@ -29,7 +29,7 @@ Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weigh
 
 ## Navigation and layout
 
-- Use exactly three main navigation links on every page, in this order — Home, Workshops, verQ. Home opens the homepage in the current language, Workshops opens `/workshops/` and verQ opens [verq.dev](https://verq.dev).
+- Use exactly three main navigation links on every page, in this order — Home, Workshops, verQ. Home opens the homepage in the current language, Workshops opens `/workshops/` and verQ opens [verq.dev](https://verq.dev) in a new tab.
 - Keep all three links visible at every width, in a second row on narrow screens. Keep page-specific links within the content. Put contact and language switching in the footer.
 - Keep the skip link, visible keyboard focus and at least 44px of vertical tap area for mobile navigation links.
 - Stack section headings above their content on narrow screens. Allow for longer German words. Avoid clipping, horizontal scrolling and overlapping links.
