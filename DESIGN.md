@@ -18,6 +18,8 @@ Use the [shared header](src/components/Header.astro) everywhere. The logo links 
 
 Keep the planet artwork and its colours intact. Avoid extra spacing, artificial bolding, stretching or a hover underline on the wordmark. When the lettering looks wrong, check whether Outfit has loaded before adjusting sizes or spacing.
 
+The homepage share image uses the unchanged blue planet centred on a white 1200 × 630 canvas. Workshops keeps its own series image.
+
 ## Typography and colour
 
 Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weights 400, 500 and 600 and Outfit at 600. Use a generic sans-serif fallback while fonts load.
@@ -30,7 +32,7 @@ Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weigh
 ## Navigation and layout
 
 - Use exactly three main navigation links on every page, in this order — Home, Workshops, verQ. Home opens the homepage in the current language, Workshops opens `/workshops/` and verQ opens [verq.dev](https://verq.dev) in a new tab.
-- Keep all three links visible at every width, in a second row on narrow screens. Keep page-specific links within the content. Put contact and language switching in the footer.
+- Keep all three links visible at every width, grouped on the left in a second row on narrow screens. Keep page-specific links within the content. Put contact and language switching in the footer.
 - Keep the skip link, visible keyboard focus and at least 44px of vertical tap area for mobile navigation links.
 - Stack section headings above their content on narrow screens. Allow for longer German words. Avoid clipping, horizontal scrolling and overlapping links.
 

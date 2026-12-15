@@ -18,9 +18,9 @@ The English (`/`) and German (`/de/`) routes use the shared component src/compon
 
 ## Workshops
 
-The English workshop series remains available at `/workshops/` via `src/pages/workshops.astro`. All three routes share `src/components/Header.astro` and `src/styles/global.css`.
+The English workshop series remains available at `/workshops/` via `src/pages/workshops.astro`. The homepage share image is `public/progwise.png`. All three routes share `src/components/Header.astro` and `src/styles/global.css`.
 
-The sessions of the series are in `src/data/sessions.ts`, one entry each: date, title, who it is for, and where people register. A session without `registrationUrl` is listed with "Registration opens soon". A session with a `price` gets "Book a seat" and the price on its link; payment itself is taken where people register. What the page says about cost follows the entries: while no session has a price, the top of the page says the sessions are free; once one has, that sentence goes and every session says "Free" or its price.
+The sessions of the series are in `src/data/sessions.ts`, one entry each: date, title, who it is for, and where people register. Sessions before the current date in Berlin show “Session ended.” in place of registration. The date is checked at build time and on page load. An upcoming session without `registrationUrl` is listed with "Registration opens soon". A session with a `price` gets "Book a seat" and the price on its link; payment itself is taken where people register. What the page says about cost follows the entries: while no session has a price, the top of the page says the sessions are free; once one has, that sentence goes and every session says "Free" or its price.
 
 `public/series.png` is the image shown when the workshop page is shared as a link.
 

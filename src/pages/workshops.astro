@@ -1,5 +1,6 @@
 ---
 import Header from "../components/Header.astro";
+import { sessionDay } from "../data/sessionDay";
 import { series, sessions } from "../data/sessions";
 
 const [topic, question] = series.name.split(": ");
@@ -17,8 +18,10 @@ const day = new Intl.DateTimeFormat("en-GB", {
 // What the page says about cost follows the sessions: while none has a price
 // the hero says they are free; once one has, each session says its own.
 const allFree = sessions.every((session) => !session.price);
+const today = sessionDay();
 const listed = sessions.map((session) => ({
   ...session,
+  past: session.date < today,
   day: day.format(new Date(`${session.date}T12:00:00Z`)),
   cost: allFree ? undefined : (session.price ?? "Free"),
   action: session.price ? `Book a seat, ${session.price}` : "Register",
@@ -48,7 +51,7 @@ const listed = sessions.map((session) => ({
     <Header lang="en" />
     <main id="main">
       <section class="intro">
-        <h1>{topic}{question && <em>{question}</em>}</h1>
+        <h1>{topic}{question && <>: <em>{question}</em></>}</h1>
         <p>A series of live sessions on building software with AI, from wish to release. Thursdays at {series.time}.</p>
         <p>Each session shows one step live on a real task, in 45 minutes, and leaves you with something to use in your own work the same day.</p>
         <p>The talk is in German. Slides and code are in English.
@@ -72,12 +75,14 @@ const listed = sessions.map((session) => ({
                   {session.cost && ` · ${session.cost}`}
                 </div>
                 <h3>{session.title}</h3>
-                {session.registrationUrl ? (
-                  <a href={session.registrationUrl}>
+                {session.past ? (
+                  <p>Session ended.</p>
+                ) : session.registrationUrl ? (
+                  <a data-upcoming={session.date} href={session.registrationUrl}>
                     {session.action}
                   </a>
                 ) : (
-                  <p>Registration opens soon.</p>
+                  <p data-upcoming={session.date}>Registration opens soon.</p>
                 )}
               </li>
             ))
@@ -121,8 +126,21 @@ const listed = sessions.map((session) => ({
     <footer id="contact">
       <p>Questions about a workshop or using AI in your team?</p>
       <a href="mailto:info@progwise.net?subject=Code%2C%20Review%2C%20Release%20with%20AI">info@progwise.net ↗</a>
-      <a class="language" href="/de/" lang="de">Deutsch</a>
+      <a class="language" href="/de/" lang="de">Zur deutschen Startseite</a>
       <small>© {new Date().getFullYear()} Progwise Ltd.</small>
     </footer>
+    <script>
+      import { sessionDay } from "../data/sessionDay";
+
+      // The static page may have been built before a session took place.
+      const today = sessionDay();
+      for (const action of document.querySelectorAll<HTMLElement>("[data-upcoming]")) {
+        if (action.dataset.upcoming && action.dataset.upcoming < today) {
+          const status = document.createElement("p");
+          status.textContent = "Session ended.";
+          action.replaceWith(status);
+        }
+      }
+    </script>
   </body>
 </html>
