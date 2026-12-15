@@ -16,6 +16,10 @@ Run `npm run build`. The static output is written to `dist/`.
 
 The English (`/`) and German (`/de/`) routes use the shared component src/components/Home.astro and src/styles/global.css. Both pages explain the development process, AI responsibilities and customer independence.
 
+## Appointments
+
+Both languages use the same two public Google Calendar schedules in `src/components/Home.astro`. Each CTA opens the booking page for its audience in a new tab. Edit availability, questions and reminders in Google Calendar. If a schedule is replaced, update its public link and verify the booking title before deploying. Workshop registrations stay on Luma.
+
 ## Workshops
 
 The English workshop series remains available at `/workshops/` via `src/pages/workshops.astro`. The homepage share image is `public/progwise.png`. All three routes share `src/components/Header.astro` and `src/styles/global.css`.

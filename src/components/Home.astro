@@ -7,13 +7,13 @@ const t = (en: string, german: string) => de ? german : en;
 const contactOptions = [
   {
     audience: t("For companies", "Für Unternehmen"),
-    action: t("Talk to us about taking control of your software", "Mehr Kontrolle über Ihre Software besprechen"),
-    subject: t("Taking control of our software", "Unsere Software selbst in die Hand nehmen"),
+    action: t("Book a 20-minute software consultation", "Softwareberatung buchen (20 Min.)"),
+    url: "https://calendar.app.google/w7JfMXiJ8gQmty3e7",
   },
   {
     audience: t("For independent developers and agencies", "Für selbstständige Entwickler und Agenturen"),
-    action: t("Ask about using our process with your clients", "Gespräch über unseren Prozess für Kundenprojekte anfragen"),
-    subject: t("Using the Progwise process in client projects", "Den Progwise-Prozess in Kundenprojekten einsetzen"),
+    action: t("Book a 20-minute call about our process", "Gespräch zum Entwicklungsprozess buchen (20 Min.)"),
+    url: "https://calendar.app.google/3a7qJ7EpvBw3h9hp7",
   },
 ];
 const headline = t("Professional software engineering.", "Professionelle Softwareentwicklung.");
@@ -67,11 +67,11 @@ const questions = [
       <h1>{headline} <em>{promise}</em></h1>
       <p>{t("We design complex software around your business. From day one, you control the code, the infrastructure and who works on it.",
         "Wir richten die Architektur Ihrer Software an Ihren Geschäftsabläufen aus. Vom ersten Tag an kontrollieren Sie den Code und die Infrastruktur. Sie entscheiden, wer an Ihrer Software arbeitet.")}</p>
-      <div class="contact-options">
-        {contactOptions.map(({ audience, action, subject }) => (
+      <div class="contact-options" id="appointments">
+        {contactOptions.map(({ audience, action, url }) => (
           <div>
             <h2>{audience}</h2>
-            <a href={"mailto:info@progwise.net?subject=" + encodeURIComponent(subject)}>
+            <a href={url} target="_blank" rel="noopener">
               {action} <span aria-hidden="true">↗</span>
             </a>
           </div>
@@ -102,7 +102,7 @@ const questions = [
   </main>
   <footer id="contact">
     <p>{t("We want you to stay because you value our work.", "Wir möchten, dass Sie bei uns bleiben, weil unsere Arbeit Sie überzeugt.")}</p>
-    <a href="mailto:info@progwise.net">info@progwise.net ↗</a>
+    <a href="#appointments">{t("Choose a Google Meet appointment", "Termin per Google Meet auswählen")} ↑</a>
     <a class="language" href={de ? "/" : "/de/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
     <small>© {new Date().getFullYear()} Progwise Ltd.</small>
   </footer>
