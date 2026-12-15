@@ -1,0 +1,36 @@
+---
+import "../styles/global.css";
+interface Props {
+  lang: "de" | "en";
+  workshops?: boolean;
+}
+const { lang, workshops = false } = Astro.props;
+const de = lang === "de";
+---
+<a class="skip" href="#main">{de ? "Zum Inhalt" : "Skip to content"}</a>
+<header>
+  <a class="brand" href={de ? "/de/" : "/"} aria-label={de ? "Progwise Startseite" : "Progwise home"}>
+    <img src="/planet-progwise.svg" width="28" height="29" alt="" />progwise
+  </a>
+  <nav aria-label={de ? "Hauptnavigation" : "Main navigation"}>
+    {workshops ? (
+      <>
+        <a href="#sessions">Sessions</a>
+        <a href="#about">About</a>
+        <a href="#verq">verQ</a>
+      </>
+    ) : (
+      <>
+        <a href="#process">{de ? "Vorgehen" : "Process"}</a>
+        <a href="#independence">{de ? "Unabhängigkeit" : "Independence"}</a>
+        <a href="/workshops/" lang="en">Workshops</a>
+      </>
+    )}
+  </nav>
+  <div class="utilities">
+    {workshops ? <a href="/">Home</a> : (
+      <a href={de ? "/" : "/de/"} lang={de ? "en" : "de"}>{de ? "English" : "Deutsch"}</a>
+    )}
+    <a href="#contact">{de ? "Kontakt" : "Contact"}</a>
+  </div>
+</header>

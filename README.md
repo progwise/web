@@ -1,5 +1,7 @@
 # Progwise website
 
+Read the [design guidelines](DESIGN.md) before changing the website. Ask Michael before changing the logo, typography, colours or established visual style.
+
 English and German pages for Progwise custom software development. Built with Astro and deployed to www.progwise.net by the existing GitHub Pages workflow.
 
 For custom software content, follow the [editorial guidance](AGENTS.md). Customers control their software from day one and can continue developing it with their own AI tools or experts of their choice.
@@ -16,7 +18,7 @@ The English (`/`) and German (`/de/`) routes use the shared component src/compon
 
 ## Workshops
 
-The English workshop series remains available at `/workshops/` via `src/pages/workshops.astro` and `src/styles/workshops.css`.
+The English workshop series remains available at `/workshops/` via `src/pages/workshops.astro`. All three routes share `src/components/Header.astro` and `src/styles/global.css`.
 
 The sessions of the series are in `src/data/sessions.ts`, one entry each: date, title, who it is for, and where people register. A session without `registrationUrl` is listed with "Registration opens soon". A session with a `price` gets "Book a seat" and the price on its link; payment itself is taken where people register. What the page says about cost follows the entries: while no session has a price, the top of the page says the sessions are free; once one has, that sentence goes and every session says "Free" or its price.
 

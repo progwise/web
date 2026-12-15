@@ -1,0 +1,41 @@
+# Progwise website design guidelines
+
+Preserve the Progwise identity across the English homepage, the German homepage and workshops. A request to rewrite copy, fix navigation or add a page does not grant permission to redesign the brand.
+
+**Ask Michael before changing the logo, fonts, colours or established visual style.** Describe the proposed change and why it is needed. If a design decision is unclear, keep the current treatment while working on the rest of the task. Once a change is approved, update this guide and the shared implementation together.
+
+## Logo
+
+Use the [shared header](src/components/Header.astro) everywhere. The logo links to the homepage and stays the same size on phones and desktops.
+
+| Element | Specification |
+| --- | --- |
+| Planet | [Original SVG](public/planet-progwise.svg), 1.3em wide (28.6px), natural aspect ratio |
+| Wordmark | Lowercase **progwise**, Outfit, 22px, weight 600 |
+| Letter spacing | −0.01em (−0.22px) |
+| Colour | `#24292f` on white |
+| Alignment | Vertically centred with 9px between planet and wordmark |
+
+Keep the planet artwork and its colours intact. Avoid extra spacing, artificial bolding, stretching or a hover underline on the wordmark. When the lettering looks wrong, check whether Outfit has loaded before adjusting sizes or spacing.
+
+## Typography and colour
+
+Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weights 400, 500 and 600 and Outfit at 600. Use a generic sans-serif fallback while fonts load.
+
+- Use DM Sans for headings, body copy, navigation, lists and links. Reserve Outfit for the wordmark.
+- Use white (`#ffffff`) for the page and header, dark grey (`#24292f`) for text and blue (`#084aca`) for emphasis, actions and keyboard focus.
+- Use a light grey (`#e8eaed`) divider under the header. Keep the same heading hierarchy, spacing and section rules across pages.
+- Use 18px body text on desktop and 17px on phones. Body text uses weight 400 and headings use 600. Keep long passages to approximately 60 characters per line where space allows.
+
+## Navigation and layout
+
+- Keep the logo, language switch or home link, contact link and section navigation visible at every width. On narrow screens, put section links on a second row with room to wrap.
+- Both homepages link to the process, independence and workshops. The workshop page links to sessions, about, verQ and the homepage. Keep contact reachable on every page.
+- Keep the skip link, visible keyboard focus and at least 44px of vertical tap area for mobile navigation links.
+- Stack section headings above their content on narrow screens. Allow for longer German words. Avoid clipping, horizontal scrolling and overlapping links.
+
+## Before opening or updating a pull request
+
+1. Run `npm run build` and preview `/`, `/de/` and `/workshops/`.
+2. Check desktop and phone widths, including 320px. Compare the logo with the approved version at the same zoom after fonts load.
+3. Check section links, language switching, contact and workshop registration destinations. Verify keyboard navigation and readable text at increased zoom.

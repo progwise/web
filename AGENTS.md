@@ -1,5 +1,7 @@
 # progwise.net editorial guidance
 
+Read the [design guidelines](DESIGN.md) before changing the website. Ask Michael before changing the logo, typography, colours or established visual style.
+
 Use the English and German proposal appendices **Your Software, Your Control** and **Ihre Software in Ihrer Hand** as the foundation for custom software content. The Progwise Ltd workspace instructions link to both originals.
 
 Lead with professional software engineering for complex systems and customer independence from day one. Explain how people and AI work within a documented process. Show how requirements are clarified and approved, changes tested and reviewed independently, and acceptance kept separate from deployment. AI acts within delegated responsibilities. A customer can participate without coding experience while retaining the same engineering standards.

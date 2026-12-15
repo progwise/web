@@ -1,7 +1,8 @@
 ---
-import "../styles/workshops.css";
+import Header from "../components/Header.astro";
 import { series, sessions } from "../data/sessions";
 
+const [topic, question] = series.name.split(": ");
 const title = `progwise — ${series.name}`;
 const description =
   "A series of live sessions on building software with AI, from wish to release. Each session shows one step live on a real task, in 45 minutes.";
@@ -44,127 +45,83 @@ const listed = sessions.map((session) => ({
     <title>{title}</title>
   </head>
   <body>
-    <a class="skip" href="#main">
-      Skip to content
-    </a>
-    <header class="wrap">
-      <a class="brand" href="/" aria-label="Progwise home">
-        <img
-          class="brand-signet"
-          src="/planet-progwise.svg"
-          width="28"
-          height="29"
-          alt=""
-        />
-        progwise
-      </a>
-      <nav aria-label="Main navigation">
-        <a href="#sessions">Sessions</a>
-        <a href="#about">About</a>
-        <a href="#verq">verQ</a>
-        <a href="#contact">Contact</a>
-      </nav>
-    </header>
+    <Header lang="en" workshops />
     <main id="main">
-      <section class="hero">
-        <p class="eyebrow">
-          {series.season} · Live sessions, Thursdays at {series.time}
-        </p>
-        <h1>{series.name}</h1>
-        <p class="intro">
-          A series of live sessions on building software with AI, from wish to
-          release.
-        </p>
-        <p>
-          Each session shows one step live on a real task, in 45 minutes, and
-          leaves you with something to use in your own work the same day.
-        </p>
-        <p class="status">
-          The talk is in German; slides and code are in English.
+      <section class="intro">
+        <h1>{topic}{question && <em>{question}</em>}</h1>
+        <p>A series of live sessions on building software with AI, from wish to release. Thursdays at {series.time}.</p>
+        <p>Each session shows one step live on a real task, in 45 minutes, and leaves you with something to use in your own work the same day.</p>
+        <p>The talk is in German. Slides and code are in English.
           {allFree ? "Sessions are free, and seats are limited." : "Seats are limited."}
         </p>
       </section>
-      <section class="section" id="sessions">
-        <h2>{series.season}</h2>
+      <section class="story" id="sessions">
+        <div>
+          <h2>{series.season}</h2>
+          <p>More sessions follow from 14 January 2027.
+            <a href={series.calendarUrl}>Subscribe to the series</a> to hear when registration opens.
+          </p>
+        </div>
         <ol class="sessions" role="list">
           {
             listed.map((session) => (
               <li>
-                <p class="session-when">
+                <div class="session-when">
                   <time datetime={session.date}>{session.day}</time> ·{" "}
                   {series.time} · {session.audience}
                   {session.cost && ` · ${session.cost}`}
-                </p>
+                </div>
                 <h3>{session.title}</h3>
                 {session.registrationUrl ? (
-                  <a class="session-action" href={session.registrationUrl}>
+                  <a href={session.registrationUrl}>
                     {session.action}
                   </a>
                 ) : (
-                  <p class="session-soon">Registration opens soon.</p>
+                  <p>Registration opens soon.</p>
                 )}
               </li>
             ))
           }
         </ol>
-        <p>
-          More sessions follow from 14 January 2027.
-          <a href={series.calendarUrl}>Subscribe to the series</a> to hear when
-          registration opens.
-        </p>
       </section>
-      <section class="section" id="about">
+      <section class="story" id="about">
         <h2>Why this series</h2>
-        <p>
-          AI now writes code faster than people do. What stays with us is saying
-          what is wanted, having the result checked, and deciding.
-        </p>
-        <p>
-          The series walks through that process step by step: from a wish to an
-          issue, from an issue to a pull request, through review, to a release.
-          It also looks at the human side: what changes for the people who used
-          to write the code, and for the teams and customers who rely on it.
-        </p>
-        <p>
-          The sessions are run by Michael Vogt, who has been writing software
-          for 43 years.
-        </p>
+        <div>
+          <p>
+            AI now writes code faster than people do. What stays with us is saying
+            what is wanted, having the result checked, and deciding.
+          </p>
+          <p>
+            The series walks through that process step by step: from a wish to an
+            issue, from an issue to a pull request, through review, to a release.
+            It also looks at the human side: what changes for the people who used
+            to write the code, and for the teams and customers who rely on it.
+          </p>
+          <p>
+            The sessions are run by Michael Vogt, who has been writing software
+            for 43 years.
+          </p>
+        </div>
       </section>
-      <section class="section" id="verq">
+      <section class="story" id="verq">
         <h2>What we are building: verQ</h2>
-        <p>
-          verQ organises how people and AI develop software together: what is
-          wanted, who does what, what was decided, what was reviewed and what is
-          delivered. The sessions show this process at work.
-        </p>
-        <p class="status">
-          verQ is in development at progwise.
-          <a href="https://verq.dev">verq.dev</a>
-        </p>
-      </section>
-      <section class="section" id="contact">
-        <h2>Get in touch.</h2>
-        <p>
-          A question about a session, or about building software with AI in your
-          team? We’d like to hear how you work.
-        </p>
-        <a href="mailto:info@progwise.net?subject=Code%2C%20Review%2C%20Release%20with%20AI">
-          info@progwise.net
-        </a>
+        <div>
+          <p>
+            verQ organises how people and AI develop software together: what is
+            wanted, who does what, what was decided, what was reviewed and what is
+            delivered. The sessions show this process at work.
+          </p>
+          <p>
+            verQ is in development at progwise.
+            <a href="https://verq.dev">verq.dev</a>
+          </p>
+        </div>
       </section>
     </main>
-    <footer class="wrap">
-      <a class="brand" href="/">
-        <img
-          class="brand-signet"
-          src="/planet-progwise.svg"
-          width="28"
-          height="29"
-          alt=""
-        />
-        progwise
-      </a>
-      <span>© {new Date().getFullYear()} Progwise Ltd.</span>
+    <footer id="contact">
+      <p>Questions about a workshop or using AI in your team?</p>
+      <a href="mailto:info@progwise.net?subject=Code%2C%20Review%2C%20Release%20with%20AI">info@progwise.net ↗</a>
+      <small>© {new Date().getFullYear()} Progwise Ltd.</small>
     </footer>
   </body>
 </html>

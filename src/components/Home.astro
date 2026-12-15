@@ -1,5 +1,5 @@
 ---
-import "../styles/global.css";
+import Header from "./Header.astro";
 interface Props { lang: "en" | "de" }
 const { lang } = Astro.props;
 const de = lang === "de";
@@ -71,16 +71,7 @@ const questions = [
   <link rel="icon" href="/favicon.svg" />
 </head>
 <body>
-  <a class="skip" href="#main">{t("Skip to content","Zum Inhalt")}</a>
-  <header class="wrap">
-    <a class="brand" href="#"><img src="/planet-progwise.svg" width="34" height="35" alt="" />progwise</a>
-    <nav>
-      <a href="#process">{t("Process","Vorgehen")}</a>
-      <a href="#independence">{t("Independence","Unabhängigkeit")}</a>
-      <a href={de ? "/" : "/de/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
-      <a href="mailto:info@progwise.net">info@progwise.net ↗</a>
-    </nav>
-  </header>
+  <Header lang={lang} />
   <main id="main">
     <section class="intro">
       <h1>{headline} <em>{promise}</em></h1>
@@ -131,7 +122,7 @@ const questions = [
       </div>
     </section>
   </main>
-  <footer>
+  <footer id="contact">
     <p>{t("We want you to stay because you value our work.", "Wir möchten, dass Sie bei uns bleiben, weil unsere Arbeit Sie überzeugt.")}</p>
     <a href="mailto:info@progwise.net">info@progwise.net ↗</a>
     <a class="workshops" href="/workshops/" lang="en">Workshops</a>
