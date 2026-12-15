@@ -54,7 +54,15 @@ em,summary,footer a { color: var(--blue) }
   line-height: 1.38;
   text-wrap: pretty;
 }
-.intro p + p { font-size: clamp(18px,1.55vw,22px); max-width: 72ch; margin-top: 18px }
+.contact-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 5%;
+  margin: 36px 0 24px;
+}
+.contact-options h2 { font-size: 1.1em; letter-spacing: -.02em; line-height: 1.3 }
+.contact-options a { display: inline-block; padding-block: 9px; text-wrap: pretty }
+.intro p + p, .intro #sessions { font-size: clamp(18px,1.55vw,22px); max-width: 72ch; margin-top: 18px }
 .story {
   display: grid;
   grid-template-columns: 36% 1fr;
@@ -98,6 +106,8 @@ footer small { display: block; margin-top: 60px; font: 14px ui-monospace,monospa
   nav { width: 100%; justify-content: flex-start; gap: 24px; flex-wrap: wrap }
   nav a { display: flex; align-items: center; min-height: 44px }
   .story { grid-template-columns: 1fr; gap: 32px }
+  .contact-options { grid-template-columns: 1fr; gap: 16px }
+  .contact-options h2 { max-width: none }
   .story p { max-width: none }
   h2 { max-width: 23ch; text-wrap: pretty }
   h1 { font-size: 7.5vw; text-wrap: initial }

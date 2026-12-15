@@ -4,6 +4,18 @@ interface Props { lang: "en" | "de" }
 const { lang } = Astro.props;
 const de = lang === "de";
 const t = (en: string, german: string) => de ? german : en;
+const contactOptions = [
+  {
+    audience: t("For companies", "Für Unternehmen"),
+    action: t("Talk to us about taking control of your software", "Mehr Kontrolle über Ihre Software besprechen"),
+    subject: t("Taking control of our software", "Unsere Software selbst in die Hand nehmen"),
+  },
+  {
+    audience: t("For independent developers and agencies", "Für selbstständige Entwickler und Agenturen"),
+    action: t("Ask about using our process with your clients", "Gespräch über unseren Prozess für Kundenprojekte anfragen"),
+    subject: t("Using the Progwise process in client projects", "Den Progwise-Prozess in Kundenprojekten einsetzen"),
+  },
+];
 const headline = t("Professional software engineering.", "Professionelle Softwareentwicklung.");
 const promise = t("You’re in control.", "In Ihrer Hand.");
 const title = headline + " " + promise + " | Progwise";
@@ -55,6 +67,16 @@ const questions = [
       <h1>{headline} <em>{promise}</em></h1>
       <p>{t("We design complex software around your business. From day one, you control the code, the infrastructure and who works on it.",
         "Wir richten die Architektur Ihrer Software an Ihren Geschäftsabläufen aus. Vom ersten Tag an kontrollieren Sie den Code und die Infrastruktur. Sie entscheiden, wer an Ihrer Software arbeitet.")}</p>
+      <div class="contact-options">
+        {contactOptions.map(({ audience, action, subject }) => (
+          <div>
+            <h2>{audience}</h2>
+            <a href={"mailto:info@progwise.net?subject=" + encodeURIComponent(subject)}>
+              {action} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        ))}
+      </div>
       <p id="sessions"><a href="/workshops/#sessions">{t("Live workshops on software development with AI", "Live-Workshops zur Softwareentwicklung mit KI")} →</a></p>
     </section>
     <section class="story" id="process">
