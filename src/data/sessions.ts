@@ -1,5 +1,5 @@
 // The sessions of the workshop series, in the order they take place.
-// Add a session by adding an entry; the homepage lists them as they are here.
+// Add a session by adding an entry; the workshop page lists them as they are here.
 
 export interface Session {
   /** The day of the session, as YYYY-MM-DD. */
