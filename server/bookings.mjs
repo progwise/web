@@ -207,7 +207,9 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
         body.id,
         clock(),
       );
-      if (!r || hash(body.id + body.code) !== r.code) reject(403);
+      if (!r) reject(410);
+      if (hash(body.id + body.code) !== r.code)
+        reject(r.tries >= 5 ? 410 : 403);
       run("DELETE FROM requests WHERE id=?", r.id);
       return serial(() => reserve(JSON.parse(r.payload).start, r.payload));
     }

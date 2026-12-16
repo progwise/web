@@ -43,6 +43,7 @@ function render(step: string, heading: string, status = "", when = 0) {
 }
 async function api(action: string, body: object = {}) {
   const res = await fetch("/api/" + action, {
+    signal: AbortSignal.timeout(60000),
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -58,6 +59,23 @@ async function run(fn: () => Promise<void>) {
   try {
     await fn();
   } catch (status) {
+    if (!verify.hidden && [403, 410, 429].includes(Number(status))) {
+      showFeedback(
+        status === 410
+          ? expired
+          : status === 429
+            ? t(
+                "Too many requests. Wait 15 minutes before requesting a new code.",
+                "Zu viele Anfragen. Warten Sie 15 Minuten, bevor Sie einen neuen Code anfordern.",
+              )
+            : t(
+                "That code doesn’t match. Enter the latest six-digit code.",
+                "Der Code stimmt nicht. Geben Sie den neuesten sechsstelligen Code ein.",
+              ),
+      );
+      if (status === 403) codeInput.select();
+      return;
+    }
     const message =
       status === 409
         ? t(
@@ -89,6 +107,7 @@ async function run(fn: () => Promise<void>) {
                     "Der Buchungsstatus konnte nicht geprüft werden. Prüfen Sie vor einem erneuten Versuch Ihre E-Mails.",
                   );
     if (
+      !verify.hidden ||
       status === 409 ||
       status === 404 ||
       ![403, 400, 429].includes(Number(status))
@@ -98,6 +117,8 @@ async function run(fn: () => Promise<void>) {
     el("status").focus();
   } finally {
     working = false;
+    el("confirm").textContent = t("Confirm booking", "Termin bestätigen");
+    verify.removeAttribute("aria-busy");
     buttons.forEach((b) => b.removeAttribute("disabled"));
   }
 }
@@ -126,7 +147,7 @@ async function times() {
     " · " +
     formatter.resolvedOptions().timeZone;
   if (secret) {
-    el("fields").remove();
+    document.getElementById("fields")?.remove();
     el("submit").textContent = t("Confirm new time", "Neuen Termin bestätigen");
   }
   render("choose", t("Choose a time", "Termin wählen"));
@@ -152,35 +173,87 @@ function confirmed(result: { secret: string; start: number }) {
     ),
   );
 }
+const codeInput = verify.querySelector("input")!;
+const feedback = el("feedback");
+const expired = t(
+  "This code has expired or can no longer be used. Request a new code below.",
+  "Dieser Code ist abgelaufen oder nicht mehr gültig. Fordern Sie unten einen neuen Code an.",
+);
+let expiryTimer: number | undefined;
+function showFeedback(message: string) {
+  feedback.textContent = message;
+  feedback.scrollIntoView({ block: "nearest" });
+}
+async function sendCode() {
+  const fields = Object.fromEntries(new FormData(choose));
+  if (!verify.hidden)
+    showFeedback(t("Sending a new code…", "Neuer Code wird gesendet …"));
+  else
+    el("status").textContent = t("Sending your code…", "Code wird gesendet …");
+  const response = await api("code", {
+    ...fields,
+    start,
+    type,
+    lang: de ? "de" : "en",
+  });
+  id = response.id;
+  verify.reset();
+  feedback.textContent = "";
+  el("recipient").textContent = t(
+    "Enter the code sent to " + fields.email + ". It expires in 10 minutes.",
+    "Geben Sie den Code aus der E-Mail an " +
+      fields.email +
+      " ein. Er gilt 10 Minuten.",
+  );
+  render("verify", t("Check your email", "E-Mails prüfen"), "", start);
+  codeInput.focus();
+  window.clearTimeout(expiryTimer);
+  expiryTimer = window.setTimeout(() => {
+    if (!verify.hidden && !working) showFeedback(expired);
+  }, 600000);
+}
 choose.onsubmit = (e) => {
   e.preventDefault();
   run(async () => {
     start = Number(select.value);
     if (secret) return confirmed(await api("move", { secret, start }));
-    const fields = Object.fromEntries(new FormData(choose));
-    id = (await api("code", { ...fields, start, type, lang: de ? "de" : "en" }))
-      .id;
-    verify.reset();
-    render(
-      "verify",
-      t("Check your email", "E-Mails prüfen"),
-      t("Enter the code sent to ", "Geben Sie den Code aus der E-Mail ein. ") +
-        fields.email,
-      start,
-    );
-    verify.querySelector("input")!.focus();
+    await sendCode();
   });
 };
 verify.onsubmit = (e) => {
   e.preventDefault();
-  run(async () =>
-    confirmed(
-      await api("confirm", { id, code: new FormData(verify).get("code") }),
-    ),
-  );
+  run(async () => {
+    const code = codeInput.value.replace(/\s/g, "");
+    if (!/^[0-9]{6}$/.test(code)) {
+      showFeedback(
+        t(
+          "Enter all six digits from the email.",
+          "Geben Sie alle sechs Ziffern aus der E-Mail ein.",
+        ),
+      );
+      codeInput.focus();
+      return;
+    }
+    const progress = t("Confirming your booking…", "Termin wird bestätigt …");
+    el("confirm").textContent = progress;
+    verify.setAttribute("aria-busy", "true");
+    showFeedback(
+      t(
+        "Checking availability and creating your invitation…",
+        "Verfügbarkeit wird geprüft und die Einladung erstellt …",
+      ),
+    );
+    const result = await api("confirm", { id, code });
+    window.clearTimeout(expiryTimer);
+    confirmed(result);
+    el("status").focus();
+  });
 };
-el("back").onclick = () =>
+el("resend").onclick = () => run(sendCode);
+el("back").onclick = () => {
+  window.clearTimeout(expiryTimer);
   render("choose", t("Choose a time", "Termin wählen"));
+};
 el("retry").onclick = () => run(load);
 el("move").onclick = () => run(times);
 el("cancel").onclick = () =>

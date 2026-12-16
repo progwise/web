@@ -93,7 +93,7 @@ for (const type of ["company", "developer"])
     });
     assert.equal(events.size, 0);
     const result = await call("confirm", credentials);
-    await assert.rejects(call("confirm", credentials), { http: 403 });
+    await assert.rejects(call("confirm", credentials), { http: 410 });
     const [before, after, meeting] = events.values();
     assert.equal(events.size, 3);
     assert.equal(before.start.dateTime, iso(start - 30 * minute));
@@ -171,12 +171,12 @@ test("Invalid fields, wrong code, expiry and rate limits", async (t) => {
   const auth = await code();
   for (let n = 0; n < 5; n++)
     await assert.rejects(call("confirm", { ...auth, code: "000000" }), {
-      http: 403,
+      http: n === 4 ? 410 : 403,
     });
-  await assert.rejects(call("confirm", auth), { http: 403 });
+  await assert.rejects(call("confirm", auth), { http: 410 });
   const second = await code();
   advance(11 * minute);
-  await assert.rejects(call("confirm", second), { http: 403 });
+  await assert.rejects(call("confirm", second), { http: 410 });
   await code();
   await assert.rejects(code(), { http: 429 });
 });
