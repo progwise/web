@@ -352,10 +352,10 @@ export function bookings({
           [
             greeting,
             de
-              ? "Bereiten wir gemeinsam Ihren Termin bei Progwise vor. Im kurzen Chat mit unserem KI-Assistenten geht es um " +
+              ? "Erzählen Sie uns vorab ein wenig über " +
                 topic +
-                "."
-              : "Let’s prepare for your call with us. Our AI assistant will ask a few quick questions about " +
+                ". So können wir uns gezielt auf unser Gespräch vorbereiten."
+              : "To help us prepare for your call, tell us a little about " +
                 topic +
                 ".",
             de

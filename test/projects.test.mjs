@@ -277,7 +277,10 @@ for (const type of ["company", "developer"])
         assert.deepEqual(result, { sent: true });
         const [, subject, text, action] = messages[0];
         assert.ok(subject.includes("Progwise"));
-        assert.doesNotMatch(subject + text, /Michael|Vogt/i);
+        assert.doesNotMatch(
+          subject + text,
+          /Michael|Vogt|KI[- ]?Assistent|AI assistant/i,
+        );
         assert.ok(
           text.startsWith(lang === "de" ? "Hallo Robin," : "Hi Robin,"),
         );

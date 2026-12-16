@@ -159,10 +159,10 @@ function identify(values = {}) {
         )
       : type === "company"
         ? t(
-            "Unser KI-Assistent stellt Ihnen ein paar kurze Fragen zu Ihrem Projekt. So wird klarer, was Sie erreichen möchten, und wir können uns gezielt vorbereiten.|Our AI assistant will ask a few quick questions about your project so you can clarify your goals and we can prepare for the call.",
+            "Im Chat geht es um Ihr Projekt und darum, was Sie erreichen möchten. So können wir uns auf die Fragen vorbereiten, die Ihnen wichtig sind.|Tell us about your project and what you’d like to achieve. That way, we can prepare for the questions that matter to you.",
           )
         : t(
-            "Unser KI-Assistent stellt Ihnen ein paar kurze Fragen dazu, wie Sie in Kundenprojekten arbeiten. So können Sie klären, was Sie ändern möchten, und wir können uns darauf vorbereiten.|Our AI assistant will ask a few quick questions about how you work on client projects. That helps you pinpoint what you’d like to change and helps us prepare for the call.",
+            "Im Chat geht es darum, wie Sie in Kundenprojekten arbeiten und was Sie ändern möchten. So können wir uns auf Ihre konkrete Situation vorbereiten.|Tell us how you work on client projects and what you’d like to change. That helps us prepare for your particular situation.",
           ),
   );
   if (!token)
@@ -202,7 +202,7 @@ function identify(values = {}) {
   add(
     "small",
     t(
-      "Per E-Mail kommt ein persönlicher Link direkt zum Gespräch. Ihre Kontaktdaten bleiben 30 Tage bei Progwise. OpenAI verarbeitet nur Ihre Chatnachrichten.|We’ll email you a private link straight to the chat. Progwise keeps your contact details for 30 days. OpenAI processes only the chat messages.",
+      "Den persönlichen Link zum Chat erhalten Sie per E-Mail. OpenAI verarbeitet Ihre Chatnachrichten und erstellt die Antworten mit KI. Ihre Kontaktdaten bleiben 30 Tage bei Progwise.|We’ll email you a private chat link. OpenAI processes your chat messages to generate AI replies. Progwise keeps your contact details for 30 days.",
     ),
     f,
   );
@@ -344,7 +344,7 @@ async function answer(value, choice = -1) {
   text.style.height = "";
   message(value, true);
   $("replies").replaceChildren();
-  $("message").textContent = t("Progwise schreibt …|Progwise is typing…");
+  $("message").textContent = t("Einen Moment bitte …|One moment, please…");
   reveal($("dock"));
   const { informal, project } = chatContext(turns, lang);
   if (de && addressRequest(value)?.only) {
