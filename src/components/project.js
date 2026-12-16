@@ -225,15 +225,19 @@ async function sendLink(data) {
         " geschickt. Ein Klick in der E-Mail öffnet den Chat. Der Link gilt 10 Minuten.|. Click it to open the chat. The link expires in 10 minutes.",
       ),
   );
+  const links = add("div");
+  links.className = "email-actions";
   button(
     t("Link erneut senden|Send another link"),
     () => sendLink(data),
     "link",
+    links,
   );
   button(
     t("E-Mail-Adresse ändern|Change email address"),
     () => identify(data),
     "link",
+    links,
   );
 }
 async function openChat(fragment) {
