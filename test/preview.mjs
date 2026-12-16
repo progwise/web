@@ -1,4 +1,5 @@
 // Loopback only. No Google account or outgoing mail.
+import { businessLookup } from "../server/business.mjs";
 import { advisor } from "../server/advisor.mjs";
 import { bookings } from "../server/bookings.mjs";
 import { website } from "../server/http.mjs";
@@ -23,9 +24,13 @@ const service = bookings({
   file: ":memory:",
   calendar,
   origin,
+  lookup:
+    process.env.SYNTHETIC_AI === "1"
+      ? businessLookup(process.env.OPENAI_API_KEY)
+      : undefined,
   advise:
     process.env.SYNTHETIC_AI === "1"
-      ? advisor(process.env.OPENAI_API_KEY)
+      ? advisor(process.env.OPENAI_API_KEY, fetch, "gpt-5.4")
       : async () => ({
           question: "What would you like to change first?",
           choices: ["Release faster", "Keep control"],

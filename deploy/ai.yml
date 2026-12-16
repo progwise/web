@@ -3,6 +3,7 @@ services:
   web:
     environment:
       ADVISOR_ENABLED: "1"
+      ADVISOR_MODEL: "gpt-5.4"
     secrets:
       - source: openai
         target: OPENAI_API_KEY

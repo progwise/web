@@ -1,3 +1,4 @@
+import { businessLookup } from "./business.mjs";
 import { advisor } from "./advisor.mjs";
 import { bookings } from "./bookings.mjs";
 import { google } from "./calendar.mjs";
@@ -36,12 +37,21 @@ const apiKey =
   env.SECRETS_DIR && env.ADVISOR_ENABLED === "1"
     ? readFileSync(env.SECRETS_DIR + "/OPENAI_API_KEY", "utf8").trim()
     : env.OPENAI_API_KEY;
+const members = JSON.parse(env.BOOKING_TEAM || "[]").map(
+  ({ owner, ...profile }) => {
+    if (!owner || !/^[^@ ]+@[^@ ]+$/.test(owner))
+      throw Error("Missing team calendar");
+    return { ...profile, calendar: google({ ...env, CALENDAR_OWNER: owner }) };
+  },
+);
 const service = bookings({
+  members,
   file: env.DB_PATH,
   origin,
   calendar,
   recipient: "info@progwise.net",
-  advise: advisor(apiKey),
+  advise: advisor(apiKey, fetch, env.ADVISOR_MODEL),
+  lookup: businessLookup(apiKey),
 });
 await service.maintain();
 setInterval(

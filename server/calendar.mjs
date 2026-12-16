@@ -47,6 +47,9 @@ export function events({ id, start, data, link }) {
   });
   const block = (suffix, summary, a, b) => ({
     id: id + suffix,
+    ...(suffix === "a" && data.internalMatch
+      ? { description: "Internal skill match · " + data.internalMatch }
+      : {}),
     summary,
     start: time(a),
     end: time(b),
@@ -194,7 +197,12 @@ export function google(env, request = fetch) {
             .match(/.{1,76}/g)
             .join("\r\n"),
         ].join("\r\n");
-      let body = part("plain", text);
+      let body = part(
+        "plain",
+        action
+          ? text.replace(action.url, action.label + "\n" + action.url)
+          : text,
+      );
       if (action) {
         const escape = (value) =>
           value

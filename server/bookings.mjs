@@ -1,3 +1,6 @@
+import { team } from "./team.mjs";
+import { normalizeInfo, emailAction } from "./project-info.mjs";
+import { publicDomain } from "./business.mjs";
 import { projects } from "./projects.mjs";
 import { managementLink } from "./invitation.mjs";
 import { DatabaseSync } from "node:sqlite";
@@ -71,14 +74,18 @@ export function bookings({
   origin,
   recipient,
   advise,
+  lookup: lookupBusiness,
+  members,
   clock = Date.now,
 }) {
+  const roster = team(calendar, members);
   const db = new DatabaseSync(file);
   db.exec(`
     PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,email TEXT,code TEXT,expires INTEGER,tries INTEGER,payload TEXT);
     CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY,start INTEGER UNIQUE,secret TEXT UNIQUE,payload TEXT,state TEXT,replaces TEXT,notice INTEGER);
     CREATE TABLE IF NOT EXISTS contacts(tokenHash TEXT PRIMARY KEY, expires INTEGER, purge INTEGER, name TEXT, company TEXT, email TEXT);
+    CREATE TABLE IF NOT EXISTS consultation_focus(tokenHash TEXT PRIMARY KEY, focus TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY,expires INTEGER,hits INTEGER);
   `);
   const run = (q, ...args) => db.prepare(q).run(...args);
@@ -108,15 +115,19 @@ export function bookings({
     tail = job.catch(() => {});
     return job;
   }
-  async function available() {
-    const busy = await calendar.busy(clock());
+  async function available(host) {
+    const busy = await roster.calendar(host).busy(clock());
     for (const { start } of all("SELECT start FROM bookings"))
       busy.push([start, start + 20 * minute]);
     return slots(clock(), busy);
   }
   async function remove(id) {
     run("UPDATE bookings SET state='removing' WHERE id=?", id);
-    for (const suffix of ["c", "a", "b"]) await calendar.remove(id + suffix);
+    const host = JSON.parse(
+      one("SELECT payload FROM bookings WHERE id=?", id).payload,
+    ).host;
+    for (const suffix of ["c", "a", "b"])
+      await roster.calendar(host).remove(id + suffix);
     run("DELETE FROM bookings WHERE id=?", id);
   }
   function lookup(secret) {
@@ -131,11 +142,14 @@ export function bookings({
     return row;
   }
   async function reserve(start, payload, old = null) {
-    if (!Number.isSafeInteger(start) || !(await available()).includes(start))
+    const data = JSON.parse(payload);
+    if (
+      !Number.isSafeInteger(start) ||
+      !(await available(data.host)).includes(start)
+    )
       reject(409);
     const id = key(),
-      secret = key(),
-      data = JSON.parse(payload);
+      secret = key();
     run(
       "INSERT INTO bookings VALUES(?,?,?,?,'pending',?,0)",
       id,
@@ -151,7 +165,7 @@ export function bookings({
         secret,
       );
       for (const event of events({ id, start, data, link }))
-        await calendar.insert(event);
+        await roster.calendar(data.host).insert(event);
     } catch (error) {
       await remove(id);
       throw error;
@@ -214,8 +228,10 @@ export function bookings({
     if (
       [
         "discuss",
+        "business",
         "project-submit",
         "project-book",
+        "project-slots",
         "resume",
         "forget",
       ].includes(action)
@@ -227,17 +243,61 @@ export function bookings({
         clock(),
       );
       if (!contact) reject(401);
-      if (action === "resume" || action === "forget")
-        return projectService.access(action, body, contact.email);
+      if (action === "business") {
+        const domain = publicDomain(body.domain);
+        if (
+          !domain ||
+          body.consent !== true ||
+          !["de", "en"].includes(body.lang)
+        )
+          reject();
+        limit("website:" + contact.email, 3);
+        limit("website-ip:" + ip, 10);
+        limit("website-total", 50);
+        try {
+          return (
+            (await lookupBusiness?.(domain, body.lang)) ?? { unavailable: true }
+          );
+        } catch {
+          return { unavailable: true };
+        }
+      }
+      const digest = hash(body.session);
+      const focus =
+        one("SELECT focus FROM consultation_focus WHERE tokenHash=?", digest)
+          ?.focus ?? "unclear";
+      const remember = (value) =>
+        run(
+          "INSERT OR REPLACE INTO consultation_focus VALUES(?,?)",
+          digest,
+          value ?? "unclear",
+        );
+      if (action === "resume" || action === "forget") {
+        const result = projectService.access(action, body, contact.email);
+        remember(result.focus);
+        return result;
+      }
       if (action === "project-submit") {
         if (!["proposal", "save"].includes(body.kind)) reject();
-        const data = projectService.validate({ ...body, ...contact });
+        const data = projectService.validate({ ...body, ...contact, focus });
         limit("project-submit:" + contact.email, 4);
         limit("global-send", 60);
         return projectService.submit(data);
       }
+      if (action === "project-slots") {
+        const host = roster.recommend(focus);
+        return { host, focus, slots: await available(host.id) };
+      }
       if (action === "project-book") {
         const data = details({ ...body, ...contact, fromConversation: true });
+        data.host = roster.recommend(focus).id;
+        if (["business", "technical", "mixed"].includes(focus)) {
+          const match = roster.recommend(focus, true);
+          if (match.id !== data.host) data.internalMatch = match.name;
+        }
+        if (body.host !== undefined && body.host !== data.host) reject(409);
+        if (data.project === "existing")
+          data.info = normalizeInfo(body.info, reject);
         limit("project-book:" + contact.email, 3);
         return serial(() =>
           reserve(body.start, JSON.stringify({ ...data, start: body.start })),
@@ -263,6 +323,7 @@ export function bookings({
         )
       )
         reject();
+      const info = normalizeInfo(body.info, reject);
       try {
         // Keep verified details out of AI input, including when repeated in free text.
         const redact = (text) =>
@@ -279,7 +340,8 @@ export function bookings({
                 : v,
             text,
           );
-        return await advise({
+        const reply = await advise({
+          info,
           informal:
             typeof body.informal === "boolean" ? body.informal : undefined,
           lang,
@@ -289,12 +351,21 @@ export function bookings({
             answer: redact(answer),
           })),
         });
+        if (reply.focus) remember(reply.focus);
+        return reply;
       } catch {
         console.error("Advisor fallback");
         return { fallback: true };
       }
     }
-    if (action === "slots") return { slots: await available() };
+    if (action === "slots")
+      return {
+        slots: await available(
+          body.secret
+            ? JSON.parse(lookup(body.secret).payload).host
+            : undefined,
+        ),
+      };
 
     if (action === "code" || action === "project-code") {
       const isProject = action === "project-code";
@@ -359,8 +430,8 @@ export function bookings({
                 topic +
                 ".",
             de
-              ? "Im Chat können Sie jederzeit einen Termin für das 20-minütige Gespräch auswählen."
-              : "You can choose a time for your 20-minute call at any point in the chat.",
+              ? "Über „Termin buchen“ können Sie jederzeit eine passende Zeit für das 20-minütige Gespräch wählen."
+              : "Choose “Book a call” at any point to pick a time for your 20-minute conversation.",
             url,
             de
               ? "Der Link ist persönlich und gilt einmalig für 10 Minuten. Bitte nicht weiterleiten."
@@ -372,13 +443,7 @@ export function bookings({
           ].join("\n\n"),
           {
             url,
-            label: data.resume
-              ? de
-                ? "Gespräch fortsetzen"
-                : "Resume conversation"
-              : de
-                ? "Gespräch vorbereiten"
-                : "Prepare for your call",
+            label: emailAction(data.lang, data.resume),
           },
         );
       } else {
@@ -475,6 +540,10 @@ export function bookings({
     return serial(async () => {
       run("DELETE FROM requests WHERE expires<=?", clock());
       run("DELETE FROM contacts WHERE purge<=?", clock());
+      run(
+        "DELETE FROM consultation_focus WHERE tokenHash NOT IN (SELECT tokenHash FROM contacts WHERE expires>?)",
+        clock(),
+      );
       await projectService.maintain();
       run(
         "DELETE FROM bookings WHERE state='active' AND start<? AND replaces IS NULL",
@@ -489,8 +558,10 @@ export function bookings({
           else {
             if (row.replaces) await retirePrevious(row.id, row.replaces);
             if (!checkResponses || row.start <= clock()) continue;
-            const { email } = JSON.parse(row.payload);
-            const declined = await calendar.declined(row.id + "c", email);
+            const { email, host } = JSON.parse(row.payload);
+            const declined = await roster
+              .calendar(host)
+              .declined(row.id + "c", email);
             checked++;
             if (row.start <= clock()) continue;
             if (declined) await remove(row.id);

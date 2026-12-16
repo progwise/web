@@ -24,7 +24,7 @@ const saved = {
   turns: [{ key: "why", question: "Why?", answer: "Control", choice: 0 }],
   reminder: true,
 };
-function setup(t, advise) {
+function setup(t, advise, options = {}) {
   const messages = [],
     events = [];
   let now = Date.parse("2026-12-16T08:00Z");
@@ -40,6 +40,7 @@ function setup(t, advise) {
     recipient: "info@example.org",
     advise,
     calendar,
+    ...options,
     clock: () => now,
   });
   t.after(() => service.close());
@@ -142,11 +143,11 @@ for (const action of [
 test("Model input omits form fields, masks common contacts, and never enables actions", async () => {
   const expected = {
     choices: ["A", "B", "C"],
-    question: "Why?",
+    insight: "Practical test.",
+    followUp: "Why?",
+    mode: "discover",
+    focus: "technical",
     brief: "Context",
-    suggestion: "Suggestion",
-    ready: false,
-    propose: false,
   };
   let sent;
   const advise = advisor("example", async (url, options) => {
@@ -170,7 +171,9 @@ test("Model input omits form fields, masks common contacts, and never enables ac
   assert.equal(sent.store, false);
   assert.equal(sent.tools, undefined);
   assert.doesNotMatch(sent.input, /example.org|123|Guest/);
-  assert.deepEqual(result, expected);
+  assert.equal(result.question, "Practical test. Why?");
+  assert.equal(result.ready, false);
+  assert.deepEqual(result.choices, expected.choices);
   expected.choices = [];
   await assert.rejects(advise(saved));
 });
@@ -364,7 +367,143 @@ test("Plain text and HTML chat invitations contain the same link", async () => {
     .split("Content-Transfer-Encoding: base64\r\n\r\n")
     .slice(1)
     .map((s) => Buffer.from(s.split("\r\n--")[0], "base64").toString());
-  assert.equal(parts[0], text);
+  assert.equal(parts[0], "Hallo!\n\nGespräch vorbereiten\n" + url);
   assert.ok(parts[1].includes('href="' + url + '"'));
   assert.ok(parts[1].includes("Gespräch vorbereiten"));
+});
+
+test("Only a verified visitor can explicitly request a domain search, separate from chat", async (t) => {
+  const lookups = [];
+  const { call, code } = setup(t, undefined, {
+    lookup: async (...args) => {
+      lookups.push(args);
+      return { summary: "Example" };
+    },
+  });
+  const body = { domain: "https://progwise.net/", lang: "de", consent: true };
+  await assert.rejects(call("business", body), { http: 401 });
+  const { session } = await call("confirm", await code(identity));
+  await assert.rejects(call("business", { ...body, session, consent: false }), {
+    http: 400,
+  });
+  await assert.rejects(
+    call("business", { ...body, session, domain: "example.org/private" }),
+    { http: 400 },
+  );
+  await call("business", {
+    ...body,
+    session,
+    turns: saved.turns,
+    email: identity.email,
+  });
+  assert.deepEqual(lookups, [["progwise.net", "de"]]);
+});
+
+const info = {
+  layout: "mono",
+  visibility: "private",
+  host: "github",
+  owner: "supplier",
+  deployment: "approval",
+  days7: "0",
+  days30: "2",
+  days365: "23",
+};
+test("Reviewed project details survive save, proposal and booking. Internal match stays out of the invitation", async (t) => {
+  const { call, code, events, messages } = setup(t, async () => ({
+    focus: "business",
+  }));
+  const { session } = await call("confirm", await code(identity));
+  await call("discuss", { ...saved, session, info });
+  const { token } = await call("project-submit", {
+    ...saved,
+    session,
+    info,
+    focus: "business",
+  });
+  const restored = await call("resume", { token, session });
+  assert.deepEqual(restored.info, info);
+  assert.equal(restored.focus, "business");
+  await call("project-submit", { ...proposal, session, info });
+  assert.match(messages.at(-1)[2], /GitHub/);
+  const result = await call("project-slots", { session, focus: "business" });
+  assert.equal(result.host.name, "Michael Vogt");
+  assert.doesNotMatch(JSON.stringify(result), /Patricia/);
+  const booking = {
+    type: "company",
+    lang: "en",
+    callLanguage: "de",
+    session,
+    focus: "business",
+    info,
+    project: "existing",
+    goal: "Reduce costs",
+    website: "https://example.org",
+    start: result.slots[0],
+  };
+  await assert.rejects(call("project-book", { ...booking, host: "patricia" }), {
+    http: 409,
+  });
+  await call("project-book", { ...booking, host: result.host.id });
+  assert.match(events[0].description, /Patricia/);
+  assert.equal(events[0].attendees, undefined);
+  assert.doesNotMatch(events[2].description, /Patricia/);
+  for (const item of [
+    "Monorepo",
+    "GitHub",
+    "Privat",
+    "7 Tage – 0",
+    "30 Tage – 2",
+    "365 Tage – 23",
+  ])
+    assert.ok(events[2].description.includes(item), item);
+});
+
+test("An enabled specialist uses their own calendar through rescheduling and cancellation", async (t) => {
+  const inserted = [],
+    removed = [];
+  const calendar = {
+    busy: async () => [],
+    insert: async (event) => inserted.push(event),
+    remove: async (id) => removed.push(id),
+  };
+  let analysis = "technical";
+  const { call, code, events } = setup(t, async () => ({ focus: analysis }), {
+    members: [
+      { id: "sample", name: "Sample", technical: 1, business: 5, calendar },
+    ],
+  });
+  const { session } = await call("confirm", await code(identity));
+  assert.equal(
+    (await call("project-slots", { session, focus: "business" })).focus,
+    "unclear",
+  );
+  for (const focus of ["technical", "mixed"]) {
+    analysis = focus;
+    await call("discuss", { ...saved, session });
+    assert.equal(
+      (await call("project-slots", { session, focus: "business" })).host.id,
+      "michael",
+    );
+  }
+  analysis = "business";
+  await call("discuss", { ...saved, session });
+  const { host, slots } = await call("project-slots", { session });
+  assert.equal(host.id, "sample");
+  const booked = await call("project-book", {
+    session,
+    host: host.id,
+    focus: "business",
+    lang: "en",
+    type: "company",
+    project: "existing",
+    goal: "Workflows",
+    website: "https://example.org",
+    start: slots[0],
+  });
+  const moved = await call("move", { secret: booked.secret, start: slots[2] });
+  await call("cancel", { secret: moved.secret });
+  assert.equal(events.length, 0);
+  assert.equal(inserted.length, 6);
+  assert.deepEqual(removed.sort(), inserted.map((x) => x.id).sort());
 });

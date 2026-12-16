@@ -149,8 +149,8 @@ async function run(fn: () => Promise<void>) {
           )
         : status === 403
           ? t(
-              "Check your code or go back to request a new one.",
-              "Prüfen Sie Ihren Code oder fordern Sie über „Angaben ändern“ einen neuen an.",
+              "Please reload this page and try again.",
+              "Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.",
             )
           : status === 429
             ? t(
@@ -193,7 +193,7 @@ async function times() {
     t("Choose a time", "Termin wählen"),
     t("Checking availability…", "Verfügbarkeit wird geprüft …"),
   );
-  const { slots } = await api("slots");
+  const { slots } = await api("slots", secret ? { secret } : {});
   if (!slots.length) {
     render(
       "retry",

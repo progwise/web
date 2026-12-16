@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { describeInfo, normalizeInfo } from "./project-info.mjs";
 import { day } from "./calendar.mjs";
 
 export function projects({
@@ -36,6 +37,8 @@ export function projects({
     const email = field("email", 254).toLowerCase();
     if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,63}$/.test(email)) reject();
     const base = { kind, type, lang, email };
+    if (kind !== "contact" && body.info)
+      base.info = normalizeInfo(body.info, reject);
     if (kind === "contact")
       return {
         ...base,
@@ -85,7 +88,14 @@ export function projects({
         reject();
       return { key, question, answer, choice };
     });
-    return { ...base, turns: clean, reminder: body.reminder === true };
+    return {
+      ...base,
+      focus: ["business", "technical", "mixed"].includes(body.focus)
+        ? body.focus
+        : "unclear",
+      turns: clean,
+      reminder: body.reminder === true,
+    };
   }
   function stop(email) {
     run("UPDATE conversations SET remind=NULL WHERE email=?", email);
@@ -96,18 +106,20 @@ export function projects({
       origin + (de ? "/de" : "") + "/project/?type=" + data.type + "#" + token;
     await calendar.mail(
       data.email,
-      de ? "Ihr Projekt bei Progwise" : "Your project at Progwise",
+      de
+        ? "Ihr Gespräch mit Progwise fortsetzen"
+        : "Continue your conversation with Progwise",
       [
         reminding
           ? de
-            ? "Wie gewünscht erinnern wir Sie einmalig an Ihr Projektgespräch."
-            : "Here’s the one reminder you requested about your project."
+            ? "Sie wollten Ihr Gespräch später fortsetzen. Hier ist noch einmal Ihr persönlicher Link."
+            : "You asked us to remind you to continue your conversation. Here’s your private link."
           : de
             ? "Ihr Gespräch ist für 30 Tage gespeichert."
             : "Your conversation is saved for 30 days.",
         de
-          ? "Mit diesem privaten Link können Sie fortfahren oder Ihre Angaben löschen. Bitte nicht weiterleiten."
-          : "Use this private link to continue or delete your answers. Please don’t forward it.",
+          ? "Öffnen Sie den Link und bestätigen Sie Ihre E-Mail-Adresse erneut. Dann können Sie fortfahren oder das gespeicherte Gespräch unter „Optionen“ löschen. Bitte leiten Sie den Link nicht weiter."
+          : "Open this link and verify your email address again. You can then continue or delete your saved conversation under “Options”. Please keep the link private.",
         url,
       ].join("\n\n"),
     );
@@ -126,6 +138,7 @@ export function projects({
           data.type + " / " + data.lang,
           "Prospect-approved brief",
           data.brief,
+          describeInfo(data.info, data.lang),
         ].join("\n"),
       );
       stop(data.email);
@@ -138,7 +151,13 @@ export function projects({
       data.email,
       clock() + 30 * day,
       null,
-      JSON.stringify({ turns: data.turns, type: data.type, lang: data.lang }),
+      JSON.stringify({
+        focus: data.focus,
+        info: data.info,
+        turns: data.turns,
+        type: data.type,
+        lang: data.lang,
+      }),
     );
     try {
       await sendLink(data, token);
