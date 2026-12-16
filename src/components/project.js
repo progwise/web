@@ -187,11 +187,14 @@ function identify(values = {}) {
   add(
     "small",
     t(
-      "Wir senden Ihnen einen Code für den Chat. Ihre Kontaktdaten bleiben 30 Tage bei Progwise. OpenAI verarbeitet nur Ihre Chatnachrichten.|We’ll email you a code to start chatting. Progwise keeps your contact details for 30 days. OpenAI processes only the chat messages.",
+      "Vor dem Gespräch bestätigen Sie kurz Ihre E-Mail-Adresse. Ihre Kontaktdaten bleiben 30 Tage bei Progwise. OpenAI verarbeitet nur Ihre Chatnachrichten.|We’ll ask you to confirm your email before we start. Progwise keeps your contact details for 30 days. OpenAI processes only the chat messages.",
     ),
     f,
   );
-  submit(f, t("Code per E-Mail erhalten|Email me a code"), async (data) => {
+  const startLabel = token
+    ? t("Gespräch fortsetzen|Resume conversation")
+    : t("Gespräch starten|Start chatting");
+  submit(f, startLabel, async (data) => {
     const { id } = await api("project-code", { kind: "contact", ...data });
     clear();
     add("h2", t("Eine kurze Bestätigung|One quick check"));
@@ -212,7 +215,7 @@ function identify(values = {}) {
     code.autocomplete = "one-time-code";
     code.inputMode = "numeric";
     code.pattern = "[0-9]{6}";
-    submit(check, t("Gespräch starten|Start chatting"), async (fields) => {
+    submit(check, t("Bestätigen und weiter|Confirm and continue"), async (fields) => {
       const result = await api("confirm", { id, code: fields.code });
       session = result.session;
       if (data.email.toLowerCase() !== contact.email?.toLowerCase()) {
