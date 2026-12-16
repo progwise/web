@@ -3,6 +3,7 @@ import {
   chatContext,
   addressRequest,
   acknowledge,
+  serviceOpening,
 } from "../../server/address.mjs";
 import { projectFields } from "./preparation.js";
 import { asksForProposal } from "./questions.mjs";
@@ -167,10 +168,10 @@ function identify(values = {}) {
         )
       : type === "company"
         ? t(
-            "Erzählen Sie uns kurz von Ihrem Projekt und Ihren Zielen. So können wir uns auf die Fragen vorbereiten, die Ihnen wichtig sind.|Tell us about your project and what you’d like to achieve. That way, we can prepare for the questions that matter to you.",
+            "Ob Sie neu starten oder bestehende Software übernehmen möchten – wir klären gemeinsam, wie Sie selbst über Änderungen entscheiden und sie umsetzen können.|Whether you’re starting from scratch or taking over existing software, we’ll look at how you can decide what changes and make those changes yourself.",
           )
         : t(
-            "Erzählen Sie uns kurz, wie Sie in Kundenprojekten arbeiten und was Sie ändern möchten. So können wir uns auf Ihre konkrete Situation vorbereiten.|Tell us how you work on client projects and what you’d like to change. That helps us prepare for your particular situation.",
+            "An einer Änderung aus Ihrem Kundenprojekt zeigen wir, wie Anforderungen, KI-gestützte Umsetzung und unabhängige Prüfung zusammenspielen.|We’ll use a change from one of your client projects to explore how requirements, AI-assisted development and independent review fit together.",
           ),
   );
   if (!token)
@@ -296,11 +297,17 @@ async function prepareOpening(current) {
   if (current !== session || !pending) return;
   pending = false;
   // Never replace a draft, a selected topic, or an active booking form.
-  if (turns.length || text.value || $("dock").hidden || busy) return;
-  if (result?.question) {
-    intro = result;
-    website = new URL(result.source).origin;
-  }
+  if (
+    turns.length ||
+    text.value ||
+    $("dock").hidden ||
+    busy ||
+    $("replies").contains(document.activeElement)
+  )
+    return;
+  if (!result?.question) return;
+  intro = result;
+  website = new URL(result.source).origin;
   chat();
 }
 function generalOpening() {
@@ -309,11 +316,9 @@ function generalOpening() {
   website = "";
   chat();
 }
+const start = serviceOpening(type, lang);
 function opening() {
-  if (intro) return intro.question;
-  return t(
-    "Was müsste bei Ihrem Gespräch mit uns herauskommen, damit sich die Zeit für Sie gelohnt hat?|What would make your call with us time well spent?",
-  );
+  return intro?.question ?? start.question;
 }
 function brief() {
   return (
@@ -360,37 +365,18 @@ function chat() {
           t("Was wäre der nächste Schritt?|What do you suggest?"),
           t("Ich habe eine neue Frage|I have another question"),
         ]
-      : (type === "company"
-          ? [
-              "Einen ersten Schritt fürs Projekt finden|Find a first step for our project",
-              "Unabhängiger vom Anbieter werden|Rely less on our supplier",
-              "Klären, wie Änderungen schneller gehen|Find out how to make changes faster",
-            ]
-          : [
-              "KI sinnvoll ins Team einbinden|Find a role for AI in our team",
-              "Eine Projektübernahme planen|Plan a client project handover",
-              "Lücken im Review finden|Spot gaps in our code reviews",
-            ]
-        ).map(t));
-  if (pending)
+      : start.choices);
+  for (const [i, label] of choices.slice(0, 4).entries()) {
+    const tailored = !turns.length && intro?.choices;
     button(
-      t("Eigenes Thema wählen|Choose my own topic"),
-      generalOpening,
+      label,
+      tailored && i === choices.length - 1
+        ? generalOpening
+        : () => answer(label, i, tailored ? "topic" : "chat"),
       "",
       $("replies"),
     );
-  else
-    for (const [i, label] of choices.slice(0, 4).entries()) {
-      const tailored = !turns.length && intro?.choices;
-      button(
-        label,
-        tailored && i === choices.length - 1
-          ? generalOpening
-          : () => answer(label, i, tailored ? "topic" : "chat"),
-        "",
-        $("replies"),
-      );
-    }
+  }
   $("slots").classList.toggle("recommended", !!reply?.ready && !reply?.propose);
   $("offer").classList.toggle("recommended", !!reply?.propose);
   if (
@@ -446,7 +432,7 @@ async function answer(value, choice = -1, key = "chat") {
   const { informal, project } = chatContext(turns, lang);
   if (de && addressRequest(value)?.only) {
     reply = {
-      ...acknowledge(informal, project.length > 0),
+      ...acknowledge(informal, project.length > 0, type),
       brief: previousBrief,
     };
   } else if (asksForProposal(value)) {
@@ -720,9 +706,7 @@ function book(start) {
   url.autocomplete = "url";
   field(
     f,
-    t(
-      "Was möchten Sie im Termin besprechen?|What would you like to discuss on the call?",
-    ),
+    t("Ihr Ziel für den Termin|Your goal for the call"),
     "goal",
     "textarea",
     900,

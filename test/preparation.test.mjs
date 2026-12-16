@@ -159,3 +159,33 @@ test("No topic suggestions for uncertain, incomplete or untrusted search results
     assert.equal(await lookup("progwise.net", "de", "company"), null);
   }
 });
+
+test("Only explicitly verified aliases change the public domain searched", async () => {
+  const domains = [];
+  const lookup = businessLookup(
+    "fake",
+    async (url, options) => {
+      const request = JSON.parse(options.body);
+      domains.push(request.input);
+      assert.deepEqual(request.tools[0].filters.allowed_domains, [
+        request.input,
+      ]);
+      return Response.json({ output: [] });
+    },
+    "old.example.org=new.example.com",
+  );
+  for (const domain of ["old.example.org", "notold.example.org", "example.org"])
+    await lookup(domain, "de", "company");
+  assert.deepEqual(domains, [
+    "new.example.com",
+    "notold.example.org",
+    "example.org",
+  ]);
+  assert.throws(() =>
+    businessLookup(
+      "fake",
+      fetch,
+      "old.example.org=unrelated.example.com/private",
+    ),
+  );
+});

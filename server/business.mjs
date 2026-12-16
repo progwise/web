@@ -50,11 +50,27 @@ export function companyDomain(email) {
   return domain;
 }
 
-export function businessLookup(apiKey, request = fetch) {
+// Exact mappings only for public redirects verified by the operator.
+// Never follow a user-provided redirect or infer ownership from a similar name.
+export function businessLookup(apiKey, request = fetch, redirects = "") {
+  const aliases = new Map();
+  for (const entry of redirects.split(",").filter(Boolean)) {
+    const [from, to, ...extra] = entry.trim().split("=");
+    if (
+      !from ||
+      !to ||
+      extra.length ||
+      publicDomain(from) !== from ||
+      publicDomain(to) !== to
+    )
+      throw Error("Invalid business domain mapping");
+    aliases.set(from, to);
+  }
   if (!apiKey) return null;
   return async (domain, lang, type) => {
     if (!domain || publicDomain(domain) !== domain)
       throw Error("Invalid domain");
+    domain = aliases.get(domain) ?? domain;
     const response = await request("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
@@ -72,11 +88,11 @@ export function businessLookup(apiKey, request = fetch) {
           "Write in " +
             (lang === "de" ? "formal German (Sie)" : "English") +
             ". Write exactly three plain lines, without bullets or numbering. Cite the official page on the first line.",
-          "Line 1: ONE complete conversational question under 135 characters, asking what software or development process the visitor would like to improve. Ask about just two short, concrete alternatives relevant to this business. Use a natural sentence with a verb, no slogans or lists of services. Frame the options as possibilities, not a forced choice. Do not claim to know the visitor’s project, identity, needs or infrastructure. No greeting, brand name, URL or marketing.",
+          "Line 1: a single, natural, short question for the service the visitor already chose. Use ONE core business workflow from the public site as an example. Ignore promotional events, appointment booking, campaigns and news. Never guess what software exists, mention brand names or ask them to pick unrelated business departments. No generic small talk. If the example doesn't fit they can correct it.",
           type === "developer"
-            ? "The visitor develops software for clients. Ask about two engineering tasks relevant to their client work. Avoid buzzwords and technology lists."
-            : "The visitor works FOR this business and is NOT shopping for its products. Ask about two business workflows which custom software could improve, for example tracking orders or coordinating deliveries. Never ask about product preferences.",
-          "Lines 2 and 3: one brief selectable answer each corresponding to the two topics in the question. At most 45 characters per answer. Do not repeat citations here.",
+            ? "They selected Progwise's engineering process for client work. Ask which step in their delivery process they want to improve. Connect one example of their client work to two practical options, e.g. testing AI changes or independent review."
+            : "They selected custom software they can control. Ask whether they are planning NEW software or want to change EXISTING software themselves. Illustrate with one relevant business task, e.g. onboarding partners for a partner network. No named events. Keep the question short. Do not assume a portal exists. Do not ask what products they want to buy.",
+          "Lines 2 and 3: one brief selectable answer each corresponding to the two options in the question. At most 45 characters per answer. Do not repeat citations here.",
         ].join(" "),
         tools: [{ type: "web_search", filters: { allowed_domains: [domain] } }],
         tool_choice: "required",

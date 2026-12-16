@@ -10,12 +10,12 @@ const appointment = t("Book a call with us", "Persönlichen Termin vereinbaren")
 const contactOptions = [
   {
     audience: t("For companies", "Für Unternehmen"),
-    action: direct ? appointment : t("Book a 20-minute software consultation", "Softwareberatung buchen (20 Min.)"),
+    action: direct ? t("Book a call about your software","Termin zur eigenen Software vereinbaren") : t("Book a 20-minute software consultation", "Softwareberatung buchen (20 Min.)"),
     url: direct ? book + "?type=company" : "https://calendar.app.google/w7JfMXiJ8gQmty3e7",
   },
   {
     audience: t("For independent developers and agencies", "Für selbstständige Entwickler und Agenturen"),
-    action: direct ? appointment : t("Book a 20-minute call about our process", "Gespräch zum Entwicklungsprozess buchen (20 Min.)"),
+    action: direct ? t("Book a call about your development process","Termin zum Entwicklungsprozess vereinbaren") : t("Book a 20-minute call about our process", "Gespräch zum Entwicklungsprozess buchen (20 Min.)"),
     url: direct ? book + "?type=developer" : "https://calendar.app.google/3a7qJ7EpvBw3h9hp7",
   },
 ];
@@ -71,8 +71,8 @@ const questions = [
       <p>{t("We design complex software around your business. From day one, you control the code, the infrastructure and who works on it.",
         "Wir richten die Architektur Ihrer Software an Ihren Geschäftsabläufen aus. Vom ersten Tag an kontrollieren Sie den Code und die Infrastruktur. Sie entscheiden, wer an Ihrer Software arbeitet.")}</p>
       {direct && <p>{t(
-        "What would you like to discuss with us? Your answers to a few quick questions help us prepare for your 20-minute call. You can choose a time whenever you’re ready.",
-        "Was möchten Sie mit uns besprechen? Ihre Antworten auf ein paar kurze Fragen helfen uns, das 20-minütige Gespräch vorzubereiten. Sie können jederzeit einen passenden Termin wählen."
+        "Let’s take 20 minutes to work out your next step. A few questions help us prepare. You can pick a time whenever you’re ready.",
+        "In 20 Minuten klären wir gemeinsam den nächsten Schritt. Ein paar Fragen vorab helfen uns, das Gespräch vorzubereiten. Sie können jederzeit einen Termin wählen."
       )}</p>}
       <div class="contact-options" id="appointments">
         {contactOptions.map(({ audience, action, url }) => (

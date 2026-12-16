@@ -44,25 +44,60 @@ export function chatContext(turns, lang) {
   return { informal, project };
 }
 
-export function acknowledge(informal, hasContext) {
+// The homepage selection is useful even without a business domain.
+export function serviceOpening(type, lang, informal = false) {
+  const de = lang === "de";
+  if (type === "developer")
+    return {
+      question: !de
+        ? "Which step in your client projects would you like to improve first?"
+        : informal
+          ? "Welchen Schritt in deinen Kundenprojekten möchtest du zuerst verbessern?"
+          : "Welchen Schritt in Ihren Kundenprojekten möchten Sie zuerst verbessern?",
+      choices: de
+        ? [
+            "Anforderungen klären",
+            "KI für die Umsetzung einsetzen",
+            "Änderungen prüfen und freigeben",
+            "Ein Kundenprojekt übernehmen",
+          ]
+        : [
+            "Clarify requirements",
+            "Use AI to implement changes",
+            "Review and approve changes",
+            "Take over a client project",
+          ],
+    };
   return {
-    question: informal
-      ? hasContext
-        ? "Klar, gerne! Wie möchtest du weitermachen?"
-        : "Klar, gerne! Was hast du vor?"
-      : hasContext
-        ? "Sehr gerne. Wie möchten Sie weitermachen?"
-        : "Sehr gerne. Was haben Sie vor?",
+    question: !de
+      ? "Are you planning new software or would you like to make your own changes to an existing system?"
+      : informal
+        ? "Planst du neue Software oder möchtest du bestehende Software selbst ändern können?"
+        : "Planen Sie neue Software oder möchten Sie bestehende Software selbst ändern können?",
+    choices: de
+      ? [
+          "Neue Software planen",
+          "Bestehende Software selbst ändern",
+          "Den Anbieter wechseln",
+        ]
+      : [
+          "Plan new software",
+          "Change existing software ourselves",
+          "Switch suppliers",
+        ],
+  };
+}
+export function acknowledge(informal, hasContext, type) {
+  const start = serviceOpening(type, "de", informal);
+  const greeting = informal ? "Klar, gerne!" : "Sehr gerne.";
+  return {
+    question: hasContext ? greeting : greeting + " " + start.question,
     choices: hasContext
       ? [
           informal ? "Was empfiehlst du?" : "Was empfehlen Sie?",
           "Ich möchte noch etwas ergänzen",
         ]
-      : [
-          "Ich plane etwas Neues",
-          "Ich möchte unabhängiger werden",
-          "Ich habe eine Frage",
-        ],
+      : start.choices,
     ready: false,
     propose: false,
   };

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 const [tag, version] = process.argv.slice(2);
 if (![tag, version].every((v) => v && /^[a-z0-9-]+$/.test(v)))
@@ -55,6 +55,9 @@ const config = spawnSync("docker", ["stack", "config", ...files], {
     IMAGE: "progwise-web:" + tag,
     VERSION: version,
     AI_VERSION: aiVersion ?? "",
+    BUSINESS_DOMAINS: aiVersion && existsSync(".env.local")
+      ? (parseEnv(readFileSync(".env.local", "utf8")).BUSINESS_DOMAINS ?? "")
+      : "",
   },
   encoding: "utf8",
 });

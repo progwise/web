@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addressRequest, chatContext } from "../server/address.mjs";
+import {
+  addressRequest,
+  chatContext,
+  serviceOpening,
+  acknowledge,
+} from "../server/address.mjs";
 import { advisor } from "../server/advisor.mjs";
 const turn = (answer) => ({
   key: "chat",
@@ -16,7 +21,7 @@ test("A request for du is acknowledged immediately, without a sales prompt or mo
     lang: "de",
     turns: [turn("Bitte sag Du zu mir.")],
   });
-  assert.equal(result.question, "Klar, gerne! Was hast du vor?");
+  assert.match(result.question, /Planst du neue Software/);
   assert.equal(result.ready, false);
   assert.equal(result.propose, false);
   assert.ok(result.choices.length >= 2);
@@ -84,4 +89,24 @@ test("The next AI turn uses the chosen register outside the transcript window", 
   });
   await ask({ lang: "de", informal: true, turns: [turn("Eine App")] });
   assert.match(instructions, /consistently in informal German/);
+});
+
+test("Service choice survives generic email and changes of address", () => {
+  for (const lang of ["de", "en"]) {
+    const company = serviceOpening("company", lang);
+    const developer = serviceOpening("developer", lang);
+    assert.match(
+      company.question,
+      lang === "de" ? /neue Software/ : /new software/,
+    );
+    assert.match(
+      developer.question,
+      lang === "de" ? /Kundenprojekten/ : /client projects/,
+    );
+    assert.notDeepEqual(company.choices, developer.choices);
+  }
+  assert.match(
+    acknowledge(true, false, "developer").question,
+    /deinen Kundenprojekten/,
+  );
 });

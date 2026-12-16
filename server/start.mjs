@@ -51,7 +51,7 @@ const service = bookings({
   calendar,
   recipient: "info@progwise.net",
   advise: advisor(apiKey, fetch, env.ADVISOR_MODEL),
-  lookup: businessLookup(apiKey),
+  lookup: businessLookup(apiKey, fetch, env.BUSINESS_DOMAINS),
 });
 await service.maintain();
 setInterval(

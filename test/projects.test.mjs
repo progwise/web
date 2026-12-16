@@ -174,6 +174,8 @@ test("Model input omits form fields, masks common contacts, and never enables ac
   assert.equal(result.question, "Practical test. Why?");
   assert.equal(result.ready, false);
   assert.deepEqual(result.choices, expected.choices);
+  expected.insight = "";
+  assert.equal((await advise(saved)).question, "Why?");
   expected.choices = [];
   await assert.rejects(advise(saved));
 });
