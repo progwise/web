@@ -183,19 +183,55 @@ export function google(env, request = fetch) {
         if (![404, 410].includes(error.status)) throw error;
       }
     },
-    async mail(to, subject, text) {
+    async mail(to, subject, text, action) {
+      const part = (format, content) =>
+        [
+          "Content-Type: text/" + format + "; charset=UTF-8",
+          "Content-Transfer-Encoding: base64",
+          "",
+          Buffer.from(content)
+            .toString("base64")
+            .match(/.{1,76}/g)
+            .join("\r\n"),
+        ].join("\r\n");
+      let body = part("plain", text);
+      if (action) {
+        const escape = (value) =>
+          value
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;");
+        const html = text
+          .split("\n\n")
+          .map((line) =>
+            line === action.url
+              ? '<p><a style="display:inline-block;background:#084aca;color:white;padding:12px 20px;border-radius:4px;text-decoration:none" href="' +
+                escape(line) +
+                '">' +
+                escape(action.label) +
+                "</a></p>"
+              : "<p>" + escape(line) + "</p>",
+          )
+          .join("");
+        const boundary = randomUUID();
+        body = [
+          'Content-Type: multipart/alternative; boundary="' + boundary + '"',
+          "",
+          "--" + boundary,
+          body,
+          "--" + boundary,
+          part("html", html),
+          "--" + boundary + "--",
+          "",
+        ].join("\r\n");
+      }
       const raw = [
         "From: " + owner,
         "To: " + to,
         "Subject: =?UTF-8?B?" + Buffer.from(subject).toString("base64") + "?=",
         "MIME-Version: 1.0",
-        "Content-Type: text/plain; charset=UTF-8",
-        "Content-Transfer-Encoding: base64",
-        "",
-        Buffer.from(text)
-          .toString("base64")
-          .match(/.{1,76}/g)
-          .join("\r\n"),
+        body,
       ].join("\r\n");
       await api(
         "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",

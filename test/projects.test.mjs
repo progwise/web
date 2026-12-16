@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bookings } from "../server/bookings.mjs";
 import { advisor } from "../server/advisor.mjs";
-import { day } from "../server/calendar.mjs";
+import { day, google } from "../server/calendar.mjs";
 import { asksForProposal } from "../src/components/questions.mjs";
 const proposal = {
   lang: "de",
@@ -46,6 +46,12 @@ function setup(t, advise) {
   const call = (action, body) => service.request(action, body, "local");
   async function code(body) {
     const { id } = await call(body.kind ? "project-code" : "code", body);
+    if (body.kind === "contact") {
+      const [, request, secret] = messages
+        .at(-1)[2]
+        .match(/#start=([a-f0-9]{40})\.([a-f0-9]{40})/);
+      return { id: request, code: secret };
+    }
     return { id, code: messages.at(-1)[2].slice(0, 6) };
   }
   return {
@@ -256,4 +262,83 @@ test("One verification covers a reviewed proposal, saved conversation and calend
   await assert.rejects(call("resume", { ...second, token }), {
     http: 404,
   });
+});
+for (const lang of ["de", "en"])
+  test(
+    "A single-use email link opens the " +
+      lang +
+      " chat independently of the original browser",
+    async (t) => {
+      const { call, service, messages, advance } = setup(t);
+      const result = await call("project-code", { ...identity, lang });
+      assert.deepEqual(result, { sent: true });
+      const [, subject, text, action] = messages[0];
+      assert.ok(!subject.includes("code"));
+      assert.ok(text.includes(action.url));
+      const link = new URL(action.url);
+      assert.equal(link.pathname, lang === "de" ? "/de/project/" : "/project/");
+      assert.equal(link.search, "?type=developer");
+      assert.equal(
+        action.label,
+        lang === "de" ? "Gespräch starten" : "Start chatting",
+      );
+      const [id, secret] = link.hash.slice(7).split(".");
+      assert.match(secret, /^[a-f0-9]{40}$/);
+      const redeem = () =>
+        service.request("confirm", { id, code: secret }, "second-browser");
+      const verified = await redeem();
+      assert.equal(verified.contact.name, identity.name);
+      assert.equal(verified.contact.email, identity.email);
+      await assert.rejects(redeem(), { http: 410 });
+      await call("project-code", { ...identity, lang });
+      const [newId, newSecret] = new URL(messages[1][3].url).hash
+        .slice(7)
+        .split(".");
+      advance(600000);
+      await assert.rejects(call("confirm", { id: newId, code: newSecret }), {
+        http: 410,
+      });
+    },
+  );
+test("A saved chat follows its email verification link to the new browser", async (t) => {
+  const { call, code } = setup(t);
+  const { session } = await call("confirm", await code(identity));
+  const savedChat = await call("project-submit", { session, ...saved });
+  const visitor = await call(
+    "confirm",
+    await code({ ...identity, resume: savedChat.token }),
+  );
+  assert.equal(visitor.resume, savedChat.token);
+  assert.deepEqual(
+    (await call("resume", { token: visitor.resume, session: visitor.session }))
+      .turns,
+    saved.turns,
+  );
+});
+
+test("Plain text and HTML chat invitations contain the same link", async () => {
+  let raw;
+  const mailer = google(
+    { CALENDAR_OWNER: "host@example.org" },
+    async (url, options) => {
+      if (url.includes("oauth2"))
+        return Response.json({ access_token: "test", expires_in: 3600 });
+      raw = Buffer.from(JSON.parse(options.body).raw, "base64url").toString();
+      return Response.json({});
+    },
+  );
+  const url = "https://example.org/de/project/?type=company#start=abcd.1234";
+  const text = "Hallo!\n\n" + url;
+  await mailer.mail("person@example.org", "Chat", text, {
+    url,
+    label: "Gespräch starten",
+  });
+  assert.match(raw, /multipart\/alternative/);
+  const parts = raw
+    .split("Content-Transfer-Encoding: base64\r\n\r\n")
+    .slice(1)
+    .map((s) => Buffer.from(s.split("\r\n--")[0], "base64").toString());
+  assert.equal(parts[0], text);
+  assert.ok(parts[1].includes('href="' + url + '"'));
+  assert.ok(parts[1].includes("Gespräch starten"));
 });

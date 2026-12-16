@@ -98,7 +98,7 @@ async function run(fn) {
           "Bitte die E-Mail-Adresse erneut bestätigen.|Please verify your email again.",
         ),
         403: t(
-          "Der Code stimmt nicht. Bitte erneut versuchen.|That code didn’t match. Please try again.",
+          "Dieser Link ist ungültig. Bitte einen neuen Link anfordern.|Invalid link. Please request a new one.",
         ),
         404: t(
           "Dieser Link ist abgelaufen oder gehört zu einer anderen Adresse.|The link has expired or belongs to another email address.",
@@ -106,7 +106,9 @@ async function run(fn) {
         409: t(
           "Dieser Termin ist inzwischen belegt. Bitte einen anderen wählen.|This time has been taken. Please choose another.",
         ),
-        410: t("Bitte einen neuen Code anfordern.|Please request a new code."),
+        410: t(
+          "Dieser Link ist abgelaufen oder wurde schon verwendet. Bitte einen neuen Link anfordern.|This link has expired or was already used. Please request a new one.",
+        ),
         429: t(
           "Bitte in 15 Minuten erneut versuchen.|Please try again in 15 minutes.",
         ),
@@ -187,7 +189,7 @@ function identify(values = {}) {
   add(
     "small",
     t(
-      "Vor dem Gespräch bestätigen Sie kurz Ihre E-Mail-Adresse. Ihre Kontaktdaten bleiben 30 Tage bei Progwise. OpenAI verarbeitet nur Ihre Chatnachrichten.|We’ll ask you to confirm your email before we start. Progwise keeps your contact details for 30 days. OpenAI processes only the chat messages.",
+      "Per E-Mail kommt ein persönlicher Link direkt zum Gespräch. Ihre Kontaktdaten bleiben 30 Tage bei Progwise. OpenAI verarbeitet nur Ihre Chatnachrichten.|We’ll email you a private link straight to the chat. Progwise keeps your contact details for 30 days. OpenAI processes only the chat messages.",
     ),
     f,
   );
@@ -195,66 +197,57 @@ function identify(values = {}) {
     ? t("Gespräch fortsetzen|Resume conversation")
     : t("Gespräch starten|Start chatting");
   submit(f, startLabel, async (data) => {
-    const { id } = await api("project-code", { kind: "contact", ...data });
-    clear();
-    add("h2", t("Eine kurze Bestätigung|One quick check"));
-    add(
-      "p",
-      t("Der Code wurde an |We sent the code to ") +
-        data.email +
-        t(" gesendet und gilt zehn Minuten.|. It expires in ten minutes."),
-    );
-    const check = add("form"),
-      code = field(
-        check,
-        t("Sechsstelliger Code|Six-digit code"),
-        "code",
-        "text",
-        6,
-      );
-    code.autocomplete = "one-time-code";
-    code.inputMode = "numeric";
-    code.pattern = "[0-9]{6}";
-    const confirmLabel = t("Bestätigen und weiter|Confirm and continue");
-    submit(check, confirmLabel, async (fields) => {
-      const result = await api("confirm", { id, code: fields.code });
-      session = result.session;
-      if (data.email.toLowerCase() !== contact.email?.toLowerCase()) {
-        turns = [];
-        reply = null;
-        text.value = "";
-      }
-      contact = { ...data, name: data.name.trim() };
-      if (token && !turns.length) {
-        try {
-          const saved = await api("resume", { token });
-          turns = saved.turns;
-        } catch (e) {
-          if (e !== 404) throw e;
-          identify(data);
-          button(
-            t("Neues Gespräch starten|Start a new chat"),
-            () => {
-              removeHash();
-              identify(data);
-            },
-            "link",
-          );
-          throw e;
-        }
-      }
-      chat();
-    });
-    button(
-      t(
-        "Adresse ändern oder neuen Code anfordern|Change email or request a new code",
-      ),
-      () => identify(data),
-      "link",
-    );
-    code.focus();
+    await sendLink(data);
   });
 }
+async function sendLink(data) {
+  await api("project-code", { kind: "contact", ...data, resume: token });
+  clear();
+  add("h2", t("Fast geschafft!|You’re almost there!"));
+  add(
+    "p",
+    t("Wir haben einen persönlichen Link an |We sent a private link to ") +
+      data.email +
+      t(
+        " geschickt. Ein Klick in der E-Mail öffnet den Chat. Der Link gilt 10 Minuten.|. Click it to open the chat. The link expires in 10 minutes.",
+      ),
+  );
+  button(
+    t("Link erneut senden|Send another link"),
+    () => sendLink(data),
+    "link",
+  );
+  button(
+    t("E-Mail-Adresse ändern|Change email address"),
+    () => identify(data),
+    "link",
+  );
+}
+async function openChat(fragment) {
+  const match = /^#start=([a-f0-9]{40})\.([a-f0-9]{40})$/.exec(fragment);
+  removeHash();
+  // A preloaded email preview must not redeem the link before the tab is visible.
+  if (document.visibilityState === "hidden")
+    await new Promise((resolve) =>
+      document.addEventListener("visibilitychange", resolve, { once: true }),
+    );
+  try {
+    if (!match) throw 410;
+    const result = await api("confirm", { id: match[1], code: match[2] });
+    contact = result.contact;
+    session = result.session;
+    if (result.resume) {
+      const saved = await api("resume", { token: result.resume });
+      turns = saved.turns;
+      token = result.resume;
+    }
+    chat();
+  } catch (error) {
+    identify();
+    throw error;
+  }
+}
+
 function removeHash() {
   token = "";
   history.replaceState(null, "", location.pathname + location.search);
@@ -602,4 +595,5 @@ $("download").onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
-identify();
+if (location.hash.startsWith("#start=")) run(() => openChat(location.hash));
+else identify();

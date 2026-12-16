@@ -10,6 +10,11 @@ const calendar = {
   insert: async () => {},
   remove: async () => {},
   mail: async (to, subject, text) => {
+    if (to.endsWith("@example.org") && text.includes("#start="))
+      console.log(
+        "Simulated chat link:",
+        text.split("\n").find((x) => x.startsWith(origin + "/")),
+      );
     if (to.endsWith("@example.org") && /^\d{6}/.test(text))
       console.log("Simulated code:", text.slice(0, 6));
   },

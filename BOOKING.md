@@ -6,7 +6,7 @@ The Docker build serves the static Astro output and a same-origin Node API. Both
 
 With PUBLIC_DIRECT_BOOKING=true, the two homepage links open /project/ or /de/project/ for the selected audience. Direct /book/ links still work. Workshops keep Luma registration.
 
-Before the first chat, the visitor provides a name, business name and email address. A six-digit code verifies mailbox access. The name and company are self-reported. The server stores verified contacts in SQLite for 30 days. A random session token lives in page memory, with only its digest stored server-side. Refreshing or closing the page loses that token. After two hours, the visitor must verify again. Session actions always use the verified contact on the server. An introduction does not send a lead email or opt anyone into marketing.
+Before the first chat, the visitor provides a name, business name and email address. A personal email link opens the chat in the browser where it is clicked. It expires after ten minutes and can be used once. The browser removes the fragment from the address bar and redeems the link through a POST when the tab is visible. The standalone booking form still uses a six-digit code. The name and company are self-reported. The server stores verified contacts in SQLite for 30 days. A random session token lives in page memory, with only its digest stored server-side. Refreshing or closing the page loses that token. After two hours, the visitor must verify again. Session actions always use the verified contact on the server. An introduction does not send a lead email or opt anyone into marketing.
 
 The OpenAI Responses integration uses GPT-4.1 mini with store=false and no tools. Only language, audience and project question/answer pairs are sent, with the opening exchange and most recent 11 retained for longer chats. The server masks common email, URL and phone patterns and repeated contact fields. This cannot guarantee anonymity for free text. No private client documents belong in the prompt. Before public launch review processing terms, privacy notice, retention, access to the contacts table and API spending limits.
 
@@ -38,7 +38,7 @@ PUBLIC_DIRECT_BOOKING=true npm run build
 node test/preview.mjs
 ```
 
-Open http://127.0.0.1:4387/ with a test address ending in @example.org. Only this local simulator prints its test codes. It uses memory and sends nothing. Check both languages, mobile navigation, email verification, rescheduling, cancellation and Luma. Run npm run build without the flag to check the static fallback.
+Open http://127.0.0.1:4387/ with a test address ending in @example.org. Only this local simulator prints its test links and codes. It uses memory and sends nothing. Check both languages, mobile navigation, email verification, rescheduling, cancellation and Luma. Run npm run build without the flag to check the static fallback.
 
 ## Google account setup
 

@@ -308,31 +308,79 @@ export function bookings({
           !(await available()).includes(body.start))
       )
         reject(409);
-      const id = key(),
-        code = String(randomInt(100000, 1000000));
+      const id = key();
       const de = data.lang === "de";
-      await calendar.mail(
-        data.email,
-        de ? "Progwise – Bestätigungscode" : "Progwise verification code",
-        isProject
-          ? code +
-              (data.kind === "contact"
-                ? de
-                  ? " ist Ihr Code für den Progwise-Chat."
-                  : " is your Progwise chat code."
-                : data.kind === "save"
-                  ? de
-                    ? " ist Ihr Code zum Speichern des Gesprächs."
-                    : " is your code to save your conversation."
-                  : de
-                    ? " ist Ihr Code für die Angebotsanfrage."
-                    : " is your proposal request code.") +
-              (de ? " Er gilt zehn Minuten." : " It expires in ten minutes.")
-          : code +
-              (de
-                ? " ist Ihr Code für die Terminbuchung. Er gilt zehn Minuten."
-                : " is your booking code. It expires in ten minutes."),
-      );
+      const chat = data.kind === "contact";
+      const code = chat ? key() : String(randomInt(100000, 1000000));
+      if (chat) {
+        if (body.resume) {
+          if (
+            typeof body.resume !== "string" ||
+            !/^[a-f0-9]{64}$/.test(body.resume)
+          )
+            reject();
+          data.resume = body.resume;
+        }
+        const url =
+          origin +
+          (de ? "/de" : "") +
+          "/project/?type=" +
+          data.type +
+          "#start=" +
+          id +
+          "." +
+          code;
+        await calendar.mail(
+          data.email,
+          de ? "Ihr Gespräch mit Progwise" : "Your conversation with Progwise",
+          [
+            de ? "Hallo!" : "Hello!",
+            de
+              ? "Mit diesem Link geht es direkt ins Gespräch mit unserem KI-Assistenten."
+              : "Follow this link to chat with our AI assistant.",
+            url,
+            de
+              ? "Der Link ist persönlich und gilt einmalig für 10 Minuten. Bitte nicht weiterleiten."
+              : "This private link works once and expires in 10 minutes. Please don’t forward it.",
+            de
+              ? "Falls Sie den Link nicht angefordert haben, ignorieren Sie diese E-Mail einfach."
+              : "If you didn’t request this link, you can ignore this email.",
+            de ? "Viele Grüße vom Progwise-Team" : "The Progwise team",
+          ].join("\n\n"),
+          {
+            url,
+            label: data.resume
+              ? de
+                ? "Gespräch fortsetzen"
+                : "Resume conversation"
+              : de
+                ? "Gespräch starten"
+                : "Start chatting",
+          },
+        );
+      } else {
+        const purpose = isProject
+          ? data.kind === "save"
+            ? de
+              ? "zum Speichern des Gesprächs"
+              : "to save your conversation"
+            : de
+              ? "für die Angebotsanfrage"
+              : "for your proposal request"
+          : de
+            ? "für die Terminbuchung"
+            : "for your booking";
+        await calendar.mail(
+          data.email,
+          de ? "Progwise – Bestätigungscode" : "Progwise verification code",
+          de
+            ? code + " ist Ihr Code " + purpose + ". Er gilt zehn Minuten."
+            : code +
+                " is your code " +
+                purpose +
+                ". It expires in ten minutes.",
+        );
+      }
       run(
         "INSERT INTO requests VALUES(?,?,?,?,0,?)",
         id,
@@ -341,7 +389,7 @@ export function bookings({
         clock() + 10 * minute,
         JSON.stringify(isProject ? data : { ...data, start: body.start }),
       );
-      return { id };
+      return chat ? { sent: true } : { id };
     }
     if (action === "confirm") {
       if (typeof body.id !== "string" || typeof body.code !== "string")
@@ -367,7 +415,15 @@ export function bookings({
           data.company,
           data.email,
         );
-        return { session };
+        return {
+          session,
+          contact: {
+            name: data.name,
+            company: data.company,
+            email: data.email,
+          },
+          resume: data.resume,
+        };
       }
       if (data.kind) return projectService.submit(data);
       return serial(() => reserve(JSON.parse(r.payload).start, r.payload));
