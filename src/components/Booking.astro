@@ -26,8 +26,9 @@ const title=t("Book a call","Gespräch buchen");
     <section class="story">
       <div>
         <h2 id="step">{t("Choose a time","Termin wählen")}</h2>
-        <p>{t("20 minutes via Google Meet, in English or German.","20 Minuten per Google Meet, auf Deutsch oder Englisch.")}</p>
+        <p>{t("20 minutes via Google Meet.","20 Minuten per Google Meet.")}</p>
         <p id="selection"></p>
+        <p id="spoken"></p>
       </div>
       <div>
         <noscript>{t("Please enable JavaScript to book.","Bitte aktivieren Sie JavaScript für die Buchung.")}</noscript>
@@ -35,6 +36,12 @@ const title=t("Book a call","Gespräch buchen");
         <form id="choose" hidden>
           <label><span id="timezone"></span><select name="start" required></select></label>
           <div id="fields">
+            <label>{t("Call language","Gesprächssprache")}
+              <select name="callLanguage" required>
+                <option value="en" selected={!de}>{t("English","Englisch")}</option>
+                <option value="de" selected={de}>{t("German","Deutsch")}</option>
+              </select>
+            </label>
             <label>{t("Full name","Vor- und Nachname")}<input name="name" autocomplete="name" required maxlength="120"/></label>
             <label>{t("Email","E-Mail-Adresse")}<input name="email" type="email" autocomplete="email" required maxlength="254"/></label>
             <label>{t("Company or trading name","Unternehmen oder Geschäftsname")}<input name="company" autocomplete="organization" required maxlength="160"/></label>

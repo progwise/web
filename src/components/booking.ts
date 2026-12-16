@@ -3,7 +3,7 @@ const t = (en: string, german: string) => (de ? german : en);
 const el = (id: string) => document.getElementById(id)!;
 const choose = el("choose") as HTMLFormElement;
 const verify = el("verify") as HTMLFormElement;
-const select = choose.querySelector("select")!;
+const select = choose.querySelector<HTMLSelectElement>('select[name="start"]')!;
 const language = el("language") as HTMLAnchorElement;
 const formatter = new Intl.DateTimeFormat(de ? "de-DE" : "en-GB", {
   weekday: "short",
@@ -19,6 +19,7 @@ let type =
 let secret = location.hash.slice(1);
 let id = "";
 let start = 0;
+let callLanguage = "";
 let working = false;
 function render(step: string, heading: string, status = "", when = 0) {
   for (const name of ["choose", "verify", "manage", "retry"])
@@ -28,6 +29,12 @@ function render(step: string, heading: string, status = "", when = 0) {
   el("selection").textContent = when
     ? formatter.format(when) + " · " + formatter.resolvedOptions().timeZone
     : "";
+  el("spoken").textContent =
+    when || (secret && step === "choose")
+      ? callLanguage === "de"
+        ? t("Call in German", "Gespräch auf Deutsch")
+        : t("Call in English", "Gespräch auf Englisch")
+      : "";
   el("audience").textContent =
     type === "company"
       ? t(
@@ -161,6 +168,7 @@ async function load() {
   const info = await api("info", { secret });
   start = info.start;
   type = info.type;
+  callLanguage = info.callLanguage;
   manage("");
 }
 function confirmed(result: { secret: string; start: number }) {
@@ -197,6 +205,7 @@ async function sendCode() {
     lang: de ? "de" : "en",
   });
   id = response.id;
+  callLanguage = String(fields.callLanguage);
   verify.reset();
   feedback.textContent = "";
   el("recipient").textContent = t(

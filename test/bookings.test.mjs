@@ -90,6 +90,7 @@ for (const type of ["company", "developer"])
       ...form,
       type,
       lang: type === "company" ? "en" : "de",
+      callLanguage: type === "company" ? "de" : "en",
     });
     assert.equal(events.size, 0);
     const result = await call("confirm", credentials);
@@ -103,6 +104,10 @@ for (const type of ["company", "developer"])
       assert.equal(e.transparency, "opaque");
       assert.ok(!e.attendees);
     }
+    const note =
+      type === "company" ? "Call in German" : "Gespräch auf Englisch";
+    assert.ok(meeting.description.startsWith(note));
+    assert.ok(messages.at(-1)[2].includes(note));
     assert.equal(meeting.attendees[0].email, form.email);
     assert.equal(
       meeting.conferenceData.createRequest.conferenceSolutionKey.type,
@@ -114,6 +119,15 @@ for (const type of ["company", "developer"])
       start: start + day,
     });
     assert.equal(events.size, 3);
+    assert.equal(
+      (await call("info", moved)).callLanguage,
+      type === "company" ? "de" : "en",
+    );
+    assert.ok(
+      [...events.values()]
+        .find((e) => e.attendees)
+        .description.startsWith(note),
+    );
     await assert.rejects(call("info", result), { http: 404 });
     advance(8 * 60 * minute);
     const count = messages.length;
@@ -123,6 +137,7 @@ for (const type of ["company", "developer"])
     advance(22 * 60 * minute);
     await service.maintain();
     assert.equal(messages.length, count + 2);
+    assert.ok(messages.at(-1)[2].includes(note));
     await call("cancel", moved);
     assert.equal(events.size, 0);
   });
@@ -163,6 +178,7 @@ test("Invalid fields, wrong code, expiry and rate limits", async (t) => {
   const { code, call, advance } = setup(t);
   for (const bad of [
     { goal: "" },
+    { callLanguage: "fr" },
     { type: "constructor" },
     { website: "javascript:0" },
     { email: "a@example.org\nb@example.org" },
@@ -254,4 +270,15 @@ test("Google adapter requests Meet and sends updates only for guest events", asy
     ["none", "none", "none", "none", "all", "all"],
   );
   assert.equal(requests[4][0].searchParams.get("conferenceDataVersion"), "1");
+});
+
+test("Bookings without a separate language use the form language", async (t) => {
+  const { call, code, events } = setup(t);
+  const result = await call("confirm", await code());
+  assert.equal((await call("info", result)).callLanguage, "en");
+  assert.ok(
+    [...events.values()]
+      .find((e) => e.attendees)
+      .description.startsWith("Call in English"),
+  );
 });

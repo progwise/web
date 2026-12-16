@@ -34,6 +34,14 @@ export function slots(now, busy) {
   return result;
 }
 
+export function languageNote({ lang, callLanguage = lang }) {
+  if (lang === "de")
+    return callLanguage === "de"
+      ? "Gespräch auf Deutsch"
+      : "Gespräch auf Englisch";
+  return callLanguage === "de" ? "Call in German" : "Call in English";
+}
+
 export function events({ id, start, data }) {
   const escape = (value) =>
     value
@@ -72,7 +80,14 @@ export function events({ id, start, data }) {
           conferenceSolutionKey: { type: "hangoutsMeet" },
         },
       },
-      description: [data.name, data.company, data.website, data.goal]
+      description: [
+        languageNote(data),
+        "",
+        data.name,
+        data.company,
+        data.website,
+        data.goal,
+      ]
         .map(escape)
         .join("\n"),
     },

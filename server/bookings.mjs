@@ -1,6 +1,13 @@
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, randomInt, createHash } from "node:crypto";
-import { slots, events, types, minute, day } from "./calendar.mjs";
+import {
+  slots,
+  events,
+  types,
+  minute,
+  day,
+  languageNote,
+} from "./calendar.mjs";
 
 const key = () => randomBytes(20).toString("hex");
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -8,9 +15,10 @@ export function reject(status = 400) {
   throw Object.assign(Error("Booking request refused"), { http: status });
 }
 function details(body) {
-  const { type, lang } = body;
+  const { type, lang, callLanguage = lang } = body;
   if (
     !["en", "de"].includes(lang) ||
+    !["en", "de"].includes(callLanguage) ||
     !Object.hasOwn(types, type) ||
     typeof type !== "string"
   )
@@ -43,6 +51,7 @@ function details(body) {
   return {
     type,
     lang,
+    callLanguage,
     email,
     website,
     goal,
@@ -135,7 +144,8 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
     run("UPDATE bookings SET replaces=NULL WHERE id=?", id);
   }
   async function notify(row) {
-    const { email, lang, type } = JSON.parse(row.payload);
+    const data = JSON.parse(row.payload);
+    const { email, lang, type } = data;
     const de = lang === "de";
     const left = row.start - clock();
     if (left <= 0) return;
@@ -160,7 +170,12 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
     await calendar.mail(
       email,
       "Progwise – " + subject,
-      [types[type][Number(de)], when + " · " + message, link].join("\n"),
+      [
+        types[type][Number(de)],
+        languageNote(data),
+        when + " · " + message,
+        link,
+      ].join("\n"),
     );
     run("UPDATE bookings SET notice=? WHERE id=?", stage, row.id);
   }
@@ -215,8 +230,10 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
     }
     return serial(async () => {
       const row = lookup(body.secret);
-      if (action === "info")
-        return { start: row.start, type: JSON.parse(row.payload).type };
+      if (action === "info") {
+        const { type, lang, callLanguage = lang } = JSON.parse(row.payload);
+        return { start: row.start, type, callLanguage };
+      }
       if (action === "cancel") {
         await remove(row.id);
         return { cancelled: true };
