@@ -1,0 +1,257 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { slots, minute, day, google, iso } from "../server/calendar.mjs";
+import { bookings } from "../server/bookings.mjs";
+import { website } from "../server/http.mjs";
+
+const now = Date.parse("2026-12-16T08:00Z"),
+  start = Date.parse("2026-12-16T14:30Z");
+const form = {
+  type: "company",
+  lang: "en",
+  name: "Test",
+  email: "person@example.org",
+  company: "Test",
+  website: "https://example.org",
+  goal: "Process",
+  start,
+};
+function setup(t) {
+  const messages = [],
+    events = new Map(),
+    busy = [];
+  const calendar = {
+    busy: async () => busy.slice(),
+    insert: async (e) => events.set(e.id, e),
+    remove: async (id) => events.delete(id),
+    mail: async (...a) => messages.push(a),
+  };
+  let time = now;
+  const service = bookings({
+    file: ":memory:",
+    calendar,
+    origin: "https://example.org",
+    clock: () => time,
+  });
+  t.after(() => service.close());
+  const call = (action, body = {}) => service.request(action, body, "local");
+  const code = async (data = form) => {
+    const { id } = await call("code", data);
+    return { id, code: messages.at(-1)[2].slice(0, 6) };
+  };
+  return {
+    call,
+    code,
+    calendar,
+    events,
+    messages,
+    busy,
+    service,
+    advance: (ms) => (time += ms),
+  };
+}
+test("Both daily times, weekends, lead time and horizon", () => {
+  const list = slots(now, []);
+  assert.equal(list.length, 28);
+  assert.deepEqual(list.slice(0, 2), [start, start + 120 * minute]);
+  assert.ok(list.includes(start + 4 * day));
+  assert.ok(!slots(start - 239 * minute, []).includes(start));
+  assert.ok(slots(start - 240 * minute, []).includes(start));
+  assert.ok(list.every((v) => v <= now + 14 * day));
+});
+test("Cyprus DST on spring and autumn transitions", () => {
+  for (const [date, expected] of [
+    ["2026-03-29", "13:30"],
+    ["2026-10-25", "14:30"],
+  ])
+    assert.equal(
+      iso(slots(Date.parse(date), [])[0]),
+      date + "T" + expected + ":00.000Z",
+    );
+});
+test("Any overlap with 110 minutes excludes slot, touching boundaries allowed", () => {
+  for (const offset of [-30, -1, 0, 19, 20, 79])
+    assert.ok(
+      !slots(now, [
+        [start + offset * minute, start + (offset + 1) * minute],
+      ]).includes(start),
+    );
+  assert.ok(
+    slots(now, [
+      [now, start - 30 * minute],
+      [start + 80 * minute, start + 100 * minute],
+    ]).includes(start),
+  );
+});
+for (const type of ["company", "developer"])
+  test(type + " verifies, books, moves, reminds and cancels", async (t) => {
+    const { call, code, events, advance, service, messages } = setup(t);
+    const credentials = await code({
+      ...form,
+      type,
+      lang: type === "company" ? "en" : "de",
+    });
+    assert.equal(events.size, 0);
+    const result = await call("confirm", credentials);
+    await assert.rejects(call("confirm", credentials), { http: 403 });
+    const [before, after, meeting] = events.values();
+    assert.equal(events.size, 3);
+    assert.equal(before.start.dateTime, iso(start - 30 * minute));
+    assert.equal(after.end.dateTime, iso(start + 80 * minute));
+    for (const e of [before, after]) {
+      assert.equal(e.visibility, "private");
+      assert.equal(e.transparency, "opaque");
+      assert.ok(!e.attendees);
+    }
+    assert.equal(meeting.attendees[0].email, form.email);
+    assert.equal(
+      meeting.conferenceData.createRequest.conferenceSolutionKey.type,
+      "hangoutsMeet",
+    );
+    assert.ok(!JSON.stringify(meeting.attendees).includes(result.secret));
+    const moved = await call("move", {
+      secret: result.secret,
+      start: start + day,
+    });
+    assert.equal(events.size, 3);
+    await assert.rejects(call("info", result), { http: 404 });
+    advance(8 * 60 * minute);
+    const count = messages.length;
+    await service.maintain();
+    await service.maintain();
+    assert.equal(messages.length, count + 1);
+    advance(22 * 60 * minute);
+    await service.maintain();
+    assert.equal(messages.length, count + 2);
+    await call("cancel", moved);
+    assert.equal(events.size, 0);
+  });
+test("Concurrent audiences compete for one slot", async (t) => {
+  const { call, code, events } = setup(t);
+  const a = await code(),
+    b = await code({ ...form, type: "developer" });
+  const attempts = await Promise.allSettled([
+    call("confirm", a),
+    call("confirm", b),
+  ]);
+  assert.equal(attempts.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal(attempts.find((r) => r.status === "rejected").reason.http, 409);
+  assert.equal(events.size, 3);
+});
+test("Rechecks when someone adds a meeting while verifying", async (t) => {
+  const { call, code, busy, events } = setup(t);
+  const auth = await code();
+  busy.push([start + 45 * minute, start + 60 * minute]);
+  await assert.rejects(call("confirm", auth), { http: 409 });
+  assert.equal(events.size, 0);
+});
+test("Failed invite rolls back both blocks and keeps original booking", async (t) => {
+  const { call, code, events, calendar } = setup(t);
+  const original = await call("confirm", await code());
+  const ids = [...events.keys()],
+    insert = calendar.insert;
+  calendar.insert = (e) => {
+    if (e.attendees) throw Error("invite failure");
+    return insert(e);
+  };
+  await assert.rejects(
+    call("move", { secret: original.secret, start: start + day }),
+  );
+  assert.deepEqual([...events.keys()], ids);
+});
+test("Invalid fields, wrong code, expiry and rate limits", async (t) => {
+  const { code, call, advance } = setup(t);
+  for (const bad of [
+    { goal: "" },
+    { type: "constructor" },
+    { website: "javascript:0" },
+    { email: "a@example.org\nb@example.org" },
+  ])
+    await assert.rejects(code({ ...form, ...bad }), { http: 400 });
+  const auth = await code();
+  for (let n = 0; n < 5; n++)
+    await assert.rejects(call("confirm", { ...auth, code: "000000" }), {
+      http: 403,
+    });
+  await assert.rejects(call("confirm", auth), { http: 403 });
+  const second = await code();
+  advance(11 * minute);
+  await assert.rejects(call("confirm", second), { http: 403 });
+  await code();
+  await assert.rejects(code(), { http: 429 });
+});
+test("Calendar error is never treated as an empty calendar", async () => {
+  const api = google({ CALENDAR_OWNER: "x" }, async (url) =>
+    Response.json(
+      url.endsWith("/token")
+        ? { access_token: "test", expires_in: 3600 }
+        : { calendars: { x: { errors: [{}], busy: [] } } },
+    ),
+  );
+  await assert.rejects(api.busy(now));
+});
+test("HTTP returns only times and enforces origin", async (t) => {
+  const { service } = setup(t);
+  const srv = website(service, "https://example.org");
+  await new Promise((resolve) => srv.listen(0, "127.0.0.1", resolve));
+  t.after(() => srv.close());
+  const query = (origin) =>
+    fetch("http://127.0.0.1:" + srv.address().port + "/api/slots", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: "{}",
+    });
+  assert.equal((await query("https://other.example")).status, 403);
+  assert.deepEqual(await (await query("https://example.org")).json(), {
+    slots: slots(now, []),
+  });
+});
+test("A failed cleanup keeps the slot reserved until a retry succeeds", async (t) => {
+  const { call, code, events, service, calendar } = setup(t);
+  const record = await call("confirm", await code());
+  const original = calendar.remove;
+  calendar.remove = async () => {
+    throw Error("offline");
+  };
+  await assert.rejects(call("cancel", record));
+  assert.ok(!(await call("slots")).slots.includes(start));
+  calendar.remove = original;
+  await service.maintain();
+  assert.equal(events.size, 0);
+  assert.ok((await call("slots")).slots.includes(start));
+});
+test("A guessed management link cannot move or cancel a booking", async (t) => {
+  const { call, code, events } = setup(t);
+  const result = await call("confirm", await code());
+  for (const action of ["info", "move", "cancel"]) {
+    await assert.rejects(
+      call(action, { secret: "0".repeat(40), start: start + day }),
+      { http: 404 },
+    );
+  }
+  assert.equal(events.size, 3);
+  assert.equal((await call("info", result)).start, start);
+});
+test("Google adapter requests Meet and sends updates only for guest events", async (t) => {
+  const { call, code, events } = setup(t);
+  await call("confirm", await code());
+  const requests = [];
+  const api = google(
+    { CALENDAR_OWNER: "host@example.org" },
+    async (url, options) => {
+      if (url.endsWith("/token"))
+        return Response.json({ access_token: "mock", expires_in: 3600 });
+      requests.push([new URL(url), options.method]);
+      return Response.json({});
+    },
+  );
+  for (const event of events.values()) {
+    await api.insert(event);
+    await api.remove(event.id);
+  }
+  assert.deepEqual(
+    requests.map(([url]) => url.searchParams.get("sendUpdates")),
+    ["none", "none", "none", "none", "all", "all"],
+  );
+  assert.equal(requests[4][0].searchParams.get("conferenceDataVersion"), "1");
+});

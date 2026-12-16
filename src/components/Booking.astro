@@ -1,0 +1,80 @@
+---
+import Header from "./Header.astro";
+interface Props { lang:"en"|"de" }
+const {lang}=Astro.props;
+const de=lang==="de";
+const t=(en:string,german:string)=>de?german:en;
+const title=t("Book a call","Gespräch buchen");
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="robots" content="noindex"/>
+  <meta name="referrer" content="no-referrer"/>
+  <title>{title} | Progwise</title>
+  <link rel="icon" href="/favicon.svg"/>
+</head>
+<body>
+  <Header lang={lang}/>
+  <main id="main">
+    <section class="intro">
+      <h1>{title}</h1>
+      <p id="audience"></p>
+    </section>
+    <section class="story">
+      <div>
+        <h2 id="step">{t("Choose a time","Termin wählen")}</h2>
+        <p>{t("20 minutes via Google Meet, in English or German.","20 Minuten per Google Meet, auf Deutsch oder Englisch.")}</p>
+        <p id="selection"></p>
+      </div>
+      <div>
+        <noscript>{t("Please enable JavaScript to book.","Bitte aktivieren Sie JavaScript für die Buchung.")}</noscript>
+        <p role="status" tabindex="-1" id="status"></p>
+        <form id="choose" hidden>
+          <label><span id="timezone"></span><select name="start" required></select></label>
+          <div id="fields">
+            <label>{t("Full name","Vor- und Nachname")}<input name="name" autocomplete="name" required maxlength="120"/></label>
+            <label>{t("Email","E-Mail-Adresse")}<input name="email" type="email" autocomplete="email" required maxlength="254"/></label>
+            <label>{t("Company or trading name","Unternehmen oder Geschäftsname")}<input name="company" autocomplete="organization" required maxlength="160"/></label>
+            <label>{t("Company or professional website","Unternehmenswebsite oder Portfolio")}<input name="website" type="url" autocomplete="url" placeholder="https://" required maxlength="300"/></label>
+            <label>{t("What would you like to achieve by talking to us?","Was möchten Sie mit dem Gespräch erreichen?")}<textarea name="goal" rows="3" maxlength="900" required></textarea></label>
+            <p>{t("We’ll email you a code to verify your address. The time is reserved only after confirmation.","Wir senden Ihnen einen Code per E-Mail. Erst mit der Bestätigung ist der Termin reserviert.")}</p>
+          </div>
+          <button id="submit">{t("Send verification code","Bestätigungscode senden")}</button>
+        </form>
+        <form id="verify" hidden>
+          <label>{t("Six-digit code","Sechsstelliger Code")}<input name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required/></label>
+          <button>{t("Confirm booking","Termin bestätigen")}</button>
+          <button type="button" class="link" id="back">{t("Change details","Angaben ändern")}</button>
+        </form>
+        <div id="manage" hidden>
+          <button id="move">{t("Reschedule","Verschieben")}</button>
+          <button class="link" id="cancel">{t("Cancel appointment","Termin absagen")}</button>
+        </div>
+        <button id="retry" hidden>{t("Reload availability","Verfügbarkeit neu laden")}</button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a id="language" lang={de?"en":"de"} href={de?"/book/":"/de/book/"}>{de?"English":"Deutsch"}</a>
+    <small>© {new Date().getFullYear()} Progwise Ltd.</small>
+  </footer>
+  <script src="./booking.ts"></script>
+</body>
+</html>
+<style>
+  form, label { display:grid; gap:8px; min-width:0 }
+  [hidden], p:empty {display:none}
+  label { margin-bottom:18px; font-weight:500 }
+  select, input, textarea, button { font:inherit; border:1px solid var(--ink); color:inherit; background:white; padding:10px; min-height:46px; border-radius:4px; min-width:0; max-width:100%; width:100% }
+  button { cursor:pointer; padding:12px 20px; margin:16px 10px 0 0; width:fit-content; color:white; background:var(--blue); border-color:var(--blue); font-weight:500 }
+  button.link { background:white; color:var(--blue) }
+  button:disabled {opacity:.6; cursor:wait}
+  #status { margin-bottom:20px }
+  #selection {font-weight:600; color:var(--blue)}
+  #fields {min-width:0}
+  .story {grid-template-columns:minmax(0, 36%) minmax(0, 1fr)}
+  @media(max-width:900px){.story{grid-template-columns:minmax(0,1fr)}}
+</style>

@@ -1,0 +1,51 @@
+# Booking on progwise.net
+
+The Docker build serves the static Astro output and a same-origin Node API. Both languages use the same calendar and SQLite database. The regular GitHub Pages build keeps the public Google booking links while staging is evaluated. Workshops always link to Luma.
+
+## Rules and ownership
+
+- The company and developer calls share 16:30 and 18:30 in Asia/Nicosia every day. The browser displays the visitor's time zone. Minimum notice is four hours and the rolling window is 14 days.
+- Each 20-minute Meet call needs an uninterrupted 110 minutes. Check Google FreeBusy and local reservations when showing times, sending a code and confirming. Busy intervals that just touch a boundary are allowed. A calendar error hides availability.
+- Each verification code lasts ten minutes and permits five attempts. No temporary reservation is made. The server requires name, email, company, professional URL and goal. The organizer and guest see the intake details in their calendar invitation.
+- A single process serializes final checks and writes. SQLite enforces one reservation per start time. Google does not offer a conditional multi-event transaction. A concurrent direct edit in Calendar can race the last check.
+- Save the two private busy events before inviting the guest. The meeting uses a separate title from the legacy Apps Script schedules. Failures trigger compensating deletes. A pending or partially removed reservation is cleaned up on restart or at the next minute tick.
+- A random private management link is sent in confirmation and reminder emails. It uses a URL fragment and is submitted in a POST body. Anyone holding it can move or cancel the appointment. A move creates a replacement before withdrawing the old booking. Reminders run at 24 hours and one hour when booked far enough in advance.
+- Manage these bookings via the website. Direct edits in Google Calendar and declined invitations do not update this database. An unrelated calendar event can still be added manually. Keep old schedules and their script separate until existing legacy bookings are handled.
+- SQLite stores application data including contact details and management tokens. Protect and back up the volume. Expired challenges are removed each minute and completed booking records after one day. Calendar events, Gmail and backups have separate retention. Avoid request-body logging.
+
+## Develop and verify
+
+Use Node 22.23 or later and run these commands from the website root.
+
+```sh
+npm ci
+npm test
+PUBLIC_DIRECT_BOOKING=true npm run build
+node test/preview.mjs
+```
+
+Open http://127.0.0.1:4387/ with a test address ending in @example.org. Only this local simulator prints its test codes. It uses memory and sends nothing. Check both languages, mobile navigation, email verification, rescheduling, cancellation and Luma. Run npm run build without the flag to check the static fallback.
+
+## Google account setup
+
+The Cloud project is progwise-web. The internal web client uses http://127.0.0.1:53687/google/callback. Only the organizer authorizes Google. The server requests calendar.freebusy, calendar.events.owned and gmail.send. It has no mailbox read scope. Changing the account in a browser does not rotate the server credentials.
+
+1. Save GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET from Bitwarden in .env.local with mode 0600. Neither credential belongs in a PUBLIC_ variable. Never commit or send credential files.
+2. Run `node scripts/authorize.mjs`, visit the printed loopback address on that computer and authorize the intended organizer. The program checks ownership and FreeBusy, then creates a private .env with a refresh token. It refuses to overwrite an existing .env.
+3. For local Docker testing set ORIGIN in .env to http://127.0.0.1:8080 and run `docker compose up --build`. This contacts live services. Use a controlled test address.
+4. To change organizer, preserve the old account until its bookings finish, use a fresh database and authorization, update the owner in the stack and use a new secret version. A revoked grant requires reauthorization. Remove superseded credentials only after verifying the replacement.
+
+## Private Hetzner staging
+
+Use unique tags for each build. The worker builds from an allowlist that excludes environment files. The manager receives secret values on SSH standard input. Existing secret versions are reused. The service has one replica pinned to the worker with stop-first updates and a persistent local volume. Do not scale horizontally with this database.
+
+```sh
+bash deploy/build.sh booking-v1
+node deploy/stage.mjs booking-v1 v1
+ssh gai-node-manager-001 docker stack ps progwise-stage
+bash deploy/tunnel.sh
+```
+
+The staging stack publishes no ports or Caddy labels. The tunnel discovers the healthy task and forwards http://127.0.0.1:4388/ to its gateway bridge address on port 8080 over SSH. Refresh the tunnel after task replacement. Staging emails reference the loopback address and must only be used by the tester. Confirm real Calendar availability, Meet creation, emails, movement and cleanup before launch.
+
+Production needs an approved Caddy route and canonical HTTPS origin, a separate persistent volume, backups, and monitoring of failed mail and token refreshes. If enabling TRUST_PROXY, restrict ingress to a trusted proxy that overwrites X-Real-IP. Preserve the current Pages deployment until acceptance. Disable legacy public schedules at cutover so the old links cannot bypass the full availability check. Do not run two independent booking databases against the same production times. Roll back the image using the previous immutable tag while retaining the volume and compatible secrets.

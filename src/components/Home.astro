@@ -4,16 +4,18 @@ interface Props { lang: "en" | "de" }
 const { lang } = Astro.props;
 const de = lang === "de";
 const t = (en: string, german: string) => de ? german : en;
+const direct = import.meta.env.PUBLIC_DIRECT_BOOKING === "true";
+const book = de ? "/de/book/" : "/book/";
 const contactOptions = [
   {
     audience: t("For companies", "Für Unternehmen"),
     action: t("Book a 20-minute software consultation", "Softwareberatung buchen (20 Min.)"),
-    url: "https://calendar.app.google/w7JfMXiJ8gQmty3e7",
+    url: direct ? book + "?type=company" : "https://calendar.app.google/w7JfMXiJ8gQmty3e7",
   },
   {
     audience: t("For independent developers and agencies", "Für selbstständige Entwickler und Agenturen"),
     action: t("Book a 20-minute call about our process", "Gespräch zum Entwicklungsprozess buchen (20 Min.)"),
-    url: "https://calendar.app.google/3a7qJ7EpvBw3h9hp7",
+    url: direct ? book + "?type=developer" : "https://calendar.app.google/3a7qJ7EpvBw3h9hp7",
   },
 ];
 const headline = t("Professional software engineering.", "Professionelle Softwareentwicklung.");
@@ -71,8 +73,8 @@ const questions = [
         {contactOptions.map(({ audience, action, url }) => (
           <div>
             <h2>{audience}</h2>
-            <a href={url} target="_blank" rel="noopener">
-              {action} <span aria-hidden="true">↗</span>
+            <a href={url} target={direct ? undefined : "_blank"} rel="noopener">
+              {action} <span aria-hidden="true">{direct ? "→" : "↗"}</span>
             </a>
           </div>
         ))}

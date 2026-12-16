@@ -1,0 +1,7 @@
+*
+!package*.json
+!astro.config.mjs
+!tsconfig.json
+!public/
+!src/
+!server/

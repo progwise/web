@@ -1,0 +1,247 @@
+import { DatabaseSync } from "node:sqlite";
+import { randomBytes, randomInt, createHash } from "node:crypto";
+import { slots, events, types, minute, day } from "./calendar.mjs";
+
+const key = () => randomBytes(20).toString("hex");
+const hash = (value) => createHash("sha256").update(value).digest("hex");
+export function reject(status = 400) {
+  throw Object.assign(Error("Booking request refused"), { http: status });
+}
+function details(body) {
+  const { type, lang } = body;
+  if (
+    !["en", "de"].includes(lang) ||
+    !Object.hasOwn(types, type) ||
+    typeof type !== "string"
+  )
+    reject();
+  const field = (k, max) => {
+    const value = body[k];
+    if (
+      typeof value !== "string" ||
+      !value.trim() ||
+      value.length > max ||
+      /[\x00-\x1f\x7f]/.test(value)
+    )
+      reject();
+    return value.trim();
+  };
+  const email = field("email", 254).toLowerCase();
+  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,63}$/.test(email)) reject();
+  const website = field("website", 300);
+  if (
+    !URL.canParse(website) ||
+    !/^https?:\/\//i.test(website) ||
+    new URL(website).username
+  )
+    reject();
+  const goal =
+    typeof body.goal === "string"
+      ? body.goal.replace(/[\r\n]/g, " ").trim()
+      : "";
+  if (!goal || goal.length > 900 || goal.includes("\0")) reject();
+  return {
+    type,
+    lang,
+    email,
+    website,
+    goal,
+    name: field("name", 120),
+    company: field("company", 160),
+  };
+}
+
+export function bookings({ file, calendar, origin, clock = Date.now }) {
+  const db = new DatabaseSync(file);
+  db.exec(`
+    PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,email TEXT,code TEXT,expires INTEGER,tries INTEGER,payload TEXT);
+    CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY,start INTEGER UNIQUE,secret TEXT UNIQUE,payload TEXT,state TEXT,replaces TEXT,notice INTEGER);
+    CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY,expires INTEGER,hits INTEGER);
+  `);
+  const run = (q, ...args) => db.prepare(q).run(...args);
+  const all = (q, ...args) => db.prepare(q).all(...args);
+  const one = (q, ...args) => db.prepare(q).get(...args);
+  function limit(bucket, count) {
+    const hits = db
+      .prepare(
+        "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 RETURNING hits",
+      )
+      .get(hash(bucket), clock() + 15 * minute).hits;
+    if (hits > count) reject(429);
+  }
+  let tail = Promise.resolve();
+  function serial(fn) {
+    const job = tail.then(fn);
+    tail = job.catch(() => {});
+    return job;
+  }
+  async function available() {
+    const busy = await calendar.busy(clock());
+    for (const { start } of all("SELECT start FROM bookings"))
+      busy.push([start, start + 20 * minute]);
+    return slots(clock(), busy);
+  }
+  async function remove(id) {
+    run("UPDATE bookings SET state='removing' WHERE id=?", id);
+    for (const suffix of ["c", "a", "b"]) await calendar.remove(id + suffix);
+    run("DELETE FROM bookings WHERE id=?", id);
+  }
+  function lookup(secret) {
+    if (typeof secret !== "string" || !/^[a-f0-9]{40}$/.test(secret))
+      reject(404);
+    const row = one(
+      "SELECT * FROM bookings WHERE secret=? AND state='active' AND start>?",
+      secret,
+      clock(),
+    );
+    if (!row) reject(404);
+    return row;
+  }
+  async function reserve(start, payload, old = null) {
+    if (!Number.isSafeInteger(start) || !(await available()).includes(start))
+      reject(409);
+    const id = key(),
+      secret = key(),
+      data = JSON.parse(payload);
+    run(
+      "INSERT INTO bookings VALUES(?,?,?,?,'pending',?,0)",
+      id,
+      start,
+      secret,
+      payload,
+      old,
+    );
+    try {
+      for (const event of events({ id, start, data }))
+        await calendar.insert(event);
+    } catch (error) {
+      await remove(id);
+      throw error;
+    }
+    // A replacement is committed before the previous invitation is withdrawn.
+    run("UPDATE bookings SET state='active' WHERE id=?", id);
+    if (old)
+      await retirePrevious(id, old).catch(() =>
+        console.error("Cancellation queued for retry"),
+      );
+    await notify(one("SELECT * FROM bookings WHERE id=?", id)).catch(() =>
+      console.error("Email queued for retry"),
+    );
+    return { start, secret };
+  }
+  async function retirePrevious(id, old) {
+    if (one("SELECT id FROM bookings WHERE id=?", old)) await remove(old);
+    run("UPDATE bookings SET replaces=NULL WHERE id=?", id);
+  }
+  async function notify(row) {
+    const { email, lang, type } = JSON.parse(row.payload);
+    const de = lang === "de";
+    const left = row.start - clock();
+    if (left <= 0) return;
+    const stage = left <= 60 * minute ? 3 : left <= day ? 2 : 1;
+    if (row.notice >= stage) return;
+    const when = new Intl.DateTimeFormat(de ? "de-DE" : "en-GB", {
+      timeZone: "Asia/Nicosia",
+      dateStyle: "full",
+      timeStyle: "short",
+    }).format(row.start);
+    const subject = row.notice
+      ? de
+        ? "Terminerinnerung"
+        : "Appointment reminder"
+      : de
+        ? "Termin bestätigt"
+        : "Booking confirmed";
+    const link = origin + (de ? "/de/book/" : "/book/") + "#" + row.secret;
+    const message = de
+      ? "Zypernzeit. Den Google-Meet-Link finden Sie in der Kalendereinladung.\n\nTermin verschieben oder absagen"
+      : "Cyprus time. Your calendar invitation contains the Google Meet link.\n\nReschedule or cancel";
+    await calendar.mail(
+      email,
+      "Progwise – " + subject,
+      [types[type][Number(de)], when + " · " + message, link].join("\n"),
+    );
+    run("UPDATE bookings SET notice=? WHERE id=?", stage, row.id);
+  }
+  async function request(action, body, ip) {
+    run("DELETE FROM limits WHERE expires<=?", clock());
+    limit("all:" + ip, 120);
+    if (action === "slots") return { slots: await available() };
+    if (action === "code") {
+      const data = details(body);
+      limit("global-send", 60);
+      limit("send:" + ip, 12);
+      limit("mail:" + data.email, 3);
+      if (
+        !Number.isSafeInteger(body.start) ||
+        !(await available()).includes(body.start)
+      )
+        reject(409);
+      const id = key(),
+        code = String(randomInt(100000, 1000000));
+      const de = data.lang === "de";
+      await calendar.mail(
+        data.email,
+        de ? "Progwise – Bestätigungscode" : "Progwise verification code",
+        code +
+          (de
+            ? " ist Ihr Code für die Terminbuchung. Er gilt zehn Minuten."
+            : " is your booking code. It expires in ten minutes."),
+      );
+      run(
+        "INSERT INTO requests VALUES(?,?,?,?,0,?)",
+        id,
+        data.email,
+        hash(id + code),
+        clock() + 10 * minute,
+        JSON.stringify({ ...data, start: body.start }),
+      );
+      return { id };
+    }
+    if (action === "confirm") {
+      if (typeof body.id !== "string" || typeof body.code !== "string")
+        reject();
+      const r = one(
+        "UPDATE requests SET tries=tries+1 WHERE id=? AND expires>? AND tries<5 RETURNING *",
+        body.id,
+        clock(),
+      );
+      if (!r || hash(body.id + body.code) !== r.code) reject(403);
+      run("DELETE FROM requests WHERE id=?", r.id);
+      return serial(() => reserve(JSON.parse(r.payload).start, r.payload));
+    }
+    return serial(async () => {
+      const row = lookup(body.secret);
+      if (action === "info")
+        return { start: row.start, type: JSON.parse(row.payload).type };
+      if (action === "cancel") {
+        await remove(row.id);
+        return { cancelled: true };
+      }
+      if (action === "move") return reserve(body.start, row.payload, row.id);
+      reject(404);
+    });
+  }
+  function maintain() {
+    return serial(async () => {
+      run("DELETE FROM requests WHERE expires<=?", clock());
+      run(
+        "DELETE FROM bookings WHERE state='active' AND start<? AND replaces IS NULL",
+        clock() - day,
+      );
+      for (const row of all("SELECT * FROM bookings ORDER BY start")) {
+        try {
+          if (row.state !== "active") await remove(row.id);
+          else {
+            if (row.replaces) await retirePrevious(row.id, row.replaces);
+            await notify(row);
+          }
+        } catch {
+          console.error("Booking maintenance will retry", row.state);
+        }
+      }
+    });
+  }
+  return { request, maintain, close: () => db.close() };
+}
