@@ -32,13 +32,37 @@ for (const field of ["CLIENT_ID", "CLIENT_SECRET", "REFRESH_TOKEN"]) {
   if (!existing.includes(name))
     remote("docker secret create " + name + " -", value);
 }
+const aiVersion = process.argv[4];
+if (aiVersion && !/^[a-z0-9-]+$/.test(aiVersion))
+  throw Error("Invalid AI secret version");
+if (aiVersion) {
+  const name = "progwise_web_openai_" + aiVersion;
+  if (!existing.includes(name)) {
+    const key = parseEnv(readFileSync(".env.local", "utf8")).OPENAI_API_KEY;
+    if (!key?.startsWith("sk-")) throw Error("Missing OpenAI key");
+    remote("docker secret create " + name + " -", key);
+  }
+}
+// Render the optional overlay locally. The compose configuration contains only secret names.
+const files = [
+  "-c",
+  "deploy/stack.yml",
+  ...(aiVersion ? ["-c", "deploy/ai.yml"] : []),
+];
+const config = spawnSync("docker", ["stack", "config", ...files], {
+  env: {
+    ...process.env,
+    IMAGE: "progwise-web:" + tag,
+    VERSION: version,
+    AI_VERSION: aiVersion ?? "",
+  },
+  encoding: "utf8",
+});
+if (config.status !== 0)
+  throw Error(config.stderr || "Stack configuration failed");
 console.log(
   remote(
-    "IMAGE=progwise-web:" +
-      tag +
-      " VERSION=" +
-      version +
-      " docker stack deploy --resolve-image never -c - progwise-stage",
-    readFileSync("deploy/stack.yml"),
+    "docker stack deploy --resolve-image never -c - progwise-stage",
+    config.stdout,
   ),
 );

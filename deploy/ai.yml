@@ -1,0 +1,14 @@
+version: "3.8"
+services:
+  web:
+    environment:
+      ADVISOR_ENABLED: "1"
+    secrets:
+      - source: openai
+        target: OPENAI_API_KEY
+        uid: "1000"
+        mode: 0400
+secrets:
+  openai:
+    external: true
+    name: progwise_web_openai_${AI_VERSION}

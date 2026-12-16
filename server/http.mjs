@@ -27,7 +27,13 @@ export function website(service, origin, proxy = false) {
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 8192) reject(413);
+        if (
+          size >
+          (["/api/project-code", "/api/discuss"].includes(req.url)
+            ? 32768
+            : 8192)
+        )
+          reject(413);
         chunks.push(chunk);
       }
       let body;

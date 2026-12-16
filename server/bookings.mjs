@@ -1,3 +1,4 @@
+import { projects } from "./projects.mjs";
 import { managementLink } from "./invitation.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, randomInt, createHash } from "node:crypto";
@@ -53,6 +54,7 @@ function details(body) {
   return {
     type,
     lang,
+    ...(body.fromConversation === true ? { fromConversation: true } : {}),
     callLanguage,
     project,
     email,
@@ -63,7 +65,14 @@ function details(body) {
   };
 }
 
-export function bookings({ file, calendar, origin, clock = Date.now }) {
+export function bookings({
+  file,
+  calendar,
+  origin,
+  recipient,
+  advise,
+  clock = Date.now,
+}) {
   const db = new DatabaseSync(file);
   db.exec(`
     PRAGMA journal_mode=WAL;
@@ -82,6 +91,16 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
       .get(hash(bucket), clock() + 15 * minute).hits;
     if (hits > count) reject(429);
   }
+  const projectService = projects({
+    run,
+    one,
+    all,
+    calendar,
+    origin,
+    clock,
+    recipient,
+    reject,
+  });
   let tail = Promise.resolve();
   function serial(fn) {
     const job = tail.then(fn);
@@ -147,6 +166,7 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
       await retirePrevious(id, old).catch(() =>
         console.error("Cancellation queued for retry"),
       );
+    projectService.stop(data.email);
     return { start, secret };
   }
   async function retirePrevious(id, old) {
@@ -189,15 +209,47 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
   async function request(action, body, ip) {
     run("DELETE FROM limits WHERE expires<=?", clock());
     limit("all:" + ip, 120);
+    if (action === "advisor") return { enabled: !!advise };
+    if (action === "discuss") {
+      if (!advise) return { fallback: true };
+      limit("advisor:" + ip, 30);
+      limit("advisor-global", 150);
+      const { lang, type, turns } = body;
+      if (
+        !["en", "de"].includes(lang) ||
+        !["developer", "company"].includes(type) ||
+        !Array.isArray(turns) ||
+        !turns.length ||
+        turns.length > 6 ||
+        !turns.every(
+          (t) =>
+            t &&
+            [t.question, t.answer].every(
+              (x) => typeof x === "string" && x.length <= 600,
+            ),
+        )
+      )
+        reject();
+      try {
+        return await advise({ lang, type, turns });
+      } catch {
+        console.error("Advisor fallback");
+        return { fallback: true };
+      }
+    }
     if (action === "slots") return { slots: await available() };
-    if (action === "code") {
-      const data = details(body);
+    if (action === "resume" || action === "forget")
+      return projectService.access(action, body);
+    if (action === "code" || action === "project-code") {
+      const isProject = action === "project-code";
+      const data = isProject ? projectService.validate(body) : details(body);
       limit("global-send", 60);
       limit("send:" + ip, 12);
       limit("mail:" + data.email, 3);
       if (
-        !Number.isSafeInteger(body.start) ||
-        !(await available()).includes(body.start)
+        !isProject &&
+        (!Number.isSafeInteger(body.start) ||
+          !(await available()).includes(body.start))
       )
         reject(409);
       const id = key(),
@@ -206,10 +258,20 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
       await calendar.mail(
         data.email,
         de ? "Progwise – Bestätigungscode" : "Progwise verification code",
-        code +
-          (de
-            ? " ist Ihr Code für die Terminbuchung. Er gilt zehn Minuten."
-            : " is your booking code. It expires in ten minutes."),
+        isProject
+          ? code +
+              (data.kind === "save"
+                ? de
+                  ? " ist Ihr Code zum Speichern des Gesprächs."
+                  : " is your code to save your conversation."
+                : de
+                  ? " ist Ihr Code für die Angebotsanfrage."
+                  : " is your proposal request code.") +
+              (de ? " Er gilt zehn Minuten." : " It expires in ten minutes.")
+          : code +
+              (de
+                ? " ist Ihr Code für die Terminbuchung. Er gilt zehn Minuten."
+                : " is your booking code. It expires in ten minutes."),
       );
       run(
         "INSERT INTO requests VALUES(?,?,?,?,0,?)",
@@ -217,7 +279,7 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
         data.email,
         hash(id + code),
         clock() + 10 * minute,
-        JSON.stringify({ ...data, start: body.start }),
+        JSON.stringify(isProject ? data : { ...data, start: body.start }),
       );
       return { id };
     }
@@ -233,6 +295,8 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
       if (hash(body.id + body.code) !== r.code)
         reject(r.tries >= 5 ? 410 : 403);
       run("DELETE FROM requests WHERE id=?", r.id);
+      const data = JSON.parse(r.payload);
+      if (data.kind) return projectService.submit(data);
       return serial(() => reserve(JSON.parse(r.payload).start, r.payload));
     }
     return serial(async () => {
@@ -258,6 +322,7 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
   function maintain() {
     return serial(async () => {
       run("DELETE FROM requests WHERE expires<=?", clock());
+      await projectService.maintain();
       run(
         "DELETE FROM bookings WHERE state='active' AND start<? AND replaces IS NULL",
         clock() - day,

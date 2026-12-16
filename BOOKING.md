@@ -2,6 +2,18 @@
 
 The Docker build serves the static Astro output and a same-origin Node API. Both languages use the same calendar and SQLite database. The regular GitHub Pages build keeps the public Google booking links while staging is evaluated. Workshops always link to Luma.
 
+## Project conversations and proposal requests
+
+With PUBLIC_DIRECT_BOOKING=true, the two homepage links open /project/ or /de/project/ with the relevant audience. The direct /book/ links still work. Workshops keep their Luma registration. The first three prompts cover motivation, perspective and project stage. Visitors can use selectable replies, free text or skip. The guided path works without an API key or when a model request fails.
+
+The optional OpenAI Responses integration uses GPT-4.1 mini with store=false and no tools. Only the language, audience and project question/answer pairs are sent. Contact forms, private links, appointment data and proposal fields stay outside model calls. The server masks common email, URL and phone patterns in free text. This cannot guarantee anonymity. Visitors can opt out before answering. Never put private client material into the prompt. Before public launch, review the data processing terms, privacy notice, provider retention and spending limits.
+
+The assistant can suggest a proposal. Visitors can request one at any stage. They review the brief and enter contact details, preferred callback period and time zone. Verification sends the approved request to info@progwise.net for Michael to call back. It does not create an appointment, commission work or send an offer. Check mailbox delivery before public launch.
+
+Saving requires email verification. A separate private link opens a 30-day snapshot of submitted answers including proposal questions. Unsaved form edits and contact fields are excluded. Anyone holding the link can read or delete the snapshot. Resuming stops its optional three-day reminder. Saving again, requesting a proposal or booking with the same verified address stops outstanding conversation reminders for that address. Older saved links expire individually. Google mail retention and backups are separate.
+
+Only the booking service supplies available times. Session storage transfers the selected time and editable objective to the booking page. The conversation path uses the reviewed objective in place of a fixed agenda. User-entered text stays in the language supplied. The site language and call language can differ.
+
 ## Rules and ownership
 
 - The company and developer calls share 16:30 and 18:30 in Asia/Nicosia every day. The browser displays the visitor's time zone. Minimum notice is four hours and the rolling window is 14 days.
@@ -42,11 +54,13 @@ The Cloud project is progwise-web. The internal web client uses http://127.0.0.1
 Use unique tags for each build. The worker builds from an allowlist that excludes environment files. The manager receives secret values on SSH standard input. Existing secret versions are reused. The service has one replica pinned to the worker with stop-first updates and a persistent local volume. Do not scale horizontally with this database.
 
 ```sh
-bash deploy/build.sh booking-v1
-node deploy/stage.mjs booking-v1 v1
+bash deploy/build.sh project-v3
+node deploy/stage.mjs project-v3 v1 v1
 ssh gai-node-manager-001 docker stack ps progwise-stage
 bash deploy/tunnel.sh
 ```
+
+The optional third staging argument is the OpenAI secret version. Set OPENAI_API_KEY in the owner-only ignored .env.local before creating a new version. Omit the third argument to deploy without AI. Never pass a key on the command line.
 
 The staging stack publishes no ports or Caddy labels. The tunnel discovers the healthy task and forwards http://127.0.0.1:4388/ to its gateway bridge address on port 8080 over SSH. Refresh the tunnel after task replacement. Staging emails reference the loopback address and must only be used by the tester. Confirm real Calendar availability, Meet creation, emails, movement and cleanup before launch.
 

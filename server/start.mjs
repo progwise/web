@@ -1,3 +1,4 @@
+import { advisor } from "./advisor.mjs";
 import { bookings } from "./bookings.mjs";
 import { google } from "./calendar.mjs";
 import { website } from "./http.mjs";
@@ -31,7 +32,17 @@ if (
   throw Error("HTTPS required");
 const calendar = google(env);
 await calendar.busy(Date.now());
-const service = bookings({ file: env.DB_PATH, origin, calendar });
+const apiKey =
+  env.SECRETS_DIR && env.ADVISOR_ENABLED === "1"
+    ? readFileSync(env.SECRETS_DIR + "/OPENAI_API_KEY", "utf8").trim()
+    : env.OPENAI_API_KEY;
+const service = bookings({
+  file: env.DB_PATH,
+  origin,
+  calendar,
+  recipient: "info@progwise.net",
+  advise: advisor(apiKey),
+});
 await service.maintain();
 setInterval(
   () => service.maintain().catch(() => console.error("Maintenance failed")),

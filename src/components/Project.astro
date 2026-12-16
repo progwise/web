@@ -1,0 +1,68 @@
+---
+import Header from "./Header.astro";
+interface Props { lang:"en"|"de" }
+const {lang}=Astro.props;
+const de=lang==="de";
+const t=(en:string,german:string)=>de?german:en;
+const title=t("Your project","Ihr Projekt");
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="robots" content="noindex"/><meta name="referrer" content="no-referrer"/>
+<title>{title} | Progwise</title><link rel="icon" href="/favicon.svg"/>
+</head>
+<body>
+<Header lang={lang}/>
+<main id="main">
+<section class="story" id="project">
+<aside>
+<h1>{title}</h1>
+<p id="audience"></p>
+<div id="actions">
+<button id="talk">{t("Continue conversation","Gespräch fortsetzen")}</button>
+<button id="slots">{t("See available times","Freie Termine ansehen")}</button>
+<button id="offer">{t("Request a written proposal","Schriftliches Angebot anfragen")}</button>
+<button id="save">{t("Save for later","Später fortsetzen")}</button>
+<button id="forget" hidden>{t("Delete saved conversation","Gespeichertes Gespräch löschen")}</button>
+</div>
+<details id="notes" hidden><summary>{t("My answers","Meine Antworten")}</summary><div id="history"></div></details>
+</aside>
+<div>
+<noscript>{t("Please enable JavaScript.","Bitte aktivieren Sie JavaScript.")}</noscript>
+<p id="mode"></p>
+<div id="panel"></div>
+<p role="status" id="message" tabindex="-1"></p>
+</div>
+</section>
+</main>
+<footer><a id="language" lang={de?"en":"de"} href={de?"/project/":"/de/project/"}>{de?"English":"Deutsch"}</a>
+<small>© {new Date().getFullYear()} Progwise Ltd.</small></footer>
+<script src="./project.js"></script>
+</body></html>
+<style is:global>
+#project{border:0;gap:6%;grid-template-columns:34% minmax(0,1fr)}
+#project h1{font-size:clamp(32px,4vw,52px);margin-bottom:14px}
+#project h2{font-size:clamp(26px,3vw,38px);margin:14px 0 20px}
+#project p{overflow-wrap:anywhere;margin:10px 0 16px}
+#project #mode,#project #audience{color:var(--blue);font-size:.92em}
+#project button,#project input,#project textarea,#project select{font:inherit;background:white;color:var(--ink);border:1px solid var(--ink);max-width:100%;border-radius:4px;padding:10px 14px;min-height:44px;width:100%;margin:5px 0;text-align:left;overflow-wrap:anywhere}
+#project label{display:block;margin:14px 0 6px;font-weight:500}
+#project textarea{resize:vertical;min-height:100px}
+#project input[type=checkbox]{width:20px;min-height:20px;vertical-align:middle}
+#project button{cursor:pointer;color:var(--blue);border-color:var(--blue)}
+#project button:hover,#project button.primary{background:var(--blue);color:white}
+#project button:disabled{opacity:.6;cursor:wait}
+#project .link,#project aside button{border:none;padding:6px 0;width:fit-content;margin:0 16px 0 0;background:white;color:var(--blue)}
+#project aside button{display:block}
+#project .link:hover,#project aside button:hover{text-decoration:underline;background:white;color:var(--blue)}
+#project [hidden],#project p:empty{display:none}
+#project #message{font-weight:500}
+#project summary{min-height:44px}
+#project details{margin-top:12px}
+#project #history{max-height:42vh;overflow:auto}
+#project #history p{white-space:pre-line}
+#project form{min-width:0}
+@media(max-width:900px){#project{grid-template-columns:minmax(0,1fr);gap:22px;padding-top:26px}#project aside button{display:inline-block;font-size:.95em}#project #actions{display:flex;flex-wrap:wrap}#project aside{border-bottom:1px solid #e8eaed;padding-bottom:10px}}
+</style>
