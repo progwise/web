@@ -148,7 +148,7 @@ function identify(values = {}) {
     token
       ? t("Schön, dass Sie wieder da sind!|Welcome back!")
       : t(
-          "Hallo! Schön, dass Sie mit Michael sprechen möchten.|Hello! I’m glad you’d like to speak with Michael.",
+          "Hallo! Schön, dass Sie mit uns sprechen möchten.|Hello! We’re glad you’d like to speak with us.",
         ),
   );
   add(
@@ -159,17 +159,17 @@ function identify(values = {}) {
         )
       : type === "company"
         ? t(
-            "Ich stelle Ihnen ein paar kurze Fragen zu Ihrem Projekt. So wird klarer, was Sie erreichen möchten, und Michael Vogt kann sich gezielt vorbereiten.|I’ll ask a few quick questions about your project to help you clarify your goals and give Michael Vogt a chance to prepare.",
+            "Unser KI-Assistent stellt Ihnen ein paar kurze Fragen zu Ihrem Projekt. So wird klarer, was Sie erreichen möchten, und wir können uns gezielt vorbereiten.|Our AI assistant will ask a few quick questions about your project so you can clarify your goals and we can prepare for the call.",
           )
         : t(
-            "Ich stelle Ihnen ein paar kurze Fragen dazu, wie Sie in Kundenprojekten arbeiten. So können Sie klären, was Sie ändern möchten, und Michael Vogt kann sich darauf vorbereiten.|I’ll ask a few quick questions about how you work on client projects. That helps you pinpoint what you’d like to change and gives Michael Vogt a chance to prepare.",
+            "Unser KI-Assistent stellt Ihnen ein paar kurze Fragen dazu, wie Sie in Kundenprojekten arbeiten. So können Sie klären, was Sie ändern möchten, und wir können uns darauf vorbereiten.|Our AI assistant will ask a few quick questions about how you work on client projects. That helps you pinpoint what you’d like to change and helps us prepare for the call.",
           ),
   );
   if (!token)
     add(
       "p",
       t(
-        "Im Chat können Sie jederzeit einen Termin für das 20-minütige Gespräch wählen. Mit wem darf ich sprechen?|You can pick a time for your 20-minute call at any point in the chat. Who am I speaking with?",
+        "Im Chat können Sie jederzeit einen Termin für das 20-minütige Gespräch wählen. Mit wem dürfen wir sprechen?|You can pick a time for your 20-minute call at any point in the chat. Who are we speaking with?",
       ),
     );
   const f = add("form"),
@@ -272,7 +272,7 @@ function message(content, mine = false) {
 }
 function opening() {
   return t(
-    "Was müsste bei Ihrem Gespräch mit Michael herauskommen, damit sich die Zeit für Sie gelohnt hat?|What would make your call with Michael time well spent?",
+    "Was müsste bei Ihrem Gespräch mit uns herauskommen, damit sich die Zeit für Sie gelohnt hat?|What would make your call with us time well spent?",
   );
 }
 function brief() {
@@ -355,7 +355,7 @@ async function answer(value, choice = -1) {
   } else if (asksForProposal(value)) {
     reply = {
       question: t(
-        "Gerne. Michael klärt den Umfang vorab telefonisch. Was soll auf jeden Fall enthalten sein?|Of course. Michael will call you to clarify the scope before preparing the proposal. What should it cover?",
+        "Gerne. Wir rufen Sie vorab an, um den Umfang zu klären. Was soll auf jeden Fall enthalten sein?|Of course. We’ll call you to clarify the scope before preparing the proposal. What should it cover?",
       ),
       propose: true,
       choices: [
@@ -428,7 +428,7 @@ function offer() {
   add(
     "p",
     t(
-      "Michael klärt die Details vorab persönlich am Telefon. Die Anfrage an info@progwise.net ist unverbindlich.|Michael will call before preparing a proposal. Your request goes to info@progwise.net and does not commission work.",
+      "Wir besprechen die Details vorab mit Ihnen am Telefon. Die Anfrage an info@progwise.net ist unverbindlich.|We’ll call you before we prepare a proposal. Your request goes to info@progwise.net and does not commission work.",
     ),
   );
   details();
@@ -469,7 +469,7 @@ function offer() {
       await api("project-submit", { kind: "proposal", ...data, zone });
       action(
         t(
-          "Danke! Michael meldet sich persönlich.|Thank you! Michael will be in touch.",
+          "Danke! Wir melden uns persönlich bei Ihnen.|Thank you! We’ll be in touch.",
         ),
       );
     },
@@ -509,7 +509,7 @@ function save() {
   });
 }
 async function slots() {
-  action(t("20 Minuten mit Michael|20 minutes with Michael"));
+  action(t("20 Minuten mit uns|20 minutes with us"));
   add("p", "Google Meet · " + zone);
   const { slots: times } = await api("slots");
   if (!times.length) {

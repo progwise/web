@@ -347,15 +347,15 @@ export function bookings({
         await calendar.mail(
           data.email,
           de
-            ? "Ihr persönliches Gespräch mit Michael Vogt"
-            : "Your one-on-one call with Michael Vogt",
+            ? "Ihr persönliches Gespräch mit Progwise"
+            : "Your call with Progwise",
           [
             greeting,
             de
-              ? "Lassen Sie uns Ihr Gespräch mit Michael Vogt vorbereiten. Im kurzen Chat mit unserem KI-Assistenten geht es um " +
+              ? "Bereiten wir gemeinsam Ihren Termin bei Progwise vor. Im kurzen Chat mit unserem KI-Assistenten geht es um " +
                 topic +
                 "."
-              : "Let’s prepare for your call with Michael Vogt. Our AI assistant will ask a few quick questions about " +
+              : "Let’s prepare for your call with us. Our AI assistant will ask a few quick questions about " +
                 topic +
                 ".",
             de

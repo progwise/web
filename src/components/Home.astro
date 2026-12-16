@@ -6,7 +6,7 @@ const de = lang === "de";
 const t = (en: string, german: string) => de ? german : en;
 const direct = import.meta.env.PUBLIC_DIRECT_BOOKING === "true";
 const book = de ? "/de/project/" : "/project/";
-const appointment = t("Book a call with Michael", "Persönlichen Termin vereinbaren");
+const appointment = t("Book a call with us", "Persönlichen Termin vereinbaren");
 const contactOptions = [
   {
     audience: t("For companies", "Für Unternehmen"),
@@ -71,8 +71,8 @@ const questions = [
       <p>{t("We design complex software around your business. From day one, you control the code, the infrastructure and who works on it.",
         "Wir richten die Architektur Ihrer Software an Ihren Geschäftsabläufen aus. Vom ersten Tag an kontrollieren Sie den Code und die Infrastruktur. Sie entscheiden, wer an Ihrer Software arbeitet.")}</p>
       {direct && <p>{t(
-        "What would you like to discuss with Michael Vogt? In a short chat, our AI assistant asks a few questions so Michael can prepare for your 20-minute call. Then you choose a time.",
-        "Was möchten Sie mit Michael Vogt besprechen? Damit Michael sich auf das 20-minütige Gespräch vorbereiten kann, stellt Ihnen unser KI-Assistent vorab ein paar Fragen. Anschließend wählen Sie Ihren Termin."
+        "What would you like to discuss with us? Our AI assistant asks a few questions in a short chat so we can prepare for your 20-minute call. Then you choose a time.",
+        "Was möchten Sie mit uns besprechen? Damit wir uns auf das 20-minütige Gespräch vorbereiten können, stellt Ihnen unser KI-Assistent vorab ein paar Fragen. Anschließend wählen Sie Ihren Termin."
       )}</p>}
       <div class="contact-options" id="appointments">
         {contactOptions.map(({ audience, action, url }) => (

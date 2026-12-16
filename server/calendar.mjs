@@ -227,7 +227,7 @@ export function google(env, request = fetch) {
         ].join("\r\n");
       }
       const raw = [
-        "From: " + owner,
+        action ? "From: Progwise <" + owner + ">" : "From: " + owner,
         "To: " + to,
         "Subject: =?UTF-8?B?" + Buffer.from(subject).toString("base64") + "?=",
         "MIME-Version: 1.0",

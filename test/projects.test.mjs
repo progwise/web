@@ -276,7 +276,8 @@ for (const type of ["company", "developer"])
         const result = await call("project-code", { ...identity, lang, type });
         assert.deepEqual(result, { sent: true });
         const [, subject, text, action] = messages[0];
-        assert.ok(subject.includes("Michael Vogt"));
+        assert.ok(subject.includes("Progwise"));
+        assert.doesNotMatch(subject + text, /Michael|Vogt/i);
         assert.ok(
           text.startsWith(lang === "de" ? "Hallo Robin," : "Hi Robin,"),
         );
@@ -354,6 +355,7 @@ test("Plain text and HTML chat invitations contain the same link", async () => {
     url,
     label: "Gespräch vorbereiten",
   });
+  assert.ok(raw.startsWith("From: Progwise <host@example.org>"));
   assert.match(raw, /multipart\/alternative/);
   const parts = raw
     .split("Content-Transfer-Encoding: base64\r\n\r\n")

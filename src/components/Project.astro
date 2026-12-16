@@ -4,7 +4,7 @@ interface Props { lang:"en"|"de" }
 const {lang}=Astro.props;
 const de=lang==="de";
 const t=(en:string,german:string)=>de?german:en;
-const title=t("Your project","Ihr Projekt");
+const title=t("Book a call","Terminvereinbarung");
 ---
 <!doctype html>
 <html lang={lang}>
@@ -17,7 +17,7 @@ const title=t("Your project","Ihr Projekt");
 <Header lang={lang}/>
 <main id="main">
 <section id="project">
-<div class="chat-head"><h1>{t("Progwise AI assistant","Progwise KI-Assistent")}</h1>
+<div class="chat-head"><h1>{title}</h1>
 <details id="tools" hidden><summary>{t("Options","Optionen")}</summary>
 <div>
 <button id="edit">{t("Change contact","Kontakt ändern")}</button>
