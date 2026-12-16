@@ -26,7 +26,9 @@ const fmt = new Intl.DateTimeFormat(de ? "de-DE" : "en-GB", {
 let token = /^#[a-f0-9]{64}$/.test(location.hash) ? location.hash.slice(1) : "";
 let info = {},
   host = null,
-  website = "";
+  website = "",
+  intro = null,
+  pending = false;
 let contact = {},
   session = "",
   turns = [],
@@ -208,7 +210,7 @@ function identify(values = {}) {
   add(
     "small",
     t(
-      "Wir schicken Ihnen einen persönlichen Link zur Terminvereinbarung. OpenAI verarbeitet Ihre Nachrichten und optionalen Projektdetails, um mit KI zu antworten. Ihre Kontaktdaten bleiben 30 Tage bei Progwise.|We’ll email you a private link to prepare your call. OpenAI uses your messages and optional project details to generate AI replies. Progwise keeps your contact details for 30 days.",
+      "Wir schicken Ihnen einen persönlichen Link per E-Mail. Nach der Bestätigung nutzt OpenAI die Domain Ihrer geschäftlichen E-Mail-Adresse, um auf Ihrer Website nach passenden Gesprächsthemen zu suchen. Für die KI-Antworten verarbeitet OpenAI Ihre Nachrichten und optionalen Projektdetails. Progwise speichert Ihre Kontaktdaten 30 Tage lang.|We’ll email you a private link. After verification, OpenAI uses your work email domain to look for relevant topics on your public website. OpenAI uses your messages and optional project details to generate AI replies. Progwise keeps your contact details for 30 days.",
     ),
     f,
   );
@@ -263,13 +265,17 @@ async function openChat(fragment) {
     website = "";
     turns = [];
     reply = null;
+    intro = null;
+    pending = !result.resume;
     if (result.resume) {
       const saved = await api("resume", { token: result.resume });
       turns = saved.turns;
       info = saved.info ?? {};
       token = result.resume;
+      if (turns[0]?.key === "topic") intro = { question: turns[0].question };
     }
     chat();
+    if (pending) void prepareOpening(session);
   } catch (error) {
     identify();
     throw error;
@@ -285,7 +291,26 @@ function message(content, mine = false) {
   if (mine) el.className = "mine";
   return el;
 }
+async function prepareOpening(current) {
+  const result = await api("business").catch(() => null);
+  if (current !== session || !pending) return;
+  pending = false;
+  // Never replace a draft, a selected topic, or an active booking form.
+  if (turns.length || text.value || $("dock").hidden || busy) return;
+  if (result?.question) {
+    intro = result;
+    website = new URL(result.source).origin;
+  }
+  chat();
+}
+function generalOpening() {
+  pending = false;
+  intro = null;
+  website = "";
+  chat();
+}
 function opening() {
+  if (intro) return intro.question;
   return t(
     "Was müsste bei Ihrem Gespräch mit uns herauskommen, damit sich die Zeit für Sie gelohnt hat?|What would make your call with us time well spent?",
   );
@@ -303,6 +328,17 @@ function chat() {
   clear();
   thread.replaceChildren();
   message(t("Hallo |Hi ") + contact.name.split(/\s+/)[0] + "! " + opening());
+  if (intro?.source) {
+    const source = add(
+      "a",
+      t("Quelle · |Source · ") + new URL(intro.source).hostname,
+      thread,
+    );
+    source.href = intro.source;
+    source.target = "_blank";
+    source.rel = "noopener noreferrer";
+    source.className = "muted";
+  }
   for (const [i, turn] of turns.entries()) {
     if ((i || turn.question !== opening()) && turn.question)
       message(turn.question);
@@ -318,6 +354,7 @@ function chat() {
   $("save").hidden = !turns.length;
   const choices =
     reply?.choices ??
+    (!turns.length && intro?.choices ? intro.choices : null) ??
     (turns.length
       ? [
           t("Was wäre der nächste Schritt?|What do you suggest?"),
@@ -335,8 +372,25 @@ function chat() {
               "Lücken im Review finden|Spot gaps in our code reviews",
             ]
         ).map(t));
-  for (const [i, label] of choices.slice(0, 4).entries())
-    button(label, () => answer(label, i), "", $("replies"));
+  if (pending)
+    button(
+      t("Eigenes Thema wählen|Choose my own topic"),
+      generalOpening,
+      "",
+      $("replies"),
+    );
+  else
+    for (const [i, label] of choices.slice(0, 4).entries()) {
+      const tailored = !turns.length && intro?.choices;
+      button(
+        label,
+        tailored && i === choices.length - 1
+          ? generalOpening
+          : () => answer(label, i, tailored ? "topic" : "chat"),
+        "",
+        $("replies"),
+      );
+    }
   $("slots").classList.toggle("recommended", !!reply?.ready && !reply?.propose);
   $("offer").classList.toggle("recommended", !!reply?.propose);
   if (
@@ -348,13 +402,6 @@ function chat() {
     const a = add("a", t("Workshops ansehen|See workshops"), $("replies"));
     a.href = "/workshops/#sessions";
   }
-  if (!turns.some((turn) => turn.key === "business"))
-    button(
-      t("Firmenwebsite einbeziehen|Use company website"),
-      business,
-      "link",
-      $("context-actions"),
-    );
   if (turns.length)
     button(
       t("Repository und Updates ergänzen|Add repository and release details"),
@@ -383,87 +430,10 @@ function technical() {
     chat();
   });
 }
-function business() {
-  action(t("Was macht Ihr Unternehmen?|What does your business do?"));
-  add(
-    "p",
-    t(
-      "Mit Ihrer Zustimmung sucht OpenAI nur auf der angegebenen Website nach Ihrem Geschäftsfeld. Wir senden dafür nur die Domain. Sie entscheiden, ob Sie die Beschreibung für die Terminvorbereitung übernehmen.|With your permission, OpenAI will search the website for what your business does. We send only the domain for this search. Review the description and decide whether to use it to prepare for your call.",
-    ),
-  );
-  const f = add("form");
-  field(
-    f,
-    t("Öffentliche Domain|Public domain"),
-    "domain",
-    "text",
-    253,
-  ).placeholder = "example.com";
-  submit(
-    f,
-    t("Website mit OpenAI prüfen|Check website with OpenAI"),
-    async ({ domain }) => {
-      const result = await api("business", { domain, consent: true });
-      action(
-        t("Passt das zu Ihrem Unternehmen?|Does this describe your business?"),
-      );
-      if (result.source) {
-        const a = add(
-          "a",
-          t("Quelle ansehen|View source") +
-            " · " +
-            new URL(result.source).hostname,
-        );
-        a.href = result.source;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-      } else
-        add(
-          "p",
-          t(
-            "Keine verlässliche Quelle gefunden. Sie können Ihr Geschäftsfeld selbst beschreiben oder die Frage überspringen.|No reliable source found. Describe your business in your own words or skip this step.",
-          ),
-        );
-      const review = add("form");
-      field(
-        review,
-        t("Geschäftsfeld|What we do"),
-        "summary",
-        "textarea",
-        400,
-        result.summary,
-      ).rows = 4;
-      submit(
-        review,
-        t("Beschreibung übernehmen|Use this description"),
-        async ({ summary }) => {
-          if (result.source) website = new URL(result.source).origin;
-          const question = t(
-            "Was macht Ihr Unternehmen?|What does your business do?",
-          );
-          if (turns.length) {
-            // Preserve the question or agenda already on screen. The next reply
-            // can use the approved context without restarting discovery.
-            turns.push({
-              key: "business",
-              question,
-              answer: summary.trim(),
-              choice: -1,
-            });
-            if (reply?.brief) reply.brief += "\n" + summary.trim();
-            chat();
-            return;
-          }
-          chat();
-          prompt = question;
-          await answer(summary, -1, "business");
-        },
-      );
-    },
-  );
-}
 async function answer(value, choice = -1, key = "chat") {
   if (!value.trim()) return;
+  pending = false;
+  if (!turns.length && intro) key = "topic";
   const previousBrief = reply?.brief;
   turns.push({ key, question: prompt, answer: value.trim(), choice });
   reply = null;
@@ -479,7 +449,7 @@ async function answer(value, choice = -1, key = "chat") {
       ...acknowledge(informal, project.length > 0),
       brief: previousBrief,
     };
-  } else if (key === "chat" && asksForProposal(value)) {
+  } else if (asksForProposal(value)) {
     reply = {
       question: t(
         "Gerne. Wir rufen Sie vorab an, um den Umfang zu klären. Was soll auf jeden Fall enthalten sein?|Of course. We’ll call you to clarify the scope before preparing the proposal. What should it cover?",
@@ -539,10 +509,13 @@ text.onkeydown = (e) => {
   }
 };
 text.oninput = () => {
+  // Keep the original question visible when someone starts typing during lookup.
+  pending = false;
   text.style.height = "auto";
   text.style.height = text.scrollHeight + "px";
 };
 function action(title) {
+  pending = false;
   clear();
   add("h2", title);
   button(t("Zurück zum Gespräch|Back to conversation"), chat, "link");
@@ -799,6 +772,8 @@ $("forget").onclick = () =>
     turns = [];
     info = {};
     website = "";
+    intro = null;
+    pending = false;
     reply = null;
     chat();
   });

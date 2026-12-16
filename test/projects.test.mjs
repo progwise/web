@@ -372,31 +372,54 @@ test("Plain text and HTML chat invitations contain the same link", async () => {
   assert.ok(parts[1].includes("Gespräch vorbereiten"));
 });
 
-test("Only a verified visitor can explicitly request a domain search, separate from chat", async (t) => {
+test("Automatic lookup uses only the verified company domain, language and audience", async (t) => {
   const lookups = [];
   const { call, code } = setup(t, undefined, {
     lookup: async (...args) => {
       lookups.push(args);
-      return { summary: "Example" };
+      return { question: "Topic?" };
     },
   });
-  const body = { domain: "https://progwise.net/", lang: "de", consent: true };
+  const body = {
+    domain: "other.com",
+    email: "else@example.com",
+    lang: "de",
+    type: "developer",
+  };
   await assert.rejects(call("business", body), { http: 401 });
-  const { session } = await call("confirm", await code(identity));
-  await assert.rejects(call("business", { ...body, session, consent: false }), {
-    http: 400,
-  });
-  await assert.rejects(
-    call("business", { ...body, session, domain: "example.org/private" }),
-    { http: 400 },
+  const { session } = await call(
+    "confirm",
+    await code({ ...identity, email: "person+tag@Progwise.net" }),
   );
-  await call("business", {
-    ...body,
-    session,
-    turns: saved.turns,
-    email: identity.email,
+  assert.deepEqual(lookups, []);
+  await call("business", { ...body, session, turns: saved.turns });
+  assert.deepEqual(lookups, [["progwise.net", "de", "developer"]]);
+  await assert.rejects(call("business", { ...body, session }), { http: 429 });
+  const generic = await call(
+    "confirm",
+    await code({ ...identity, email: "someone@gmail.com" }),
+  );
+  assert.deepEqual(
+    await call("business", { ...body, session: generic.session }),
+    { unavailable: true },
+  );
+  assert.equal(lookups.length, 1);
+});
+test("Search errors leave the verified visitor able to book", async (t) => {
+  const { call, code } = setup(t, undefined, {
+    lookup: async () => {
+      throw Error("offline");
+    },
   });
-  assert.deepEqual(lookups, [["progwise.net", "de"]]);
+  const { session } = await call(
+    "confirm",
+    await code({ ...identity, email: "person@progwise.net" }),
+  );
+  assert.deepEqual(
+    await call("business", { session, lang: "en", type: "company" }),
+    { unavailable: true },
+  );
+  assert.ok((await call("project-slots", { session })).slots.length);
 });
 
 const info = {

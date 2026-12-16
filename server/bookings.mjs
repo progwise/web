@@ -1,6 +1,6 @@
 import { team } from "./team.mjs";
 import { normalizeInfo, emailAction } from "./project-info.mjs";
-import { publicDomain } from "./business.mjs";
+import { companyDomain } from "./business.mjs";
 import { projects } from "./projects.mjs";
 import { managementLink } from "./invitation.mjs";
 import { DatabaseSync } from "node:sqlite";
@@ -244,19 +244,22 @@ export function bookings({
       );
       if (!contact) reject(401);
       if (action === "business") {
-        const domain = publicDomain(body.domain);
+        const domain = companyDomain(contact.email);
+        if (!domain || !lookupBusiness) return { unavailable: true };
         if (
-          !domain ||
-          body.consent !== true ||
+          !["company", "developer"].includes(body.type) ||
           !["de", "en"].includes(body.lang)
         )
           reject();
+        limit("website-session:" + body.session, 1);
         limit("website:" + contact.email, 3);
         limit("website-ip:" + ip, 10);
         limit("website-total", 50);
         try {
           return (
-            (await lookupBusiness?.(domain, body.lang)) ?? { unavailable: true }
+            (await lookupBusiness(domain, body.lang, body.type)) ?? {
+              unavailable: true,
+            }
           );
         } catch {
           return { unavailable: true };

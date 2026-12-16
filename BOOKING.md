@@ -16,7 +16,7 @@ Save sends a private link to a 30-day snapshot of submitted answers. The chat as
 
 ## Preparing a call
 
-The visitor can explicitly request a separate GPT-5.4 website search. The lookup sends the public domain and language instructions to OpenAI web search, without the chat or contact fields. It accepts a cited HTTPS source on that host or its www equivalent. Only the text the visitor approves is added to the conversation. Search results can be incomplete or out of date. This is a separate billable operation.
+After email verification, new conversations automatically use the verified work email domain for a separate GPT-5.4 search. The form explains this before submission. Only the domain, language and audience instructions go to web search. Known shared mail providers and resumed conversations skip this step. The service requires an HTTPS citation on the same host or its www equivalent. These questions are suggestions only. A visitor can choose another topic, correct the assumption, start typing immediately or book without waiting. An inconclusive search returns the standard opening. This is a separate billable operation.
 
 The chat presents a concrete observation, then a useful follow-up or a call agenda. After three discovery replies the next response must move on. Project details are optional and editable. Counts refer to production releases over the rolling last 7, 30 and 365 days. Blank means unknown. A zero is an explicit answer. Choosing no repository skips access, hosting and visibility. A project that is not live skips counts. Selected details appear in saved conversations, proposal requests and invitations for existing projects.
 

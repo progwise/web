@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { businessLookup, publicDomain } from "../server/business.mjs";
+import {
+  businessLookup,
+  publicDomain,
+  companyDomain,
+} from "../server/business.mjs";
 import { normalizeInfo, describeInfo } from "../server/project-info.mjs";
 import { advisor } from "../server/advisor.mjs";
 
@@ -32,7 +36,7 @@ test("Skip irrelevant details, preserve zero releases, reject impossible totals"
   ])
     assert.throws(() => parse(data));
 });
-test("Search allows only the reviewed domain and an official HTTPS citation", async () => {
+test("Search allows only the verified domain and an official HTTPS citation", async () => {
   for (const s of [
     "a@b.org",
     "localhost",
@@ -56,7 +60,8 @@ test("Search allows only the reviewed domain and an official HTTPS citation", as
           content: [
             {
               type: "output_text",
-              text: "Software. ([source](" + source + "))",
+              text:
+                "What matters? ([source](" + source + "))\nTesting\nDelivery",
               annotations: [{ type: "url_citation", url: source }],
             },
           ],
@@ -67,7 +72,8 @@ test("Search allows only the reviewed domain and an official HTTPS citation", as
   assert.equal(await lookup("progwise.net", "en"), null);
   source = "https://www.progwise.net/about?utm_source=openai";
   assert.deepEqual(await lookup("progwise.net", "en"), {
-    summary: "Software.",
+    question: "What matters?",
+    choices: ["Testing", "Delivery", "Something else"],
     source: "https://www.progwise.net/about",
   });
 });
@@ -105,4 +111,51 @@ test("After three discovery questions the model must stop asking. Meeting action
   assert.deepEqual(reply.choices, []);
   assert.match(reply.question, /recurring charges.*invoices/);
   assert.equal(reply.focus, "business");
+});
+
+test("Shared mailboxes and test addresses do not suggest a business", () => {
+  for (const d of [
+    "gmail.com",
+    "hotmail.co.uk",
+    "gmx.de",
+    "icloud.com",
+    "privaterelay.appleid.com",
+    "yahoo.fr",
+    "example.org",
+    "mail.web.de",
+    "127.0.0.1",
+    "localhost",
+    "outlook.de",
+  ])
+    assert.equal(companyDomain("a@" + d), null, d);
+  assert.equal(companyDomain("a+b@Progwise.net"), "progwise.net");
+});
+
+test("No topic suggestions for uncertain, incomplete or untrusted search results", async () => {
+  for (const text of [
+    "UNKNOWN",
+    "How can we help?",
+    "What matters?\nA\nA",
+    "What matters?\nhttps://unrelated.org\nB",
+    "Unverified assertion.\nA\nB",
+  ]) {
+    const lookup = businessLookup("fake", async () =>
+      Response.json({
+        output: [
+          {
+            content: [
+              {
+                type: "output_text",
+                text,
+                annotations: [
+                  { type: "url_citation", url: "https://www.progwise.net/" },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    assert.equal(await lookup("progwise.net", "de", "company"), null);
+  }
 });
