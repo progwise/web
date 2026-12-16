@@ -330,14 +330,37 @@ export function bookings({
           id +
           "." +
           code;
+        const firstName = data.name.split(/\s+/)[0];
+        const greeting = /^[\p{L}\p{M}’'-]{1,40}$/u.test(firstName)
+          ? (de ? "Hallo " : "Hi ") + firstName + ","
+          : de
+            ? "Hallo!"
+            : "Hello!";
+        const topic =
+          data.type === "company"
+            ? de
+              ? "Ihr Projekt"
+              : "your project"
+            : de
+              ? "Ihre Arbeit an Kundenprojekten"
+              : "how you work on client projects";
         await calendar.mail(
           data.email,
-          de ? "Ihr Gespräch mit Progwise" : "Your conversation with Progwise",
+          de
+            ? "Ihr persönliches Gespräch mit Michael Vogt"
+            : "Your one-on-one call with Michael Vogt",
           [
-            de ? "Hallo!" : "Hello!",
+            greeting,
             de
-              ? "Mit diesem Link geht es direkt ins Gespräch mit unserem KI-Assistenten."
-              : "Follow this link to chat with our AI assistant.",
+              ? "Lassen Sie uns Ihr Gespräch mit Michael Vogt vorbereiten. Im kurzen Chat mit unserem KI-Assistenten geht es um " +
+                topic +
+                "."
+              : "Let’s prepare for your call with Michael Vogt. Our AI assistant will ask a few quick questions about " +
+                topic +
+                ".",
+            de
+              ? "Im Chat können Sie jederzeit einen Termin für das 20-minütige Gespräch auswählen."
+              : "You can choose a time for your 20-minute call at any point in the chat.",
             url,
             de
               ? "Der Link ist persönlich und gilt einmalig für 10 Minuten. Bitte nicht weiterleiten."
@@ -354,8 +377,8 @@ export function bookings({
                 ? "Gespräch fortsetzen"
                 : "Resume conversation"
               : de
-                ? "Gespräch starten"
-                : "Start chatting",
+                ? "Gespräch vorbereiten"
+                : "Prepare for your call",
           },
         );
       } else {

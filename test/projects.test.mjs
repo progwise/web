@@ -263,43 +263,64 @@ test("One verification covers a reviewed proposal, saved conversation and calend
     http: 404,
   });
 });
-for (const lang of ["de", "en"])
-  test(
-    "A single-use email link opens the " +
-      lang +
-      " chat independently of the original browser",
-    async (t) => {
-      const { call, service, messages, advance } = setup(t);
-      const result = await call("project-code", { ...identity, lang });
-      assert.deepEqual(result, { sent: true });
-      const [, subject, text, action] = messages[0];
-      assert.ok(!subject.includes("code"));
-      assert.ok(text.includes(action.url));
-      const link = new URL(action.url);
-      assert.equal(link.pathname, lang === "de" ? "/de/project/" : "/project/");
-      assert.equal(link.search, "?type=developer");
-      assert.equal(
-        action.label,
-        lang === "de" ? "Gespräch starten" : "Start chatting",
-      );
-      const [id, secret] = link.hash.slice(7).split(".");
-      assert.match(secret, /^[a-f0-9]{40}$/);
-      const redeem = () =>
-        service.request("confirm", { id, code: secret }, "second-browser");
-      const verified = await redeem();
-      assert.equal(verified.contact.name, identity.name);
-      assert.equal(verified.contact.email, identity.email);
-      await assert.rejects(redeem(), { http: 410 });
-      await call("project-code", { ...identity, lang });
-      const [newId, newSecret] = new URL(messages[1][3].url).hash
-        .slice(7)
-        .split(".");
-      advance(600000);
-      await assert.rejects(call("confirm", { id: newId, code: newSecret }), {
-        http: 410,
-      });
-    },
-  );
+for (const type of ["company", "developer"])
+  for (const lang of ["de", "en"])
+    test(
+      "A single-use email link opens the " +
+        type +
+        " " +
+        lang +
+        " chat independently of the original browser",
+      async (t) => {
+        const { call, service, messages, advance } = setup(t);
+        const result = await call("project-code", { ...identity, lang, type });
+        assert.deepEqual(result, { sent: true });
+        const [, subject, text, action] = messages[0];
+        assert.ok(subject.includes("Michael Vogt"));
+        assert.ok(
+          text.startsWith(lang === "de" ? "Hallo Robin," : "Hi Robin,"),
+        );
+        assert.ok(text.includes(lang === "de" ? "20-minütige" : "20-minute"));
+        assert.ok(
+          text.includes(
+            type === "company"
+              ? lang === "de"
+                ? "Ihr Projekt"
+                : "your project"
+              : lang === "de"
+                ? "Kundenprojekten"
+                : "client projects",
+          ),
+        );
+        assert.ok(text.includes(action.url));
+        const link = new URL(action.url);
+        assert.equal(
+          link.pathname,
+          lang === "de" ? "/de/project/" : "/project/",
+        );
+        assert.equal(link.search, "?type=" + type);
+        assert.equal(
+          action.label,
+          lang === "de" ? "Gespräch vorbereiten" : "Prepare for your call",
+        );
+        const [id, secret] = link.hash.slice(7).split(".");
+        assert.match(secret, /^[a-f0-9]{40}$/);
+        const redeem = () =>
+          service.request("confirm", { id, code: secret }, "second-browser");
+        const verified = await redeem();
+        assert.equal(verified.contact.name, identity.name);
+        assert.equal(verified.contact.email, identity.email);
+        await assert.rejects(redeem(), { http: 410 });
+        await call("project-code", { ...identity, lang, type });
+        const [newId, newSecret] = new URL(messages[1][3].url).hash
+          .slice(7)
+          .split(".");
+        advance(600000);
+        await assert.rejects(call("confirm", { id: newId, code: newSecret }), {
+          http: 410,
+        });
+      },
+    );
 test("A saved chat follows its email verification link to the new browser", async (t) => {
   const { call, code } = setup(t);
   const { session } = await call("confirm", await code(identity));
@@ -331,7 +352,7 @@ test("Plain text and HTML chat invitations contain the same link", async () => {
   const text = "Hallo!\n\n" + url;
   await mailer.mail("person@example.org", "Chat", text, {
     url,
-    label: "Gespräch starten",
+    label: "Gespräch vorbereiten",
   });
   assert.match(raw, /multipart\/alternative/);
   const parts = raw
@@ -340,5 +361,5 @@ test("Plain text and HTML chat invitations contain the same link", async () => {
     .map((s) => Buffer.from(s.split("\r\n--")[0], "base64").toString());
   assert.equal(parts[0], text);
   assert.ok(parts[1].includes('href="' + url + '"'));
-  assert.ok(parts[1].includes("Gespräch starten"));
+  assert.ok(parts[1].includes("Gespräch vorbereiten"));
 });

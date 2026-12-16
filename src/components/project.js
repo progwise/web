@@ -147,7 +147,9 @@ function identify(values = {}) {
     "h2",
     token
       ? t("Schön, dass Sie wieder da sind!|Welcome back!")
-      : t("Hallo! Mit wem spreche ich?|Hi! Who am I speaking with?"),
+      : t(
+          "Hallo! Schön, dass Sie mit Michael sprechen möchten.|Hello! I’m glad you’d like to speak with Michael.",
+        ),
   );
   add(
     "p",
@@ -155,10 +157,21 @@ function identify(values = {}) {
       ? t(
           "Bitte verwenden Sie die E-Mail-Adresse, mit der Sie das Gespräch gespeichert haben.|Use the email address you saved the conversation with.",
         )
-      : t(
-          "Ich bin der KI-Assistent von Progwise. Wir klären gemeinsam, was Ihnen bei Ihrem Projekt weiterhilft.|I’m the Progwise AI assistant. Let’s work out what would help you move your project forward.",
-        ),
+      : type === "company"
+        ? t(
+            "Ich stelle Ihnen ein paar kurze Fragen zu Ihrem Projekt. So wird klarer, was Sie erreichen möchten, und Michael Vogt kann sich gezielt vorbereiten.|I’ll ask a few quick questions about your project to help you clarify your goals and give Michael Vogt a chance to prepare.",
+          )
+        : t(
+            "Ich stelle Ihnen ein paar kurze Fragen dazu, wie Sie in Kundenprojekten arbeiten. So können Sie klären, was Sie ändern möchten, und Michael Vogt kann sich darauf vorbereiten.|I’ll ask a few quick questions about how you work on client projects. That helps you pinpoint what you’d like to change and gives Michael Vogt a chance to prepare.",
+          ),
   );
+  if (!token)
+    add(
+      "p",
+      t(
+        "Im Chat können Sie jederzeit einen Termin für das 20-minütige Gespräch wählen. Mit wem darf ich sprechen?|You can pick a time for your 20-minute call at any point in the chat. Who am I speaking with?",
+      ),
+    );
   const f = add("form"),
     group = add("div", "", f);
   group.className = "fields";
@@ -195,7 +208,7 @@ function identify(values = {}) {
   );
   const startLabel = token
     ? t("Gespräch fortsetzen|Resume conversation")
-    : t("Gespräch starten|Start chatting");
+    : t("Link zum Chat anfordern|Email me the chat link");
   submit(f, startLabel, async (data) => {
     await sendLink(data);
   });
@@ -258,7 +271,9 @@ function message(content, mine = false) {
   return el;
 }
 function opening() {
-  return t("Was können wir für Sie tun?|What can we do for you?");
+  return t(
+    "Was müsste bei Ihrem Gespräch mit Michael herauskommen, damit sich die Zeit für Sie gelohnt hat?|What would make your call with Michael time well spent?",
+  );
 }
 function brief() {
   return (
@@ -295,14 +310,14 @@ function chat() {
         ]
       : (type === "company"
           ? [
-              "Wir planen etwas Neues|We’re planning something new",
-              "Wir hängen von einem Anbieter ab|We rely on one supplier",
-              "Änderungen dauern zu lange|Changes take too long",
+              "Einen ersten Schritt fürs Projekt finden|Find a first step for our project",
+              "Unabhängiger vom Anbieter werden|Rely less on our supplier",
+              "Klären, wie Änderungen schneller gehen|Find out how to make changes faster",
             ]
           : [
-              "KI im Team einsetzen|Use AI with my team",
-              "Ein Kundenprojekt übernehmen|Take over a client project",
-              "Änderungen sicher ausliefern|Release changes safely",
+              "KI sinnvoll ins Team einbinden|Find a role for AI in our team",
+              "Eine Projektübernahme planen|Plan a client project handover",
+              "Lücken im Review finden|Spot gaps in our code reviews",
             ]
         ).map(t));
   for (const [i, label] of choices.slice(0, 3).entries())
