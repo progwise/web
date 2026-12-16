@@ -215,7 +215,8 @@ function identify(values = {}) {
     code.autocomplete = "one-time-code";
     code.inputMode = "numeric";
     code.pattern = "[0-9]{6}";
-    submit(check, t("Bestätigen und weiter|Confirm and continue"), async (fields) => {
+    const confirmLabel = t("Bestätigen und weiter|Confirm and continue");
+    submit(check, confirmLabel, async (fields) => {
       const result = await api("confirm", { id, code: fields.code });
       session = result.session;
       if (data.email.toLowerCase() !== contact.email?.toLowerCase()) {
