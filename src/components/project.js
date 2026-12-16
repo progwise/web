@@ -1,3 +1,8 @@
+import {
+  chatContext,
+  addressRequest,
+  acknowledge,
+} from "../../server/address.mjs";
 import { asksForProposal } from "./questions.mjs";
 const de = document.documentElement.lang === "de",
   lang = de ? "de" : "en";
@@ -88,28 +93,26 @@ async function run(fn) {
     if (e === 401) identify(contact);
     $("message").textContent =
       {
-        400: t("Bitte prüfen Sie Ihre Angaben.|Please check your details."),
+        400: t("Bitte die Angaben prüfen.|Please check your details."),
         401: t(
-          "Bitte bestätigen Sie Ihre E-Mail erneut.|Please verify your email again.",
+          "Bitte die E-Mail-Adresse erneut bestätigen.|Please verify your email again.",
         ),
         403: t(
-          "Der Code stimmt nicht. Bitte versuchen Sie es erneut.|That code didn’t match. Please try again.",
+          "Der Code stimmt nicht. Bitte erneut versuchen.|That code didn’t match. Please try again.",
         ),
         404: t(
           "Dieser Link ist abgelaufen oder gehört zu einer anderen Adresse.|The link has expired or belongs to another email address.",
         ),
         409: t(
-          "Dieser Termin ist inzwischen belegt. Bitte wählen Sie einen anderen.|This time has been taken. Please choose another.",
+          "Dieser Termin ist inzwischen belegt. Bitte einen anderen wählen.|This time has been taken. Please choose another.",
         ),
-        410: t(
-          "Bitte fordern Sie einen neuen Code an.|Please request a new code.",
-        ),
+        410: t("Bitte einen neuen Code anfordern.|Please request a new code."),
         429: t(
-          "Bitte versuchen Sie es in 15 Minuten erneut.|Please try again in 15 minutes.",
+          "Bitte in 15 Minuten erneut versuchen.|Please try again in 15 minutes.",
         ),
       }[e] ||
       t(
-        "Keine Bestätigung erhalten. Bitte prüfen Sie Ihre E-Mails.|We couldn’t confirm the result. Please check your email.",
+        "Keine Bestätigung erhalten. Bitte den Posteingang prüfen.|We couldn’t confirm the result. Please check your email.",
       );
     $("message").focus();
   } finally {
@@ -263,8 +266,8 @@ function opening() {
 function brief() {
   return (
     reply?.brief ||
-    turns
-      .map((x) => x.answer)
+    chatContext(turns, lang)
+      .project.map((x) => x.answer)
       .filter(Boolean)
       .join(" ")
   );
@@ -281,7 +284,7 @@ function chat() {
   prompt =
     reply?.question ||
     (turns.length
-      ? t("Was möchten Sie noch klären?|What else would you like to explore?")
+      ? t("Was ist noch offen?|What else would you like to explore?")
       : opening());
   if (turns.length) message(prompt);
   $("dock").hidden = false;
@@ -290,7 +293,7 @@ function chat() {
     reply?.choices ??
     (turns.length
       ? [
-          t("Was empfehlen Sie?|What do you suggest?"),
+          t("Was wäre der nächste Schritt?|What do you suggest?"),
           t("Ich habe eine neue Frage|I have another question"),
         ]
       : (type === "company"
@@ -322,6 +325,7 @@ function chat() {
 }
 async function answer(value, choice = -1) {
   if (!value.trim()) return;
+  const previousBrief = reply?.brief;
   turns.push({ key: "chat", question: prompt, answer: value.trim(), choice });
   reply = null;
   text.value = "";
@@ -330,10 +334,16 @@ async function answer(value, choice = -1) {
   $("replies").replaceChildren();
   $("message").textContent = t("Progwise schreibt …|Progwise is typing…");
   reveal($("dock"));
-  if (asksForProposal(value)) {
+  const { informal, project } = chatContext(turns, lang);
+  if (de && addressRequest(value)?.only) {
+    reply = {
+      ...acknowledge(informal, project.length > 0),
+      brief: previousBrief,
+    };
+  } else if (asksForProposal(value)) {
     reply = {
       question: t(
-        "Gerne. Michael ruft Sie vor dem Angebot an, damit der Umfang stimmt. Was soll auf jeden Fall enthalten sein?|Of course. Michael will call you to clarify the scope before preparing the proposal. What should it cover?",
+        "Gerne. Michael klärt den Umfang vorab telefonisch. Was soll auf jeden Fall enthalten sein?|Of course. Michael will call you to clarify the scope before preparing the proposal. What should it cover?",
       ),
       propose: true,
       choices: [
@@ -345,7 +355,9 @@ async function answer(value, choice = -1) {
   } else {
     try {
       reply = await api("discuss", {
-        turns: turns.length <= 12 ? turns : [turns[0], ...turns.slice(-11)],
+        informal,
+        turns:
+          project.length <= 12 ? project : [project[0], ...project.slice(-11)],
       });
     } catch (e) {
       if (e === 401) throw e;
@@ -354,7 +366,7 @@ async function answer(value, choice = -1) {
     if (!reply || reply.fallback) {
       reply = {
         question: t(
-          "Ich kann gerade nicht antworten. Möchten Sie es noch einmal versuchen?|I can’t reply right now. Would you like to try again?",
+          "Ich kann gerade nicht antworten. Noch einmal versuchen?|I can’t reply right now. Would you like to try again?",
         ),
         choices: [],
       };
@@ -404,7 +416,7 @@ function offer() {
   add(
     "p",
     t(
-      "Michael ruft Sie vor der Angebotserstellung persönlich an. Ihre Anfrage geht an info@progwise.net. Sie erteilen keinen Auftrag.|Michael will call before preparing a proposal. Your request goes to info@progwise.net and does not commission work.",
+      "Michael klärt die Details vorab persönlich am Telefon. Die Anfrage an info@progwise.net ist unverbindlich.|Michael will call before preparing a proposal. Your request goes to info@progwise.net and does not commission work.",
     ),
   );
   details();
@@ -445,7 +457,7 @@ function offer() {
       await api("project-submit", { kind: "proposal", ...data, zone });
       action(
         t(
-          "Danke! Michael wird sich bei Ihnen melden.|Thank you! Michael will be in touch.",
+          "Danke! Michael meldet sich persönlich.|Thank you! Michael will be in touch.",
         ),
       );
     },
@@ -480,7 +492,7 @@ function save() {
     token = saved.token;
     history.replaceState(null, "", "#" + token);
     action(
-      t("Gespeichert. Ihr Link ist unterwegs.|Saved. Your link is on its way."),
+      t("Gespeichert. Der Link ist unterwegs.|Saved. Your link is on its way."),
     );
   });
 }
@@ -542,12 +554,12 @@ function book(start) {
   ).rows = 4;
   submit(f, t("Termin bestätigen|Confirm booking"), async (data) => {
     const result = await api("project-book", { ...data, start });
-    action(t("Ihr Termin ist bestätigt.|Your appointment is confirmed."));
+    action(t("Der Termin ist bestätigt.|Your appointment is confirmed."));
     add("p", fmt.format(result.start) + " · " + zone);
     add(
       "p",
       t(
-        "Sie erhalten die Einladung mit dem Google-Meet-Link per E-Mail.|Your invitation with the Google Meet link will arrive by email.",
+        "Die Einladung mit dem Google-Meet-Link kommt per E-Mail.|Your invitation with the Google Meet link will arrive by email.",
       ),
     );
     const link = add("a", t("Verschieben oder absagen|Reschedule or cancel"));

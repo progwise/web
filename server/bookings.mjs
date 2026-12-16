@@ -280,6 +280,8 @@ export function bookings({
             text,
           );
         return await advise({
+          informal:
+            typeof body.informal === "boolean" ? body.informal : undefined,
           lang,
           type,
           turns: turns.map(({ question, answer }) => ({
