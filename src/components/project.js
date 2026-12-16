@@ -1,79 +1,75 @@
-import { flow, asksForProposal } from "./questions.mjs";
+import { asksForProposal } from "./questions.mjs";
 const de = document.documentElement.lang === "de",
   lang = de ? "de" : "en";
-const t = (s) => s.split("|")[de ? 0 : 1] ?? s;
-const $ = (id) => document.getElementById(id);
-const panel = $("panel");
 const type =
   new URLSearchParams(location.search).get("type") === "developer"
     ? "developer"
     : "company";
-const booking = (de ? "/de" : "") + "/book/?type=" + type;
+const t = (s) => s.split("|")[de ? 0 : 1] ?? s;
+const $ = (id) => document.getElementById(id);
+const panel = $("panel"),
+  thread = $("thread"),
+  composer = $("compose"),
+  text = composer.querySelector("textarea");
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const fmt = new Intl.DateTimeFormat(de ? "de-DE" : "en-GB", {
   dateStyle: "full",
   timeStyle: "short",
 });
-let turns = [],
-  extra = [],
-  token = /^#[a-f0-9]{64}$/.test(location.hash) ? location.hash.slice(1) : "",
-  ai = false,
+let token = /^#[a-f0-9]{64}$/.test(location.hash) ? location.hash.slice(1) : "";
+let contact = {},
+  session = "",
+  turns = [],
   reply = null,
-  completed = false,
+  prompt = "",
   busy = false;
 $("language").search = "?type=" + type;
-$("audience").textContent =
-  type === "company"
-    ? t("Für Unternehmen|For companies")
-    : t("Für Entwickler und Agenturen|For developers and agencies");
-function add(tag, text = "", parent = panel) {
-  const item = document.createElement(tag);
-  item.textContent = text;
-  parent.append(item);
-  return item;
+function add(tag, value = "", parent = panel) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  parent.append(node);
+  return node;
 }
 function button(label, fn, css = "", parent = panel) {
-  const item = add("button", label, parent);
-  item.type = "button";
-  item.className = css;
-  item.onclick = fn;
-  return item;
+  const b = add("button", label, parent);
+  b.type = "button";
+  b.className = css;
+  b.onclick = () => run(fn);
+  return b;
 }
-function heading(text) {
-  const h = add("h2", text);
-  h.tabIndex = -1;
-  h.focus({ preventScroll: true });
-  if (
-    h.getBoundingClientRect().top < 0 ||
-    h.getBoundingClientRect().top > innerHeight * 0.6
-  )
-    h.scrollIntoView({ block: "start" });
-}
-function input(parent, label, name, kind, max, initial = "") {
-  const wrap = add("label", label, parent);
-  const item = add(kind === "textarea" ? kind : "input", "", wrap);
+function field(form, label, name, kind, max, value = "") {
+  const wrap = add("label", label, form);
+  const item = add(kind === "textarea" ? "textarea" : "input", "", wrap);
   if (kind !== "textarea") item.type = kind;
   item.name = name;
-  item.maxLength = max;
   item.required = true;
-  item.value = initial;
+  item.maxLength = max;
+  item.value = value;
   return item;
 }
-function submit(parent, label, fn) {
-  const b = add("button", label, parent);
+function select(form, label, name, options) {
+  const input = add("select", "", add("label", label, form));
+  input.name = name;
+  input.required = true;
+  for (const [key, value] of options)
+    add("option", t(value), input).value = key;
+  return input;
+}
+function submit(form, label, fn) {
+  const b = add("button", label, form);
   b.type = "submit";
   b.className = "primary";
-  parent.onsubmit = (e) => {
+  form.onsubmit = (e) => {
     e.preventDefault();
-    run(() => fn(Object.fromEntries(new FormData(parent))));
+    run(() => fn(Object.fromEntries(new FormData(form))));
   };
 }
 async function api(action, body = {}) {
   const response = await fetch("/api/" + action, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({ lang, type, session, ...body }),
+    signal: AbortSignal.timeout(45000),
   });
   if (!response.ok) throw response.status;
   return response.json();
@@ -81,24 +77,29 @@ async function api(action, body = {}) {
 async function run(fn) {
   if (busy) return;
   busy = true;
-  $("message").textContent = t("Einen Moment bitte …|One moment…");
-  $("panel").inert = true;
-  $("project").querySelector("aside").inert = true;
+  $("message").textContent = t("Einen Moment …|One moment…");
+  $("tools").open = false;
+  const buttons = document.querySelectorAll("#project button");
+  buttons.forEach((b) => (b.disabled = true));
   try {
     await fn();
-    if ($("message").textContent === t("Einen Moment bitte …|One moment…"))
-      $("message").textContent = "";
+    $("message").textContent = "";
   } catch (e) {
+    if (e === 401) identify(contact);
     $("message").textContent =
       {
-        400: t(
-          "Bitte prüfen Sie Ihre Angaben und die Telefonnummer.|Please check your details and phone number.",
+        400: t("Bitte prüfen Sie Ihre Angaben.|Please check your details."),
+        401: t(
+          "Bitte bestätigen Sie Ihre E-Mail erneut.|Please verify your email again.",
         ),
         403: t(
-          "Der Code stimmt nicht. Bitte prüfen Sie Ihre E-Mail.|Incorrect code. Check your email.",
+          "Der Code stimmt nicht. Bitte versuchen Sie es erneut.|That code didn’t match. Please try again.",
         ),
         404: t(
-          "Dieser Link ist nicht mehr gültig.|This link is no longer valid.",
+          "Dieser Link ist abgelaufen oder gehört zu einer anderen Adresse.|The link has expired or belongs to another email address.",
+        ),
+        409: t(
+          "Dieser Termin ist inzwischen belegt. Bitte wählen Sie einen anderen.|This time has been taken. Please choose another.",
         ),
         410: t(
           "Bitte fordern Sie einen neuen Code an.|Please request a new code.",
@@ -108,575 +109,481 @@ async function run(fn) {
         ),
       }[e] ||
       t(
-        "Der Vorgang konnte nicht bestätigt werden. Bitte prüfen Sie Ihre E-Mails.|We couldn’t confirm the result. Please check your email.",
+        "Keine Bestätigung erhalten. Bitte prüfen Sie Ihre E-Mails.|We couldn’t confirm the result. Please check your email.",
       );
+    $("message").focus();
   } finally {
     busy = false;
-    $("panel").inert = false;
-    $("project").querySelector("aside").inert = false;
-    if (!$("message").textContent)
-      panel.querySelector("h2")?.focus({ preventScroll: true });
-    if ($("message").textContent) $("message").focus();
+    buttons.forEach((b) => (b.disabled = false));
   }
 }
-const facts = () =>
-  Object.fromEntries(
-    [
-      { key: "who", choice: type === "company" ? 0 : 1 },
-      ...turns,
-      ...extra,
-    ].map((x) => [x.key, x.choice]),
-  );
-const transcript = (list) =>
-  list
-    .filter((x) => x.answer)
-    .map((x) => x.question + "\n" + x.answer)
-    .join("\n\n");
-function brief() {
-  return (
-    reply?.brief ||
-    turns
-      .filter((x) => x.answer)
-      .map((x) => x.answer)
-      .join(" ")
-  );
-}
-function reset(next) {
+function clear() {
   panel.replaceChildren();
+  $("replies").replaceChildren();
   $("message").textContent = "";
-  $("mode").textContent =
-    next === "talk"
-      ? ai
-        ? t(
-            "KI-Assistent · OpenAI GPT-4.1 mini|AI assistant · OpenAI GPT-4.1 mini",
-          )
-        : t("Geführtes Gespräch ohne KI|Guided conversation without AI")
-      : "";
-  $("talk").hidden =
-    next === "talk" || next === "resume" || (next === "review" && completed);
-  $("save").hidden = (!turns.length && !extra.length) || next === "save";
-  $("offer").hidden = next === "offer" || next === "review";
-  $("slots").hidden = next === "slots";
+  $("dock").hidden = true;
+  $("tools").hidden = !session;
   $("forget").hidden = !token;
-  $("notes").hidden = !turns.length;
-  $("history").replaceChildren();
-  turns.forEach((turn, i) => {
-    add(
-      "p",
-      turn.question + "\n" + (turn.answer || t("Übersprungen|Skipped")),
-      $("history"),
-    );
-    button(
-      t("Ab hier ändern|Change from here"),
-      () => {
-        turns = turns.slice(0, i);
-        extra = [];
-        reply = null;
-        $("notes").open = false;
-        run(continueTalk);
-      },
-      "link",
-      $("history"),
-    );
+  $("download").hidden = !turns.length;
+}
+function reveal(node) {
+  requestAnimationFrame(() => {
+    if (node === $("dock")) {
+      if (node.getBoundingClientRect().bottom > innerHeight)
+        node.scrollIntoView({ block: "end" });
+    } else node.scrollIntoView({ block: "start" });
   });
-  if (turns.length)
-    button(
-      t("Antworten herunterladen|Download answers"),
-      () => {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(
-          new Blob([transcript(turns)], { type: "text/plain;charset=utf-8" }),
-        );
-        a.download = "progwise.txt";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      },
-      "link",
-      $("history"),
-    );
 }
-function ask(q, proposal = false) {
-  const title = q.dynamic ? q.title : t(q.title);
-  heading(title);
-  if (q.hint) add("p", t(q.hint));
-  function answer(value, choice) {
-    const dest = proposal ? extra : turns;
-    dest.push({ question: title, key: q.key, choice, answer: value });
-    if (proposal) return offer();
-    extra = [];
-    reply = null;
-    run(continueTalk);
-  }
-  q.choices.forEach((c, i) =>
-    button(q.dynamic ? c : t(c), () => answer(q.dynamic ? c : t(c), i)),
+function identify(values = {}) {
+  session = "";
+  clear();
+  thread.replaceChildren();
+  add(
+    "h2",
+    token
+      ? t("Schön, dass Sie wieder da sind!|Welcome back!")
+      : t("Hallo! Mit wem spreche ich?|Hi! Who am I speaking with?"),
   );
-  const custom = add("details");
-  add("summary", t("Eigene Antwort schreiben|Write my own reply"), custom);
-  const form = add("form", "", custom);
-  const area = input(
-    form,
-    t(
-      "Bitte keine persönlichen oder vertraulichen Angaben.|Leave out personal or confidential details.",
-    ),
-    "answer",
-    "textarea",
-    500,
-  );
-  add("button", t("Antwort senden|Send reply"), form);
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    if (area.value.trim()) answer(area.value.trim(), -1);
-  };
-  const dest = proposal ? extra : turns;
-  if (dest.length)
-    button(
-      t("Zurück|Back"),
-      () => {
-        dest.pop();
-        if (proposal) return offer();
-        extra = [];
-        reply = null;
-        run(continueTalk);
-      },
-      "link",
-    );
-  button(t("Überspringen|Skip"), () => answer("", -1), "link");
-  if (proposal)
-    button(
-      t("Direkt zum Rückruf|Go to callback details"),
-      proposalForm,
-      "link",
-    );
-  else if (turns.length)
-    button(t("Zwischenstand ansehen|Review so far"), review, "link");
-}
-function review() {
-  reset("review");
-  heading(t("Ihr nächster Schritt|Your next step"));
-  add("p", brief());
   add(
     "p",
-    reply?.suggestion ||
-      t("Was möchten Sie jetzt tun?|What would you like to do now?"),
+    token
+      ? t(
+          "Bitte verwenden Sie die E-Mail-Adresse, mit der Sie das Gespräch gespeichert haben.|Use the email address you saved the conversation with.",
+        )
+      : t(
+          "Ich bin der KI-Assistent von Progwise. Wir klären gemeinsam, was Ihnen bei Ihrem Projekt weiterhilft.|I’m the Progwise AI assistant. Let’s work out what would help you move your project forward.",
+        ),
   );
-  if (reply?.propose) {
-    add(
-      "p",
-      t(
-        "Möchten Sie ein schriftliches Angebot? Michael ruft Sie vorher persönlich an.|Would you like a written proposal? Michael will call you first to clarify the details.",
-      ),
-    );
-    button(
-      t("Ja, Anfrage vorbereiten|Yes, prepare my request"),
-      offer,
-      "primary",
-    );
-  }
-  button(
-    t("20 Minuten mit Michael sprechen|Talk to Michael for 20 minutes"),
-    () => run(slots),
-  );
-  if (!reply?.propose)
-    button(
-      t("Schriftliches Angebot anfragen|Request a written proposal"),
-      offer,
-    );
-  if (reply?.propose && turns.length < 6)
-    button(
-      t("Erst weiter besprechen|Keep exploring first"),
-      () => {
-        reply = null;
-        talk();
-      },
-      "link",
-    );
-  const a = add("a", t("Workshops ansehen|Explore workshops"));
-  a.href = "/workshops/#sessions";
-}
-function talk() {
-  completed = false;
-  reset("talk");
-  if (!turns.length)
-    add(
-      "p",
-      ai
-        ? t(
-            "Ihre Antworten werden von OpenAI verarbeitet. Bitte keine persönlichen oder vertraulichen Daten eingeben.|OpenAI processes your answers. Leave out personal and confidential details.",
-          )
-        : t(
-            "Wählen Sie eine Antwort oder schreiben Sie selbst.|Choose a reply or write your own.",
-          ),
-    );
-  else if (turns.at(-1).answer)
-    add("p", t("Sie · |You · ") + turns.at(-1).answer);
-  if (ai)
-    button(
-      t("Ohne KI fortfahren|Continue without AI"),
-      () => {
-        ai = false;
-        reply = null;
-        talk();
-      },
-      "link",
-    );
-  if (reply) {
-    if (reply.ready || reply.propose || turns.length >= 6) {
-      completed = true;
-      return review();
-    }
-    return ask({
-      dynamic: true,
-      title: reply.question,
-      choices: reply.choices,
-      key: "followup",
-    });
-  }
-  const next = flow(facts(), false).find(
-    (q) => !turns.some((x) => x.key === q.key),
-  );
-  if (!next || turns.length >= 12) {
-    completed = true;
-    return review();
-  }
-  if (next.key === "why") next.hint = "";
-  ask(next);
-}
-async function continueTalk() {
-  const last = turns.at(-1);
-  if (last?.choice === -1 && asksForProposal(last.answer)) {
-    reply = {
-      propose: true,
-      ready: true,
-      suggestion: t(
-        "Sie können den Umfang jetzt eingrenzen oder offene Fragen für den Rückruf lassen.|You can outline the scope now or leave open questions for the callback.",
-      ),
-    };
-    return talk();
-  }
-  if (ai && turns.length >= 3 && turns.length <= 6 && !reply) {
-    $("message").textContent = t(
-      "Die KI liest Ihre Antworten …|The AI is reading your answers…",
-    );
-    try {
-      reply = await api("discuss", { turns, lang, type });
-    } catch {
-      reply = null;
-    }
-    if (!reply || reply.fallback) {
-      ai = false;
-      reply = null;
-      talk();
-      $("message").textContent = t(
-        "KI gerade nicht verfügbar. Sie können ohne KI fortfahren.|AI is unavailable. You can continue without it.",
-      );
-      return;
-    }
-  }
-  talk();
-}
-function offer() {
-  reset("offer");
-  const next = flow(facts(), true).find(
-    (q) => !extra.some((x) => x.key === q.key),
-  );
-  if (next) ask(next, true);
-  else proposalForm();
-}
-function proposalForm() {
-  reset("offer");
-  heading(t("Ihre Anfrage an Michael Vogt|Your request to Michael Vogt"));
-  add(
-    "p",
-    t(
-      "Michael ruft Sie vor der Angebotserstellung persönlich an. Nur die folgenden Angaben gehen an info@progwise.net. Sie erteilen keinen Auftrag.|Michael will call you personally before preparing an offer. Only the details below go to info@progwise.net. This does not commission any work.",
-    ),
-  );
-  const f = add("form");
-  const note = input(
-    f,
-    t("Anfrage prüfen und bearbeiten|Review and edit your request"),
-    "brief",
-    "textarea",
-    3500,
-    [brief(), transcript(extra)].filter(Boolean).join("\n\n"),
-  );
-  note.rows = 9;
-  if (note.value.length > 3500) {
-    add(
-      "p",
-      t(
-        "Bitte kürzen Sie die Anfrage auf 3500 Zeichen.|Please shorten the request to 3500 characters.",
-      ),
-      f,
-    );
-    note.setCustomValidity(t("Bitte kürzen|Please shorten"));
-    note.oninput = () =>
-      note.setCustomValidity(
-        note.value.length > 3500 ? t("Bitte kürzen|Please shorten") : "",
-      );
-  }
-  input(f, t("Name|Name"), "name", "text", 120).autocomplete = "name";
-  input(
-    f,
+  const f = add("form"),
+    group = add("div", "", f);
+  group.className = "fields";
+  field(
+    group,
+    t("Ihr Name|Your name"),
+    "name",
+    "text",
+    120,
+    values.name,
+  ).autocomplete = "name";
+  field(
+    group,
     t("Unternehmen oder Geschäftsname|Company or trading name"),
     "company",
     "text",
     160,
+    values.company,
   ).autocomplete = "organization";
-  input(f, t("E-Mail|Email"), "email", "email", 254).autocomplete = "email";
-  const phone = input(
+  field(
+    f,
+    t("Geschäftliche E-Mail|Work email"),
+    "email",
+    "email",
+    254,
+    values.email,
+  ).autocomplete = "email";
+  add(
+    "small",
+    t(
+      "Wir senden Ihnen einen Code für den Chat. Ihre Kontaktdaten bleiben 30 Tage bei Progwise. OpenAI verarbeitet nur Ihre Chatnachrichten.|We’ll email you a code to start chatting. Progwise keeps your contact details for 30 days. OpenAI processes only the chat messages.",
+    ),
+    f,
+  );
+  submit(f, t("Code per E-Mail erhalten|Email me a code"), async (data) => {
+    const { id } = await api("project-code", { kind: "contact", ...data });
+    clear();
+    add("h2", t("Eine kurze Bestätigung|One quick check"));
+    add(
+      "p",
+      t("Der Code wurde an |We sent the code to ") +
+        data.email +
+        t(" gesendet und gilt zehn Minuten.|. It expires in ten minutes."),
+    );
+    const check = add("form"),
+      code = field(
+        check,
+        t("Sechsstelliger Code|Six-digit code"),
+        "code",
+        "text",
+        6,
+      );
+    code.autocomplete = "one-time-code";
+    code.inputMode = "numeric";
+    code.pattern = "[0-9]{6}";
+    submit(check, t("Gespräch starten|Start chatting"), async (fields) => {
+      const result = await api("confirm", { id, code: fields.code });
+      session = result.session;
+      if (data.email.toLowerCase() !== contact.email?.toLowerCase()) {
+        turns = [];
+        reply = null;
+        text.value = "";
+      }
+      contact = { ...data, name: data.name.trim() };
+      if (token && !turns.length) {
+        try {
+          const saved = await api("resume", { token });
+          turns = saved.turns;
+        } catch (e) {
+          if (e !== 404) throw e;
+          identify(data);
+          button(
+            t("Neues Gespräch starten|Start a new chat"),
+            () => {
+              removeHash();
+              identify(data);
+            },
+            "link",
+          );
+          throw e;
+        }
+      }
+      chat();
+    });
+    button(
+      t(
+        "Adresse ändern oder neuen Code anfordern|Change email or request a new code",
+      ),
+      () => identify(data),
+      "link",
+    );
+    code.focus();
+  });
+}
+function removeHash() {
+  token = "";
+  history.replaceState(null, "", location.pathname + location.search);
+}
+function message(content, mine = false) {
+  const el = add("p", content, thread);
+  if (mine) el.className = "mine";
+  return el;
+}
+function opening() {
+  return t("Was können wir für Sie tun?|What can we do for you?");
+}
+function brief() {
+  return (
+    reply?.brief ||
+    turns
+      .map((x) => x.answer)
+      .filter(Boolean)
+      .join(" ")
+  );
+}
+function chat() {
+  clear();
+  thread.replaceChildren();
+  message(t("Hallo |Hi ") + contact.name.split(/\s+/)[0] + "! " + opening());
+  for (const [i, turn] of turns.entries()) {
+    if ((i || turn.question !== opening()) && turn.question)
+      message(turn.question);
+    if (turn.answer) message(turn.answer, true);
+  }
+  prompt =
+    reply?.question ||
+    (turns.length
+      ? t("Was möchten Sie noch klären?|What else would you like to explore?")
+      : opening());
+  if (turns.length) message(prompt);
+  $("dock").hidden = false;
+  $("save").hidden = !turns.length;
+  const choices =
+    reply?.choices ??
+    (turns.length
+      ? [
+          t("Was empfehlen Sie?|What do you suggest?"),
+          t("Ich habe eine neue Frage|I have another question"),
+        ]
+      : (type === "company"
+          ? [
+              "Wir planen etwas Neues|We’re planning something new",
+              "Wir hängen von einem Anbieter ab|We rely on one supplier",
+              "Änderungen dauern zu lange|Changes take too long",
+            ]
+          : [
+              "KI im Team einsetzen|Use AI with my team",
+              "Ein Kundenprojekt übernehmen|Take over a client project",
+              "Änderungen sicher ausliefern|Release changes safely",
+            ]
+        ).map(t));
+  for (const [i, label] of choices.slice(0, 3).entries())
+    button(label, () => answer(label, i), "", $("replies"));
+  $("slots").classList.toggle("recommended", !!reply?.ready && !reply?.propose);
+  $("offer").classList.toggle("recommended", !!reply?.propose);
+  if (
+    reply?.ready &&
+    type === "developer" &&
+    !reply.propose &&
+    /workshop/i.test(prompt)
+  ) {
+    const a = add("a", t("Workshops ansehen|See workshops"), $("replies"));
+    a.href = "/workshops/#sessions";
+  }
+  reveal($("dock"));
+}
+async function answer(value, choice = -1) {
+  if (!value.trim()) return;
+  turns.push({ key: "chat", question: prompt, answer: value.trim(), choice });
+  reply = null;
+  text.value = "";
+  text.style.height = "";
+  message(value, true);
+  $("replies").replaceChildren();
+  $("message").textContent = t("Progwise schreibt …|Progwise is typing…");
+  reveal($("dock"));
+  if (asksForProposal(value)) {
+    reply = {
+      question: t(
+        "Gerne. Michael ruft Sie vor dem Angebot an, damit der Umfang stimmt. Was soll auf jeden Fall enthalten sein?|Of course. Michael will call you to clarify the scope before preparing the proposal. What should it cover?",
+      ),
+      propose: true,
+      choices: [
+        t("Umsetzung|Implementation"),
+        t("Betrieb und Wartung|Operations and maintenance"),
+        t("Beides|Both"),
+      ],
+    };
+  } else {
+    try {
+      reply = await api("discuss", {
+        turns: turns.length <= 12 ? turns : [turns[0], ...turns.slice(-11)],
+      });
+    } catch (e) {
+      if (e === 401) throw e;
+      reply = null;
+    }
+    if (!reply || reply.fallback) {
+      reply = {
+        question: t(
+          "Ich kann gerade nicht antworten. Möchten Sie es noch einmal versuchen?|I can’t reply right now. Would you like to try again?",
+        ),
+        choices: [],
+      };
+      chat();
+      button(
+        t("Erneut versuchen|Try again"),
+        () => {
+          const last = turns.pop();
+          reply = null;
+          chat();
+          prompt = last.question;
+          return answer(last.answer, last.choice);
+        },
+        "",
+        $("replies"),
+      );
+      return;
+    }
+  }
+  chat();
+}
+composer.onsubmit = (e) => {
+  e.preventDefault();
+  run(() => answer(text.value));
+};
+text.onkeydown = (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    composer.requestSubmit();
+  }
+};
+text.oninput = () => {
+  text.style.height = "auto";
+  text.style.height = text.scrollHeight + "px";
+};
+function action(title) {
+  clear();
+  add("h2", title);
+  button(t("Zurück zum Chat|Back to chat"), chat, "link");
+  reveal(panel);
+}
+function details() {
+  add("p", contact.name + " · " + contact.company + " · " + contact.email);
+}
+function offer() {
+  action(t("Schriftliches Angebot anfragen|Request a written proposal"));
+  add(
+    "p",
+    t(
+      "Michael ruft Sie vor der Angebotserstellung persönlich an. Ihre Anfrage geht an info@progwise.net. Sie erteilen keinen Auftrag.|Michael will call before preparing a proposal. Your request goes to info@progwise.net and does not commission work.",
+    ),
+  );
+  details();
+  const f = add("form");
+  field(
+    f,
+    t("Was soll das Angebot umfassen?|What should the proposal cover?"),
+    "brief",
+    "textarea",
+    3500,
+    brief().slice(0, 3500),
+  ).rows = 5;
+  field(
     f,
     t("Telefon mit Ländervorwahl|Phone including country code"),
     "phone",
     "tel",
     40,
-  );
-  phone.autocomplete = "tel";
-  phone.placeholder = "+49 …";
-  const label = add(
-    "label",
-    t("Wann passt ein Rückruf? |Preferred callback time · ") + zone,
-    f,
-  );
-  const select = add("select", "", label);
-  select.name = "callback";
-  for (const option of [
+  ).autocomplete = "tel";
+  const times = [
     "Flexibel|Flexible",
     "Werktags vormittags|Weekday mornings",
     "Werktags nachmittags|Weekday afternoons",
     "Zuerst per E-Mail abstimmen|Arrange by email first",
-  ])
-    add("option", t(option), select);
-  submit(f, t("Bestätigungscode senden|Send verification code"), (data) =>
-    verifyRequest({ kind: "proposal", ...data, zone }),
+  ].map(t);
+  select(
+    f,
+    t("Rückruf · |Callback · ") + zone,
+    "callback",
+    times.map((x) => [x, x]),
   );
-  button(
-    t("Zurück zu den Fragen|Back to questions"),
-    () => {
-      extra.pop();
-      offer();
+  submit(
+    f,
+    t(
+      "Anfrage senden und Rückruf erbitten|Send request and ask for a callback",
+    ),
+    async (data) => {
+      await api("project-submit", { kind: "proposal", ...data, zone });
+      action(
+        t(
+          "Danke! Michael wird sich bei Ihnen melden.|Thank you! Michael will be in touch.",
+        ),
+      );
     },
-    "link",
   );
 }
 function save() {
-  reset("save");
-  heading(t("Später fortsetzen|Continue later"));
+  action(t("Später fortsetzen|Save for later"));
   add(
     "p",
     t(
-      "Nach der Bestätigung erhalten Sie einen privaten Link zu den bisherigen Antworten. Wir speichern diesen Stand 30 Tage. Neue Antworten speichern Sie bei Bedarf erneut.|After verification you’ll get a private link to your answers. We keep this snapshot for 30 days. Save again to keep new replies.",
-    ),
+      "Wir speichern diesen Stand für 30 Tage und senden den persönlichen Link an |We’ll save this conversation for 30 days and email a private link to ",
+    ) +
+      contact.email +
+      ".",
   );
-  const f = add("form");
-  input(f, t("E-Mail|Email"), "email", "email", 254).autocomplete = "email";
-  const label = add("label", "", f);
+  const f = add("form"),
+    label = add("label", "", f);
+  label.className = "check";
   const check = add("input", "", label);
   check.type = "checkbox";
   label.append(
     t(
-      " Einmal nach drei Tagen erinnern, falls ich noch nicht zurück bin.| Remind me once in three days if I haven’t returned.",
+      "Nach drei Tagen einmal erinnern, falls ich noch nicht zurück bin.|Remind me once in three days if I haven’t returned.",
     ),
   );
-  submit(f, t("Bestätigungscode senden|Send verification code"), (data) =>
-    verifyRequest({
+  submit(f, t("Link senden|Email my link"), async () => {
+    const saved = await api("project-submit", {
       kind: "save",
-      ...data,
-      turns: [...turns, ...extra],
+      turns,
       reminder: check.checked,
-    }),
-  );
-}
-async function verifyRequest(data) {
-  const { id } = await api("project-code", { ...data, type, lang });
-  const proposal = data.kind === "proposal";
-  const prior = Array.from(panel.children);
-  panel.replaceChildren();
-  heading(t("E-Mail bestätigen|Verify email"));
-  add(
-    "p",
-    t(
-      "Der Code gilt zehn Minuten. Gesendet an |The code expires in ten minutes. Sent to ",
-    ) + data.email,
-  );
-  const f = add("form");
-  const code = input(
-    f,
-    t("Sechsstelliger Code|Six-digit code"),
-    "code",
-    "text",
-    6,
-  );
-  code.autocomplete = "one-time-code";
-  code.inputMode = "numeric";
-  code.pattern = "[0-9]{6}";
-  submit(
-    f,
-    proposal
-      ? t("Angebot anfragen und Rückruf erbitten|Request proposal and callback")
-      : t("Speichern und Link senden|Save and send link"),
-    async (fields) => {
-      const result = await api("confirm", { id, code: fields.code });
-      if (result.token) {
-        token = result.token;
-        history.replaceState(null, "", "#" + token);
-      }
-      if (proposal) extra = [];
-      reset("done");
-      heading(
-        proposal
-          ? t("Anfrage gesendet|Request sent")
-          : t("Gespräch gespeichert|Conversation saved"),
-      );
-      add(
-        "p",
-        proposal
-          ? t(
-              "Michael Vogt meldet sich bei Ihnen. Es wurde kein Termin gebucht.|Michael Vogt will contact you. No appointment was booked.",
-            )
-          : t(
-              "Den privaten Link finden Sie in Ihrem Posteingang.|Check your inbox for your private link.",
-            ),
-      );
-    },
-  );
-  button(
-    t(
-      "Angaben ändern oder neuen Code anfordern|Edit details or request another code",
-    ),
-    () => {
-      panel.replaceChildren(...prior);
-      $("message").textContent = "";
-    },
-    "link",
-  );
+    });
+    token = saved.token;
+    history.replaceState(null, "", "#" + token);
+    action(
+      t("Gespeichert. Ihr Link ist unterwegs.|Saved. Your link is on its way."),
+    );
+  });
 }
 async function slots() {
-  reset("slots");
-  heading(t("20 Minuten mit Michael|20 minutes with Michael"));
-  add("p", t("Google Meet · Ortszeit |Google Meet · Local time ") + zone);
+  action(t("20 Minuten mit Michael|20 minutes with Michael"));
+  add("p", "Google Meet · " + zone);
   const { slots: times } = await api("slots");
   if (!times.length) {
     add(
       "p",
-      t(
-        "Gerade ist kein Termin frei. Sie können später zurückkommen oder ein Angebot anfragen.|No times available right now. Come back later or request a proposal.",
-      ),
+      t("Gerade ist kein Termin frei.|There are no free times right now."),
     );
     return;
   }
   const list = add("div");
-  let index = 0;
+  let i = 0;
   function more() {
-    for (const start of times.slice(index, index + 3))
-      button(
-        fmt.format(start),
-        () => {
-          try {
-            sessionStorage.setItem(
-              "project-booking",
-              JSON.stringify({
-                type,
-                start,
-                project:
-                  facts().stage === 0
-                    ? "new"
-                    : facts().stage > 0 && facts().stage < 3
-                      ? "existing"
-                      : "",
-                goal: brief().slice(0, 900),
-              }),
-            );
-          } catch {
-            location.assign(booking);
-            return;
-          }
-          location.assign(booking + "&from=project");
-        },
-        "",
-        list,
-      );
-    index += 3;
-    show.hidden = index >= times.length;
+    for (const start of times.slice(i, i + 3))
+      button(fmt.format(start), () => book(start), "", list);
+    i += 3;
+    show.hidden = i >= times.length;
   }
   const show = button(t("Weitere Termine|More times"), more, "link");
   more();
-  add(
-    "p",
-    t(
-      "Im nächsten Schritt prüfen Sie Ihre Angaben und bestätigen den Termin.|You’ll review your details and confirm the appointment in the next step.",
-    ),
+  reveal(panel);
+}
+function book(start) {
+  action(fmt.format(start));
+  add("p", "Google Meet · " + zone + " · 20 min");
+  details();
+  const f = add("form");
+  const row = add("div", "", f);
+  row.className = "fields";
+  select(row, t("Projekt|Project"), "project", [
+    ["", "Bitte auswählen|Select"],
+    ["existing", "Bestehende Software|Existing software"],
+    ["new", "Neues Projekt|New project"],
+  ]);
+  select(row, t("Gesprächssprache|Call language"), "callLanguage", [
+    ["de", "Deutsch|German"],
+    ["en", "Englisch|English"],
+  ]).value = lang;
+  const url = field(
+    f,
+    t("Website oder Portfolio|Website or portfolio"),
+    "website",
+    "url",
+    300,
   );
+  url.placeholder = "https://";
+  url.autocomplete = "url";
+  field(
+    f,
+    t("Text für die Einladung|Text for the invitation"),
+    "goal",
+    "textarea",
+    900,
+    brief().slice(0, 900),
+  ).rows = 4;
+  submit(f, t("Termin bestätigen|Confirm booking"), async (data) => {
+    const result = await api("project-book", { ...data, start });
+    action(t("Ihr Termin ist bestätigt.|Your appointment is confirmed."));
+    add("p", fmt.format(result.start) + " · " + zone);
+    add(
+      "p",
+      t(
+        "Sie erhalten die Einladung mit dem Google-Meet-Link per E-Mail.|Your invitation with the Google Meet link will arrive by email.",
+      ),
+    );
+    const link = add("a", t("Verschieben oder absagen|Reschedule or cancel"));
+    link.href =
+      (data.callLanguage === "de" ? "/de" : "") + "/book/#" + result.secret;
+  });
+  button(t("Andere Zeit wählen|Choose another time"), slots, "link");
 }
 $("slots").onclick = () => run(slots);
-$("talk").onclick = talk;
-$("save").onclick = save;
-$("offer").onclick = offer;
+$("offer").onclick = () => run(offer);
+$("save").onclick = () => run(save);
+$("edit").onclick = () => {
+  $("tools").open = false;
+  identify(contact);
+};
 $("forget").onclick = () =>
   run(async () => {
-    if (
-      !confirm(
-        t("Diesen gespeicherten Stand löschen?|Delete this saved snapshot?"),
-      )
-    )
+    if (!confirm(t("Gespeicherten Stand löschen?|Delete this saved snapshot?")))
       return;
     await api("forget", { token });
-    token = "";
-    history.replaceState(null, "", location.pathname + location.search);
+    removeHash();
     turns = [];
-    extra = [];
     reply = null;
-    talk();
-    $("message").textContent = t(
-      "Gespeicherter Stand gelöscht.|Saved snapshot deleted.",
-    );
+    chat();
   });
-run(async () => {
-  try {
-    ai = (await api("advisor")).enabled;
-  } catch {
-    ai = false;
-  }
-  talk();
-  if (token) {
-    const saved = await api("resume", { token });
-    if (saved.type !== type || saved.lang !== lang) {
-      location.replace(
-        (saved.lang === "de" ? "/de" : "") +
-          "/project/?type=" +
-          saved.type +
-          "#" +
-          token,
-      );
-      return;
-    }
-    const offerKeys = flow({}, true).map((q) => q.key);
-    turns = saved.turns.filter((x) => !offerKeys.includes(x.key));
-    extra = saved.turns.filter((x) => offerKeys.includes(x.key));
-    const canUseAI = ai;
-    ai = false;
-    reset("resume");
-    heading(t("Willkommen zurück|Welcome back"));
-    add("p", transcript(saved.turns));
-    if (extra.length)
-      button(
-        t("Angebotsanfrage fortsetzen|Resume proposal request"),
-        offer,
-        "primary",
-      );
-    button(t("Ohne KI fortsetzen|Continue without AI"), () => {
-      ai = false;
-      talk();
-    });
-    if (canUseAI && turns.length <= 6)
-      button(
-        t(
-          "Mit OpenAI fortsetzen und Antworten übermitteln|Continue with OpenAI and share my answers",
-        ),
-        () => {
-          ai = true;
-          run(continueTalk);
-        },
-      );
-  }
-});
+$("download").onclick = () => {
+  const link = document.createElement("a");
+  const notes = turns
+    .map((x) => x.question + "\n" + x.answer)
+    .concat(reply?.question || "")
+    .join("\n\n");
+  link.href = URL.createObjectURL(
+    new Blob([notes], { type: "text/plain;charset=utf-8" }),
+  );
+  link.download = "progwise.txt";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+identify();

@@ -78,6 +78,7 @@ export function bookings({
     PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,email TEXT,code TEXT,expires INTEGER,tries INTEGER,payload TEXT);
     CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY,start INTEGER UNIQUE,secret TEXT UNIQUE,payload TEXT,state TEXT,replaces TEXT,notice INTEGER);
+    CREATE TABLE IF NOT EXISTS contacts(tokenHash TEXT PRIMARY KEY, expires INTEGER, purge INTEGER, name TEXT, company TEXT, email TEXT);
     CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY,expires INTEGER,hits INTEGER);
   `);
   const run = (q, ...args) => db.prepare(q).run(...args);
@@ -210,7 +211,39 @@ export function bookings({
     run("DELETE FROM limits WHERE expires<=?", clock());
     limit("all:" + ip, 120);
     if (action === "advisor") return { enabled: !!advise };
-    if (action === "discuss") {
+    if (
+      [
+        "discuss",
+        "project-submit",
+        "project-book",
+        "resume",
+        "forget",
+      ].includes(action)
+    ) {
+      if (typeof body.session !== "string") reject(401);
+      const contact = one(
+        "SELECT name,company,email FROM contacts WHERE tokenHash=? AND expires>?",
+        hash(body.session),
+        clock(),
+      );
+      if (!contact) reject(401);
+      if (action === "resume" || action === "forget")
+        return projectService.access(action, body, contact.email);
+      if (action === "project-submit") {
+        if (!["proposal", "save"].includes(body.kind)) reject();
+        const data = projectService.validate({ ...body, ...contact });
+        limit("project-submit:" + contact.email, 4);
+        limit("global-send", 60);
+        return projectService.submit(data);
+      }
+      if (action === "project-book") {
+        const data = details({ ...body, ...contact, fromConversation: true });
+        limit("project-book:" + contact.email, 3);
+        return serial(() =>
+          reserve(body.start, JSON.stringify({ ...data, start: body.start })),
+        );
+      }
+      limit("chat:" + contact.email, 24);
       if (!advise) return { fallback: true };
       limit("advisor:" + ip, 30);
       limit("advisor-global", 150);
@@ -220,7 +253,7 @@ export function bookings({
         !["developer", "company"].includes(type) ||
         !Array.isArray(turns) ||
         !turns.length ||
-        turns.length > 6 ||
+        turns.length > 17 ||
         !turns.every(
           (t) =>
             t &&
@@ -231,15 +264,36 @@ export function bookings({
       )
         reject();
       try {
-        return await advise({ lang, type, turns });
+        // Keep verified details out of AI input, including when repeated in free text.
+        const redact = (text) =>
+          Object.values(contact).reduce(
+            (v, part) =>
+              part.length >= 3
+                ? v.replace(
+                    new RegExp(
+                      part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+                      "gi",
+                    ),
+                    "[private]",
+                  )
+                : v,
+            text,
+          );
+        return await advise({
+          lang,
+          type,
+          turns: turns.map(({ question, answer }) => ({
+            question: redact(question),
+            answer: redact(answer),
+          })),
+        });
       } catch {
         console.error("Advisor fallback");
         return { fallback: true };
       }
     }
     if (action === "slots") return { slots: await available() };
-    if (action === "resume" || action === "forget")
-      return projectService.access(action, body);
+
     if (action === "code" || action === "project-code") {
       const isProject = action === "project-code";
       const data = isProject ? projectService.validate(body) : details(body);
@@ -260,13 +314,17 @@ export function bookings({
         de ? "Progwise – Bestätigungscode" : "Progwise verification code",
         isProject
           ? code +
-              (data.kind === "save"
+              (data.kind === "contact"
                 ? de
-                  ? " ist Ihr Code zum Speichern des Gesprächs."
-                  : " is your code to save your conversation."
-                : de
-                  ? " ist Ihr Code für die Angebotsanfrage."
-                  : " is your proposal request code.") +
+                  ? " ist Ihr Code für den Progwise-Chat."
+                  : " is your Progwise chat code."
+                : data.kind === "save"
+                  ? de
+                    ? " ist Ihr Code zum Speichern des Gesprächs."
+                    : " is your code to save your conversation."
+                  : de
+                    ? " ist Ihr Code für die Angebotsanfrage."
+                    : " is your proposal request code.") +
               (de ? " Er gilt zehn Minuten." : " It expires in ten minutes.")
           : code +
               (de
@@ -296,6 +354,19 @@ export function bookings({
         reject(r.tries >= 5 ? 410 : 403);
       run("DELETE FROM requests WHERE id=?", r.id);
       const data = JSON.parse(r.payload);
+      if (data.kind === "contact") {
+        const session = key();
+        run(
+          "INSERT INTO contacts VALUES(?,?,?,?,?,?)",
+          hash(session),
+          clock() + 120 * minute,
+          clock() + 30 * day,
+          data.name,
+          data.company,
+          data.email,
+        );
+        return { session };
+      }
       if (data.kind) return projectService.submit(data);
       return serial(() => reserve(JSON.parse(r.payload).start, r.payload));
     }
@@ -322,6 +393,7 @@ export function bookings({
   function maintain() {
     return serial(async () => {
       run("DELETE FROM requests WHERE expires<=?", clock());
+      run("DELETE FROM contacts WHERE purge<=?", clock());
       await projectService.maintain();
       run(
         "DELETE FROM bookings WHERE state='active' AND start<? AND replaces IS NULL",

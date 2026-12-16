@@ -16,24 +16,29 @@ const title=t("Your project","Ihr Projekt");
 <body>
 <Header lang={lang}/>
 <main id="main">
-<section class="story" id="project">
-<aside>
-<h1>{title}</h1>
-<p id="audience"></p>
-<div id="actions">
-<button id="talk">{t("Continue conversation","Gespräch fortsetzen")}</button>
-<button id="slots">{t("See available times","Freie Termine ansehen")}</button>
-<button id="offer">{t("Request a written proposal","Schriftliches Angebot anfragen")}</button>
-<button id="save">{t("Save for later","Später fortsetzen")}</button>
-<button id="forget" hidden>{t("Delete saved conversation","Gespeichertes Gespräch löschen")}</button>
-</div>
-<details id="notes" hidden><summary>{t("My answers","Meine Antworten")}</summary><div id="history"></div></details>
-</aside>
+<section id="project">
+<div class="chat-head"><h1>{t("Progwise AI assistant","Progwise KI-Assistent")}</h1>
+<details id="tools" hidden><summary>{t("Options","Optionen")}</summary>
 <div>
+<button id="edit">{t("Change contact","Kontakt ändern")}</button>
+<button id="download">{t("Download conversation","Gespräch herunterladen")}</button>
+<button id="forget" hidden>{t("Delete saved conversation","Gespeichertes Gespräch löschen")}</button>
+</div></details></div>
 <noscript>{t("Please enable JavaScript.","Bitte aktivieren Sie JavaScript.")}</noscript>
-<p id="mode"></p>
+<div id="thread" role="log" aria-live="polite"></div>
 <div id="panel"></div>
 <p role="status" id="message" tabindex="-1"></p>
+<div id="dock" hidden>
+<div id="replies"></div>
+<form id="compose">
+<textarea rows="1" maxlength="600" aria-label={t("Message","Nachricht")} placeholder={t("Write a message…","Nachricht schreiben …")} required></textarea>
+<button type="submit" class="primary" aria-label={t("Send","Senden")}>↑</button>
+</form>
+<div id="actions">
+<button id="slots">{t("Book a call","Termin buchen")}</button>
+<button id="offer">{t("Request a proposal","Angebot anfragen")}</button>
+<button id="save">{t("Save for later","Später fortsetzen")}</button>
+</div>
 </div>
 </section>
 </main>
@@ -42,27 +47,40 @@ const title=t("Your project","Ihr Projekt");
 <script src="./project.js"></script>
 </body></html>
 <style is:global>
-#project{border:0;gap:6%;grid-template-columns:34% minmax(0,1fr)}
-#project h1{font-size:clamp(32px,4vw,52px);margin-bottom:14px}
-#project h2{font-size:clamp(26px,3vw,38px);margin:14px 0 20px}
-#project p{overflow-wrap:anywhere;margin:10px 0 16px}
-#project #mode,#project #audience{color:var(--blue);font-size:.92em}
-#project button,#project input,#project textarea,#project select{font:inherit;background:white;color:var(--ink);border:1px solid var(--ink);max-width:100%;border-radius:4px;padding:10px 14px;min-height:44px;width:100%;margin:5px 0;text-align:left;overflow-wrap:anywhere}
-#project label{display:block;margin:14px 0 6px;font-weight:500}
-#project textarea{resize:vertical;min-height:100px}
-#project input[type=checkbox]{width:20px;min-height:20px;vertical-align:middle}
-#project button{cursor:pointer;color:var(--blue);border-color:var(--blue)}
-#project button:hover,#project button.primary{background:var(--blue);color:white}
-#project button:disabled{opacity:.6;cursor:wait}
-#project .link,#project aside button{border:none;padding:6px 0;width:fit-content;margin:0 16px 0 0;background:white;color:var(--blue)}
-#project aside button{display:block}
-#project .link:hover,#project aside button:hover{text-decoration:underline;background:white;color:var(--blue)}
+#project{max-width:760px;margin:clamp(24px,5vh,58px) auto;overflow-wrap:anywhere}
 #project [hidden],#project p:empty{display:none}
-#project #message{font-weight:500}
-#project summary{min-height:44px}
-#project details{margin-top:12px}
-#project #history{max-height:42vh;overflow:auto}
-#project #history p{white-space:pre-line}
-#project form{min-width:0}
-@media(max-width:900px){#project{grid-template-columns:minmax(0,1fr);gap:22px;padding-top:26px}#project aside button{display:inline-block;font-size:.95em}#project #actions{display:flex;flex-wrap:wrap}#project aside{border-bottom:1px solid #e8eaed;padding-bottom:10px}}
+#project .chat-head,#project #actions,#project #replies{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+#project .chat-head{justify-content:space-between;margin-bottom:24px}
+#project h1{font-size:1rem;font-weight:500;letter-spacing:0;color:var(--blue)}
+#project h2{font-size:clamp(24px,4vw,36px);margin:0 0 16px}
+#project p{white-space:pre-wrap;margin:12px 0;max-width:60ch}
+#project #thread p{width:fit-content;margin:20px 0}
+#project #thread .mine{margin-left:auto;background:var(--blue);color:white;padding:10px 17px;border-radius:20px 20px 4px 20px;max-width:85%}
+#project #panel:not(:empty){border-top:1px solid #e8eaed;padding-top:22px}
+#project #panel form{display:grid;gap:14px}
+#project label{display:grid;gap:4px;font-weight:500;min-width:0}
+#project input,#project select,#project textarea,#project button{font:inherit;background:white;color:var(--ink);border:1px solid var(--ink);border-radius:5px;padding:10px 12px;min-width:0;max-width:100%;min-height:44px}
+#project input,#project select,#project textarea{width:100%;font-weight:400}
+#project button{color:var(--blue);border-color:var(--blue);cursor:pointer;width:fit-content;margin:4px 8px 4px 0}
+#project button:hover,#project button.primary{background:var(--blue);color:white}
+#project .link,#project #actions button,#project details button{background:white;color:var(--blue);border:none;margin:0;padding:6px 0;font-size:.93em}
+#project .link:hover,#project #actions button:hover,#project details button:hover{text-decoration:underline}
+#project details{position:relative;margin:0}
+#project details div{position:absolute;z-index:3;right:0;background:white;box-shadow:0 6px 28px #24292f18;border:1px solid #e8eaed;padding:8px 18px;width:min(78vw,320px)}
+#project details button{display:block;text-align:left}
+#project #dock{background:white;padding:12px 0 4px;position:static}
+#project #compose{position:sticky;bottom:4px;background:white;display:flex;align-items:end;border:1px solid var(--ink);border-radius:16px;padding:6px;margin:10px 0 2px}
+#project #compose:focus-within{outline:2px solid var(--blue)}
+#project #compose textarea{resize:none;outline:0;border:0;max-height:120px}
+#project #compose button{border-radius:50%;min-width:44px;margin:0;font-size:24px;line-height:1;padding:0}
+#project #replies button{border-radius:24px;font-size:.92em;margin:0;text-align:left;padding:7px 14px}
+#project #actions{justify-content:space-between}
+#project #actions button.recommended{font-weight:600;text-decoration:underline;text-underline-offset:4px}
+#project .muted,#project #message{font-size:.9em}
+#project label.check{display:flex;gap:10px;align-items:center}
+#project input[type=checkbox]{width:20px;min-height:20px;flex-shrink:0}
+#project #panel .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#project button:disabled{opacity:.6;cursor:wait}
+@media(max-width:600px){#project #panel .fields{grid-template-columns:1fr}#project #replies{gap:6px}#project #actions{justify-content:start}#project #actions button{font-size:.87em}}
+@media(max-height:650px){#project #compose{position:static}}
 </style>

@@ -19,7 +19,7 @@ export function projects({
     if (
       !["company", "developer"].includes(type) ||
       !["en", "de"].includes(lang) ||
-      !["save", "proposal"].includes(kind)
+      !["save", "proposal", "contact"].includes(kind)
     )
       reject();
     function field(k, max) {
@@ -36,6 +36,12 @@ export function projects({
     const email = field("email", 254).toLowerCase();
     if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,63}$/.test(email)) reject();
     const base = { kind, type, lang, email };
+    if (kind === "contact")
+      return {
+        ...base,
+        name: field("name", 120),
+        company: field("company", 160),
+      };
     if (kind === "proposal") {
       if (!recipient) reject(503);
       const phone = field("phone", 40);
@@ -63,7 +69,7 @@ export function projects({
       };
     }
     const { turns } = body;
-    if (!Array.isArray(turns) || !turns.length || turns.length > 17) reject();
+    if (!Array.isArray(turns) || !turns.length || turns.length > 100) reject();
     const clean = turns.map((turn) => {
       if (!turn) reject();
       const { key, question, answer, choice } = turn;
@@ -149,14 +155,14 @@ export function projects({
       );
     return { saved: true, token };
   }
-  function access(action, { token }) {
+  function access(action, { token }, email) {
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) reject(404);
     const row = one(
-      "SELECT payload FROM conversations WHERE token=? AND expires>?",
+      "SELECT payload,email FROM conversations WHERE token=? AND expires>?",
       token,
       clock(),
     );
-    if (!row) reject(404);
+    if (!row || email !== row.email) reject(404);
     if (action === "forget") {
       run("DELETE FROM conversations WHERE token=?", token);
       return { deleted: true };

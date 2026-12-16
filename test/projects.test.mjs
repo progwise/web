@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { bookings } from "../server/bookings.mjs";
 import { advisor } from "../server/advisor.mjs";
 import { day } from "../server/calendar.mjs";
-import { flow, asksForProposal } from "../src/components/questions.mjs";
+import { asksForProposal } from "../src/components/questions.mjs";
 const proposal = {
   lang: "de",
   type: "developer",
@@ -24,7 +24,7 @@ const saved = {
   turns: [{ key: "why", question: "Why?", answer: "Control", choice: 0 }],
   reminder: true,
 };
-function setup(t) {
+function setup(t, advise) {
   const messages = [],
     events = [];
   let now = Date.parse("2026-12-16T08:00Z");
@@ -38,6 +38,7 @@ function setup(t) {
     file: ":memory:",
     origin: "https://example.org",
     recipient: "info@example.org",
+    advise,
     calendar,
     clock: () => now,
   });
@@ -91,11 +92,16 @@ for (const action of [
     );
     assert.ok(messages[1][2].includes("/project/?type=company#" + token));
     assert.ok(!messages[1][2].includes("Control"));
+    await assert.rejects(call("resume", { token }), { http: 401 });
+    const { session } = await call("confirm", await code(identity));
     if (action === "resume")
-      assert.deepEqual((await call(action, { token })).turns, saved.turns);
+      assert.deepEqual(
+        (await call(action, { token, session })).turns,
+        saved.turns,
+      );
     if (action === "forget") {
-      await call(action, { token });
-      await assert.rejects(call("resume", { token }), { http: 404 });
+      await call(action, { token, session });
+      await assert.rejects(call("resume", { token, session }), { http: 404 });
     }
     if (action === "proposal") await call("confirm", await code(proposal));
     if (action === "book") {
@@ -123,7 +129,8 @@ for (const action of [
     await service.maintain();
     assert.equal(messages.length, count + (action === "ignore" ? 1 : 0));
     advance(27 * day);
-    await assert.rejects(call("resume", { token }), { http: 404 });
+    const renewed = await call("confirm", await code(identity));
+    await assert.rejects(call("resume", { token, ...renewed }), { http: 404 });
   });
 }
 test("Model input omits form fields, masks common contacts, and never enables actions", async () => {
@@ -161,24 +168,6 @@ test("Model input omits form fields, masks common contacts, and never enables ac
   expected.choices = [];
   await assert.rejects(advise(saved));
 });
-test("All guided paths offer selectable answers and keep repository questions technical", () => {
-  for (const who of [0, 1])
-    for (const role of [0, 1, 2])
-      for (const stage of [0, 1, 2])
-        for (const scope of [0, 1, 2, 3, 4])
-          for (const offer of [false, true]) {
-            const questions = flow(
-              { who, role, stage, scope, ai: 2, repo: 0 },
-              offer,
-            );
-            assert.ok(questions.every((x) => x.choices.length >= 2));
-            assert.equal(
-              questions.some((x) => x.key === "merge"),
-              !offer && stage !== 0 && role !== 0,
-            );
-          }
-});
-
 test("An explicit request gets a proposal option before more discovery questions", () => {
   for (const phrase of [
     "Wir brauchen ein schriftliches Angebot für die Ablösung unseres Kundenportals.",
@@ -193,4 +182,78 @@ test("An explicit request gets a proposal option before more discovery questions
     "I need more control",
   ])
     assert.equal(asksForProposal(phrase), false);
+});
+const identity = {
+  ...proposal,
+  kind: "contact",
+  name: "Robin Example",
+  company: "Acme (Europe)",
+};
+test("AI requires a verified contact on every call, strips contact fields and expires after two hours", async (t) => {
+  const seen = [];
+  const { call, code, advance } = setup(t, async (input) => {
+    seen.push(input);
+    return { question: "What happened?" };
+  });
+  for (const key of ["name", "email", "company"])
+    await assert.rejects(code({ ...identity, [key]: " " }), { http: 400 });
+  const credentials = await code(identity);
+  const turns = [
+    {
+      question: "What can we do for you?",
+      answer: "Robin Example at Acme (Europe) " + identity.email,
+    },
+  ];
+  for (const action of ["discuss", "project-submit", "project-book", "resume"])
+    await assert.rejects(
+      call(action, { ...identity, turns, session: credentials.id }),
+      { http: 401 },
+    );
+  assert.equal(seen.length, 0);
+  const { session } = await call("confirm", credentials);
+  await assert.rejects(call("confirm", credentials), { http: 410 });
+  await call("discuss", { ...identity, turns, session });
+  assert.equal(seen.length, 1);
+  assert.doesNotMatch(JSON.stringify(seen), /Robin|Acme|example.org/);
+  advance(120 * 60000);
+  await assert.rejects(call("discuss", { ...identity, turns, session }), {
+    http: 401,
+  });
+});
+test("One verification covers a reviewed proposal, saved conversation and calendar invitation, always for the verified contact", async (t) => {
+  const { call, code, messages, events } = setup(t);
+  const { session } = await call("confirm", await code(identity));
+  const fake = { name: "Fake", company: "Unknown", email: "other@example.org" };
+  const { token } = await call("project-submit", {
+    ...saved,
+    ...fake,
+    session,
+  });
+  assert.equal(messages[1][0], identity.email);
+  assert.deepEqual(
+    (await call("resume", { session, token })).turns,
+    saved.turns,
+  );
+  await call("project-submit", { ...proposal, ...fake, session });
+  assert.equal(messages[2][0], "info@example.org");
+  assert.ok(messages[2][2].includes(identity.company));
+  assert.ok(!messages[2][2].includes(fake.email));
+  const { slots } = await call("slots", {});
+  const book = {
+    ...proposal,
+    ...fake,
+    session,
+    project: "new",
+    website: "https://example.org",
+    goal: "Discuss ownership",
+    start: slots[0],
+  };
+  await call("project-book", book);
+  assert.equal(events[2].attendees[0].email, identity.email);
+  assert.ok(events[2].description.includes(identity.name));
+  assert.equal(messages.length, 3);
+  const second = await call("confirm", await code({ ...identity, ...fake }));
+  await assert.rejects(call("resume", { ...second, token }), {
+    http: 404,
+  });
 });
