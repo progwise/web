@@ -8,6 +8,7 @@ const now = Date.parse("2026-12-16T08:00Z"),
   start = Date.parse("2026-12-16T14:30Z");
 const form = {
   type: "company",
+  project: "existing",
   lang: "en",
   name: "Test",
   email: "person@example.org",
@@ -105,9 +106,9 @@ for (const type of ["company", "developer"])
       assert.ok(!e.attendees);
     }
     const note =
-      type === "company" ? "Call in German" : "Gespräch auf Englisch";
+      type === "company" ? "Gespräch auf Deutsch" : "Call in English";
     assert.ok(meeting.description.startsWith(note));
-    const path = type === "company" ? "/book/" : "/de/book/";
+    const path = type === "company" ? "/de/book/" : "/book/";
     const prefix = "https://example.org" + path + "#";
     assert.ok(meeting.description.includes(prefix + result.secret));
     assert.ok(!JSON.stringify([before, after]).includes(result.secret));
@@ -149,6 +150,14 @@ for (const type of ["company", "developer"])
     advance(8 * 60 * minute);
     const replacement = [...events.values()].find((e) => e.attendees);
     assert.ok(replacement.description.includes(prefix + moved.secret));
+    assert.equal((await call("info", moved)).project, "existing");
+    assert.ok(
+      replacement.description.includes(
+        type === "company"
+          ? "Bestehende Software übernehmen"
+          : "existing client project",
+      ),
+    );
     assert.ok(!replacement.description.includes(result.secret));
     const count = messages.length;
     assert.equal(count, 1);
@@ -200,6 +209,8 @@ test("Invalid fields, wrong code, expiry and rate limits", async (t) => {
   for (const bad of [
     { goal: "" },
     { callLanguage: "fr" },
+    { project: "" },
+    { project: "constructor" },
     { type: "constructor" },
     { website: "javascript:0" },
     { email: "a@example.org\nb@example.org" },
@@ -350,3 +361,93 @@ for (const lang of ["en", "de"])
       },
     );
   }
+
+for (const type of ["company", "developer"])
+  for (const project of ["existing", "new"])
+    for (const callLanguage of ["en", "de"]) {
+      test(
+        [
+          type,
+          project,
+          callLanguage,
+          "selected language overrides page for agenda, link and reminders",
+        ].join(" "),
+        async (t) => {
+          const { call, code, events, advance, service, messages } = setup(t);
+          const de = callLanguage === "de";
+          const lang = de ? "en" : "de";
+          const credentials = await code({
+            ...form,
+            type,
+            project,
+            lang,
+            callLanguage,
+            start: start + day,
+          });
+          assert.equal(
+            messages[0][1],
+            de ? "Progwise verification code" : "Progwise – Bestätigungscode",
+          );
+          const record = await call("confirm", credentials);
+          const meeting = [...events.values()].find((e) => e.attendees);
+          const headings = {
+            company: {
+              existing: [
+                "Taking over existing software",
+                "Bestehende Software übernehmen",
+              ],
+              new: [
+                "Starting a new software project",
+                "Ein neues Softwareprojekt starten",
+              ],
+            },
+            developer: {
+              existing: [
+                "Introducing the process in an existing client project",
+                "Den Prozess in einem bestehenden Kundenprojekt einführen",
+              ],
+              new: [
+                "Setting up a new client project",
+                "Ein neues Kundenprojekt aufsetzen",
+              ],
+            },
+          };
+          assert.ok(
+            meeting.description.includes(headings[type][project][Number(de)]),
+          );
+          assert.ok(
+            meeting.summary.includes(
+              de
+                ? type === "company"
+                  ? "Unternehmen"
+                  : "Entwickler"
+                : type === "company"
+                  ? "companies"
+                  : "developers",
+            ),
+          );
+          const url =
+            "https://example.org" +
+            (de ? "/de/book/" : "/book/") +
+            "#" +
+            record.secret;
+          assert.ok(meeting.description.includes(url));
+          assert.ok(
+            meeting.description.includes(
+              de ? "Termin verschieben oder absagen" : "Reschedule or cancel",
+            ),
+          );
+          assert.equal((await call("info", record)).project, project);
+          advance(8 * 60 * minute);
+          await service.maintain();
+          assert.equal(messages.length, 2);
+          assert.equal(
+            messages[1][1],
+            de
+              ? "Progwise – Terminerinnerung"
+              : "Progwise – Appointment reminder",
+          );
+          assert.ok(messages[1][2].includes(url));
+        },
+      );
+    }

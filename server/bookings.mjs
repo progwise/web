@@ -16,8 +16,9 @@ export function reject(status = 400) {
   throw Object.assign(Error("Booking request refused"), { http: status });
 }
 function details(body) {
-  const { type, lang, callLanguage = lang } = body;
+  const { type, lang, callLanguage = lang, project } = body;
   if (
+    !["existing", "new"].includes(project) ||
     !["en", "de"].includes(lang) ||
     !["en", "de"].includes(callLanguage) ||
     !Object.hasOwn(types, type) ||
@@ -53,6 +54,7 @@ function details(body) {
     type,
     lang,
     callLanguage,
+    project,
     email,
     website,
     goal,
@@ -123,7 +125,11 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
       old,
     );
     try {
-      const link = managementLink(origin, data.lang, secret);
+      const link = managementLink(
+        origin,
+        data.callLanguage ?? data.lang,
+        secret,
+      );
       for (const event of events({ id, start, data, link }))
         await calendar.insert(event);
     } catch (error) {
@@ -152,7 +158,7 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
   }
   async function remind(row) {
     const data = JSON.parse(row.payload);
-    const { email, lang, type } = data;
+    const { email, type, callLanguage: lang = data.lang } = data;
     const de = lang === "de";
     const left = row.start - clock();
     if (left <= 0) return;
@@ -173,7 +179,7 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
       "Progwise – " + subject,
       [
         types[type][Number(de)],
-        languageNote(data),
+        languageNote(lang),
         when + " · " + message,
         link,
       ].join("\n"),
@@ -232,8 +238,13 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
     return serial(async () => {
       const row = lookup(body.secret);
       if (action === "info") {
-        const { type, lang, callLanguage = lang } = JSON.parse(row.payload);
-        return { start: row.start, type, callLanguage };
+        const {
+          type,
+          lang,
+          callLanguage = lang,
+          project,
+        } = JSON.parse(row.payload);
+        return { start: row.start, type, callLanguage, project };
       }
       if (action === "cancel") {
         await remove(row.id);

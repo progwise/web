@@ -29,6 +29,7 @@ const title=t("Book a call","Gespräch buchen");
         <p>{t("20 minutes via Google Meet.","20 Minuten per Google Meet.")}</p>
         <p id="selection"></p>
         <p id="spoken"></p>
+        <p id="context"></p>
       </div>
       <div>
         <noscript>{t("Please enable JavaScript to book.","Bitte aktivieren Sie JavaScript für die Buchung.")}</noscript>
@@ -36,17 +37,25 @@ const title=t("Book a call","Gespräch buchen");
         <form id="choose" hidden>
           <label><span id="timezone"></span><select name="start" required></select></label>
           <div id="fields">
+            <label>{t("What would you like to discuss?","Worum geht es in Ihrem Gespräch?")}
+              <select name="project" required>
+                <option value="">{t("Select a starting point","Bitte auswählen")}</option>
+                <option value="existing">{t("Existing software","Bestehende Software")}</option>
+                <option value="new">{t("A new project","Ein neues Projekt")}</option>
+              </select>
+            </label>
             <label>{t("Call language","Gesprächssprache")}
               <select name="callLanguage" required>
                 <option value="en" selected={!de}>{t("English","Englisch")}</option>
                 <option value="de" selected={de}>{t("German","Deutsch")}</option>
               </select>
             </label>
+            <p class="language-note">{t("We’ll use this language for the invitation and reminders.","Die Einladung und Erinnerungen erhalten Sie in dieser Sprache.")}</p>
             <label>{t("Full name","Vor- und Nachname")}<input name="name" autocomplete="name" required maxlength="120"/></label>
             <label>{t("Email","E-Mail-Adresse")}<input name="email" type="email" autocomplete="email" required maxlength="254"/></label>
             <label>{t("Company or trading name","Unternehmen oder Geschäftsname")}<input name="company" autocomplete="organization" required maxlength="160"/></label>
             <label>{t("Company or professional website","Unternehmenswebsite oder Portfolio")}<input name="website" type="url" autocomplete="url" placeholder="https://" required maxlength="300"/></label>
-            <label>{t("What would you like to achieve by talking to us?","Was möchten Sie mit dem Gespräch erreichen?")}<textarea name="goal" rows="3" maxlength="900" required></textarea></label>
+            <label><span id="goal-label">{t("What would you like to achieve by talking to us?","Was möchten Sie mit dem Gespräch erreichen?")}</span><textarea name="goal" rows="3" maxlength="900" required></textarea></label>
             <p>{t("We’ll email you a code to verify your address. The time is reserved only after confirmation.","Wir senden Ihnen einen Code per E-Mail. Erst mit der Bestätigung ist der Termin reserviert.")}</p>
           </div>
           <button id="submit">{t("Send verification code","Bestätigungscode senden")}</button>
@@ -87,6 +96,7 @@ const title=t("Book a call","Gespräch buchen");
   #verify button { margin-top:4px }
   #selection {font-weight:600; color:var(--blue)}
   #fields {min-width:0}
+  #fields .language-note {margin:-10px 0 20px; font-size:.94em}
   .story {grid-template-columns:minmax(0, 36%) minmax(0, 1fr)}
   @media(max-width:900px){.story{grid-template-columns:minmax(0,1fr)}}
 </style>

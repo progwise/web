@@ -35,15 +35,12 @@ export function slots(now, busy) {
   return result;
 }
 
-export function languageNote({ lang, callLanguage = lang }) {
-  if (lang === "de")
-    return callLanguage === "de"
-      ? "Gespräch auf Deutsch"
-      : "Gespräch auf Englisch";
-  return callLanguage === "de" ? "Call in German" : "Call in English";
+export function languageNote(lang) {
+  return lang === "de" ? "Gespräch auf Deutsch" : "Call in English";
 }
 
 export function events({ id, start, data, link }) {
+  const lang = data.callLanguage ?? data.lang;
   const time = (offset) => ({
     dateTime: iso(start + offset * minute),
     timeZone: zone,
@@ -63,7 +60,7 @@ export function events({ id, start, data, link }) {
     block("b", "Progwise · Follow-up", 20, 80),
     {
       id: id + "c",
-      summary: "Progwise | " + types[data.type][Number(data.lang === "de")],
+      summary: "Progwise | " + types[data.type][Number(lang === "de")],
       start: time(0),
       end: time(20),
       visibility: "private",
@@ -76,7 +73,7 @@ export function events({ id, start, data, link }) {
           conferenceSolutionKey: { type: "hangoutsMeet" },
         },
       },
-      description: invitation(data, languageNote(data), link),
+      description: invitation(data, languageNote(lang), link),
     },
   ];
 }

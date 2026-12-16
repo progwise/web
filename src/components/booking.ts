@@ -16,6 +16,36 @@ let type =
   new URLSearchParams(location.search).get("type") === "developer"
     ? "developer"
     : "company";
+const project = choose.querySelector<HTMLSelectElement>(
+  'select[name="project"]',
+)!;
+const goalLabel = el("goal-label");
+const defaultGoal = goalLabel.textContent;
+function updateGoal() {
+  const company = type === "company";
+  if (project.value === "existing") {
+    goalLabel.textContent = company
+      ? t(
+          "What would you like to change in your software, and what’s stopping you?",
+          "Was möchten Sie an Ihrer Software ändern und was hindert Sie daran?",
+        )
+      : t(
+          "Where does your client’s current development process need improvement?",
+          "Wo möchten Sie den Entwicklungsprozess im bestehenden Kundenprojekt verbessern?",
+        );
+  } else if (project.value === "new") {
+    goalLabel.textContent = company
+      ? t(
+          "What should the first version make easier for your team?",
+          "Was soll die erste Version Ihrem Team erleichtern?",
+        )
+      : t(
+          "What would you like to establish from day one in your new client project?",
+          "Was möchten Sie im neuen Kundenprojekt von Anfang an festlegen?",
+        );
+  } else goalLabel.textContent = defaultGoal;
+}
+project.addEventListener("change", updateGoal);
 let secret = location.hash.slice(1);
 let id = "";
 let start = 0;
@@ -34,6 +64,12 @@ function render(step: string, heading: string, status = "", when = 0) {
       ? callLanguage === "de"
         ? t("Call in German", "Gespräch auf Deutsch")
         : t("Call in English", "Gespräch auf Englisch")
+      : "";
+  el("context").textContent =
+    when || (secret && step === "choose")
+      ? project.selectedOptions[0]?.value
+        ? project.selectedOptions[0].textContent
+        : ""
       : "";
   el("audience").textContent =
     type === "company"
@@ -169,6 +205,7 @@ async function load() {
   start = info.start;
   type = info.type;
   callLanguage = info.callLanguage;
+  project.value = info.project ?? "";
   manage("");
 }
 function confirmed(result: { secret: string; start: number }) {
