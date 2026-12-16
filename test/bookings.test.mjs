@@ -22,6 +22,7 @@ function setup(t) {
     events = new Map(),
     busy = [];
   const calendar = {
+    declined: async () => false,
     busy: async () => busy.slice(),
     insert: async (e) => events.set(e.id, e),
     remove: async (id) => events.delete(id),
@@ -451,3 +452,88 @@ for (const type of ["company", "developer"])
         },
       );
     }
+
+for (const type of ["company", "developer"]) {
+  test(
+    type + " checks every five minutes and releases a declined booking",
+    async (t) => {
+      const { call, code, events, calendar, service, advance, messages } =
+        setup(t);
+      const { secret } = await call("confirm", await code({ ...form, type }));
+      const meeting = [...events.values()].find((event) => event.attendees);
+      const reads = [];
+      calendar.declined = async (id, email) => {
+        reads.push([id, email]);
+        return reads.length > 1;
+      };
+      await service.maintain();
+      for (let i = 1; i < 5; i++) {
+        advance(minute);
+        await service.maintain();
+      }
+      assert.deepEqual(reads, [[meeting.id, form.email]]);
+      assert.equal(events.size, 3);
+      advance(minute);
+      await service.maintain();
+      assert.equal(reads.length, 2);
+      assert.equal(events.size, 0);
+      assert.ok((await call("slots")).slots.includes(start));
+      await assert.rejects(call("info", { secret }), { http: 404 });
+      advance(5.5 * 60 * minute);
+      await service.maintain();
+      assert.equal(messages.length, 1);
+      assert.equal(reads.length, 2);
+    },
+  );
+}
+
+test("Only the booked guest's explicit decline counts", async () => {
+  const guest = { email: form.email.toUpperCase() };
+  const event = {
+    status: "confirmed",
+    attendees: [
+      guest,
+      { email: "other@example.org", responseStatus: "declined" },
+      { email: form.email, organizer: true, responseStatus: "declined" },
+    ],
+  };
+  const client = google({ CALENDAR_OWNER: "owner" }, async (url) =>
+    Response.json(
+      url.includes("oauth2")
+        ? { access_token: "token", expires_in: 3600 }
+        : event,
+    ),
+  );
+  for (const status of [
+    "accepted",
+    "tentative",
+    "needsAction",
+    undefined,
+    "declined",
+  ]) {
+    guest.responseStatus = status;
+    assert.equal(
+      await client.declined("event", form.email),
+      status === "declined",
+    );
+  }
+  event.status = "cancelled";
+  assert.equal(await client.declined("event", form.email), false);
+});
+
+test("An RSVP read failure defers reminders and retries before sending", async (t) => {
+  const { call, code, calendar, events, messages, advance, service } = setup(t);
+  await call("confirm", await code());
+  advance(5.5 * 60 * minute);
+  calendar.declined = async () => {
+    throw Error("Unavailable");
+  };
+  await service.maintain();
+  assert.equal(events.size, 3);
+  assert.equal(messages.length, 1);
+  calendar.declined = async () => true;
+  advance(5 * minute);
+  await service.maintain();
+  assert.equal(events.size, 0);
+  assert.equal(messages.length, 1);
+});

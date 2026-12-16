@@ -152,6 +152,23 @@ export function google(env, request = fetch) {
           throw error;
       }
     },
+    async declined(id, email) {
+      const event = await api(
+        collection +
+          "/" +
+          id +
+          "?fields=status,attendees(email,responseStatus,organizer)",
+      );
+      return (
+        event.status !== "cancelled" &&
+        (event.attendees ?? []).some(
+          (guest) =>
+            !guest.organizer &&
+            guest.email?.toLowerCase() === email.toLowerCase() &&
+            guest.responseStatus === "declined",
+        )
+      );
+    },
     async remove(id) {
       try {
         await api(

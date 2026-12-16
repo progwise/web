@@ -254,6 +254,7 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
       reject(404);
     });
   }
+  let nextResponseCheck = 0;
   function maintain() {
     return serial(async () => {
       run("DELETE FROM requests WHERE expires<=?", clock());
@@ -261,17 +262,27 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
         "DELETE FROM bookings WHERE state='active' AND start<? AND replaces IS NULL",
         clock() - day,
       );
+      const checkResponses = clock() >= nextResponseCheck;
+      if (checkResponses) nextResponseCheck = clock() + 5 * minute;
+      let checked = 0;
       for (const row of all("SELECT * FROM bookings ORDER BY start")) {
         try {
           if (row.state !== "active") await remove(row.id);
           else {
             if (row.replaces) await retirePrevious(row.id, row.replaces);
-            await remind(row);
+            if (!checkResponses || row.start <= clock()) continue;
+            const { email } = JSON.parse(row.payload);
+            const declined = await calendar.declined(row.id + "c", email);
+            checked++;
+            if (row.start <= clock()) continue;
+            if (declined) await remove(row.id);
+            else await remind(row);
           }
         } catch {
           console.error("Booking maintenance will retry", row.state);
         }
       }
+      if (checkResponses) console.info("Booking RSVPs checked", checked);
     });
   }
   return { request, maintain, close: () => db.close() };

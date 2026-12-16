@@ -3,6 +3,7 @@ import { bookings } from "../server/bookings.mjs";
 import { website } from "../server/http.mjs";
 const origin = "http://127.0.0.1:4387";
 const calendar = {
+  declined: async () => false,
   busy: async () => [],
   insert: async () => {},
   remove: async () => {},
