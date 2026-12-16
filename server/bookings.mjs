@@ -1,3 +1,4 @@
+import { managementLink } from "./invitation.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, randomInt, createHash } from "node:crypto";
 import {
@@ -122,48 +123,48 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
       old,
     );
     try {
-      for (const event of events({ id, start, data }))
+      const link = managementLink(origin, data.lang, secret);
+      for (const event of events({ id, start, data, link }))
         await calendar.insert(event);
     } catch (error) {
       await remove(id);
       throw error;
     }
     // A replacement is committed before the previous invitation is withdrawn.
-    run("UPDATE bookings SET state='active' WHERE id=?", id);
+    // Calendar sends the confirmation. Skip reminder thresholds already reached.
+    run(
+      "UPDATE bookings SET state='active', notice=? WHERE id=?",
+      reminderStage(start - clock()),
+      id,
+    );
     if (old)
       await retirePrevious(id, old).catch(() =>
         console.error("Cancellation queued for retry"),
       );
-    await notify(one("SELECT * FROM bookings WHERE id=?", id)).catch(() =>
-      console.error("Email queued for retry"),
-    );
     return { start, secret };
   }
   async function retirePrevious(id, old) {
     if (one("SELECT id FROM bookings WHERE id=?", old)) await remove(old);
     run("UPDATE bookings SET replaces=NULL WHERE id=?", id);
   }
-  async function notify(row) {
+  function reminderStage(left) {
+    return left <= 60 * minute ? 3 : left <= day ? 2 : 1;
+  }
+  async function remind(row) {
     const data = JSON.parse(row.payload);
     const { email, lang, type } = data;
     const de = lang === "de";
     const left = row.start - clock();
     if (left <= 0) return;
-    const stage = left <= 60 * minute ? 3 : left <= day ? 2 : 1;
-    if (row.notice >= stage) return;
+    const stage = reminderStage(left);
+    if (stage === 1 || row.notice >= stage) return;
     const when = new Intl.DateTimeFormat(de ? "de-DE" : "en-GB", {
       timeZone: "Asia/Nicosia",
       dateStyle: "full",
       timeStyle: "short",
     }).format(row.start);
-    const subject = row.notice
-      ? de
-        ? "Terminerinnerung"
-        : "Appointment reminder"
-      : de
-        ? "Termin bestätigt"
-        : "Booking confirmed";
-    const link = origin + (de ? "/de/book/" : "/book/") + "#" + row.secret;
+    const subject = de ? "Terminerinnerung" : "Appointment reminder";
+    const link = managementLink(origin, lang, row.secret);
     const message = de
       ? "Zypernzeit. Den Google-Meet-Link finden Sie in der Kalendereinladung.\n\nTermin verschieben oder absagen"
       : "Cyprus time. Your calendar invitation contains the Google Meet link.\n\nReschedule or cancel";
@@ -254,7 +255,7 @@ export function bookings({ file, calendar, origin, clock = Date.now }) {
           if (row.state !== "active") await remove(row.id);
           else {
             if (row.replaces) await retirePrevious(row.id, row.replaces);
-            await notify(row);
+            await remind(row);
           }
         } catch {
           console.error("Booking maintenance will retry", row.state);

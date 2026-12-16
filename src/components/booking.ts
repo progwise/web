@@ -176,8 +176,8 @@ function confirmed(result: { secret: string; start: number }) {
   start = result.start;
   manage(
     t(
-      "Confirmed. Look for your Google Meet invitation by email.",
-      "Ihr Termin ist bestätigt. Die Einladung mit Google-Meet-Link kommt per E-Mail.",
+      "Confirmed. Your calendar invitation includes the Google Meet link and a link to reschedule or cancel.",
+      "Ihr Termin ist bestätigt. In der Kalendereinladung finden Sie den Google-Meet-Link und einen Link zum Verschieben oder Absagen.",
     ),
   );
 }

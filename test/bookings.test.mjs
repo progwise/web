@@ -107,7 +107,24 @@ for (const type of ["company", "developer"])
     const note =
       type === "company" ? "Call in German" : "Gespräch auf Englisch";
     assert.ok(meeting.description.startsWith(note));
-    assert.ok(messages.at(-1)[2].includes(note));
+    const path = type === "company" ? "/book/" : "/de/book/";
+    const prefix = "https://example.org" + path + "#";
+    assert.ok(meeting.description.includes(prefix + result.secret));
+    assert.ok(!JSON.stringify([before, after]).includes(result.secret));
+    await service.maintain();
+    assert.equal(
+      messages.length,
+      1,
+      "Only the verification code is sent through Gmail at booking",
+    );
+    assert.equal(
+      (
+        await call("info", {
+          secret: meeting.description.split(prefix)[1].split('"')[0],
+        })
+      ).type,
+      type,
+    );
     assert.equal(meeting.attendees[0].email, form.email);
     assert.equal(
       meeting.conferenceData.createRequest.conferenceSolutionKey.type,
@@ -130,7 +147,11 @@ for (const type of ["company", "developer"])
     );
     await assert.rejects(call("info", result), { http: 404 });
     advance(8 * 60 * minute);
+    const replacement = [...events.values()].find((e) => e.attendees);
+    assert.ok(replacement.description.includes(prefix + moved.secret));
+    assert.ok(!replacement.description.includes(result.secret));
     const count = messages.length;
+    assert.equal(count, 1);
     await service.maintain();
     await service.maintain();
     assert.equal(messages.length, count + 1);
@@ -282,3 +303,50 @@ test("Bookings without a separate language use the form language", async (t) => 
       .description.startsWith("Call in English"),
   );
 });
+
+for (const lang of ["en", "de"])
+  for (const type of ["company", "developer"]) {
+    test(
+      lang +
+        " " +
+        type +
+        " invitation has a safe, specific agenda and no second message",
+      async (t) => {
+        const { call, code, events, service, messages } = setup(t);
+        await call(
+          "confirm",
+          await code({ ...form, lang, type, goal: 'A <b>test</b> & "quotes"' }),
+        );
+        const { description } = Array.from(events.values()).find(
+          (e) => e.attendees,
+        );
+        assert.equal(description.match(/• /g).length, 3);
+        assert.ok(
+          description.includes(
+            type === "company"
+              ? lang === "en"
+                ? "hosting accounts"
+                : "Hosting-Konten"
+              : lang === "en"
+                ? "client project"
+                : "Kundenprojekt",
+          ),
+        );
+        assert.ok(
+          description.includes(
+            lang === "en"
+              ? "Reschedule or cancel"
+              : "Termin verschieben oder absagen",
+          ),
+        );
+        assert.ok(
+          description.includes(
+            "A &lt;b&gt;test&lt;/b&gt; &amp; &quot;quotes&quot;",
+          ),
+        );
+        assert.doesNotMatch(description, /docs.google.com|<b>/);
+        await service.maintain();
+        assert.equal(messages.length, 1);
+      },
+    );
+  }

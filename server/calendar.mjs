@@ -1,3 +1,4 @@
+import { invitation } from "./invitation.mjs";
 import { DateTime } from "luxon";
 import { randomUUID } from "node:crypto";
 
@@ -42,12 +43,7 @@ export function languageNote({ lang, callLanguage = lang }) {
   return callLanguage === "de" ? "Call in German" : "Call in English";
 }
 
-export function events({ id, start, data }) {
-  const escape = (value) =>
-    value
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;");
+export function events({ id, start, data, link }) {
   const time = (offset) => ({
     dateTime: iso(start + offset * minute),
     timeZone: zone,
@@ -80,16 +76,7 @@ export function events({ id, start, data }) {
           conferenceSolutionKey: { type: "hangoutsMeet" },
         },
       },
-      description: [
-        languageNote(data),
-        "",
-        data.name,
-        data.company,
-        data.website,
-        data.goal,
-      ]
-        .map(escape)
-        .join("\n"),
+      description: invitation(data, languageNote(data), link),
     },
   ];
 }
