@@ -75,7 +75,16 @@ The internal web client uses http://127.0.0.1:53687/google/callback. Only the or
 
 Use a verified Mailjet sender. Set MAILJET_FROM to its address and provide MAILJET_API_KEY and MAILJET_SECRET_KEY through private runtime configuration. With SECRETS_DIR set, mount both keys as files named after their variables alongside the Google credentials. Missing settings stop startup. The application uses [Mailjet Send API v3.1](https://dev.mailjet.com/docs/email-api/send-api-v3/send-api-v3-to-31) for verification, saved links, reminders and proposal notifications with click and open tracking disabled. Calendar sends meeting invitations. There is no Gmail fallback. Existing OAuth grants retain their old permissions until replaced. Authorize a Calendar-only grant before retiring the old one.
 
-Before rollout, verify sender authentication and DNS (SPF, DKIM and DMARC), review data processing terms and the privacy notice, configure provider limits and bounce monitoring, then test delivery and private links with a controlled mailbox. Verification limits across both forms are three per address and twelve per client IP in 15 minutes, plus six per address and 48 per IP in 24 hours. Windows start with the first attempt. There is no shared application send bucket. Distributed abuse is still possible. No CAPTCHA is integrated.
+Verification limits across both forms are three per address and twelve per client IP in 15 minutes, plus six per address and 48 per IP in 24 hours. Windows start with the first attempt. There is no shared application send bucket. Distributed abuse is still possible.
+
+### Before enabling public booking
+
+Keep direct booking private until these checks pass. The current build has no CAPTCHA.
+
+- [ ] Verify a CAPTCHA on the server before either `/api/code` or `/api/project-code` can send mail. Test both endpoints directly. Missing, invalid, expired or reused tokens and verification outages must produce no email. Verify a valid challenge allows the intended message.
+- [ ] Configure a daily sending limit or volume alert for the booking sender in Mailjet. Record the threshold and responsible operator privately. Verify the limit blocks excess sends or the alert reaches the operator. An alert alone does not stop delivery.
+- [ ] Check bounce monitoring, sender authentication (SPF, DKIM and DMARC), data processing terms and the privacy notice for the selected services.
+- [ ] Test delivery and one-time links with a controlled mailbox for both appointment types. Confirm booking, rescheduling and cancellation still work.
 
 ## Deployment and proxy
 
