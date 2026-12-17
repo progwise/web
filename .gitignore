@@ -28,3 +28,13 @@ pnpm-debug.log*
 /deploy/
 *.sqlite*
 client_secret*.json
+
+# Local operations inputs, recovery material and generated artifacts
+/ops/private/
+*.agekey
+*.age
+*.pem
+*.key
+*.curl
+*.env
+__pycache__/

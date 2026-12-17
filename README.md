@@ -2,7 +2,7 @@
 
 Read the [design guidelines](DESIGN.md) before changing the website. Ask Michael before changing the logo, typography, colours or established visual style.
 
-English and German pages for Progwise custom software development. Built with Astro and deployed to www.progwise.net by the existing GitHub Pages workflow.
+English and German pages for Progwise custom software development. Astro and the booking API run together on Hetzner Docker Swarm behind Cloudflare. See the [operations guide](ops/README.md) for deployment, recovery and monitoring.
 
 For custom software content, follow the [editorial guidance](AGENTS.md). Customers control their software from day one and can continue developing it with their own AI tools or experts of their choice.
 
@@ -18,7 +18,7 @@ The English (`/`) and German (`/de/`) routes use the shared component src/compon
 
 ## Appointments
 
-The [booking service](BOOKING.md) runs with the site in Docker. The static GitHub Pages build retains the existing Google Calendar links until the container takes over. Both builds use Luma for workshop registration.
+The [booking service](BOOKING.md) runs with the site in Docker. The separate GitHub Pages fallback uses hosted Calendar links. Both builds use Luma for workshop registration.
 
 ## Workshops
 
@@ -28,4 +28,11 @@ The sessions of the series are in `src/data/sessions.ts`, one entry each: date, 
 
 `public/series.png` is the image shown when the workshop page is shared as a link.
 
-A push to `main` triggers production deployment. Repository history contains the previous website.
+## Operations
+
+After checks pass on the current `main` commit, GitHub Actions publishes an image to GHCR and updates the production web service. Infrastructure changes require a separate operator rollout. The GitHub Pages workflow still builds the static fallback.
+
+- [Architecture and incident checks](ops/README.md)
+- [Provisioning, releases and rollback](ops/DEPLOY.md)
+- [Backups, alerts and disaster recovery](ops/RECOVERY.md)
+- [Service dependencies, costs and credential rotation](ops/ACCESS.md)

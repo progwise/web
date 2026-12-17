@@ -1,0 +1,65 @@
+version: "3.8"
+services:
+  status:
+    image: python@sha256:8451adc2cf05f2fb0c76ef80e3a9f9b6866b1d20137f6d39e9dc955c41cb7f56
+    user: "1000:1000"
+    read_only: true
+    command: ["python","-Bu","/watch.py","status"]
+    configs:
+      - source: monitor
+        target: /watch.py
+    volumes:
+      - ${WORKER_HOME:?required}/.progwise-backup-status:/state:ro
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    networks: [checks]
+    deploy:
+      placement:
+        constraints: ["node.hostname == ${WORKER:?required}"]
+      resources:
+        limits: {memory: 64M, cpus: '0.2'}
+  watch:
+    environment:
+      ALERT_TO: ${ALERT_TO:?required}
+      MAILJET_FROM: ${MAILJET_FROM:?required}
+    image: python@sha256:8451adc2cf05f2fb0c76ef80e3a9f9b6866b1d20137f6d39e9dc955c41cb7f56
+    user: "1000:1000"
+    read_only: true
+    command: ["python","-Bu","/watch.py","watch"]
+    configs:
+      - source: monitor
+        target: /watch.py
+    volumes:
+      - ${MANAGER_HOME:?required}/.progwise-backup-alerts:/state
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+    networks: [checks, outbound]
+    secrets:
+      - source: key
+        target: key
+        uid: "1000"
+        mode: 0400
+      - source: secret
+        target: secret
+        uid: "1000"
+        mode: 0400
+    deploy:
+      placement:
+        constraints: ["node.hostname == ${MANAGER:?required}"]
+      resources:
+        limits: {memory: 64M, cpus: '0.2'}
+configs:
+  monitor:
+    name: backup_monitor_${MONITOR_VERSION:?required}
+    file: ./watch.py
+secrets:
+  key:
+    external: true
+    name: ${SECRET_MAILJET_API_KEY:?required}
+  secret:
+    external: true
+    name: ${SECRET_MAILJET_SECRET_KEY:?required}
+networks:
+  checks:
+    driver: overlay
+    internal: true
+  outbound:
+    driver: overlay

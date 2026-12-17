@@ -1,0 +1,35 @@
+version: "3.8"
+services:
+  gateway:
+    image: nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    entrypoint: ["nginx","-g","daemon off;"]
+    networks: [private, caddy]
+    configs:
+      - source: gateway_config
+        target: /etc/nginx/nginx.conf
+    deploy:
+      labels:
+        caddy: "www.progwise.net"
+        caddy.tls.ca: "https://acme-v02.api.letsencrypt.org/directory"
+        caddy.tls.client_auth.mode: "require_and_verify"
+        caddy.tls.client_auth.trust_pool: "inline"
+        caddy.tls.client_auth.trust_pool.trust_der: "${ORIGIN_CA_DER:?required}"
+        caddy.reverse_proxy: "{{upstreams 8080}}"
+        caddy_ingress_network: "${EDGE_NETWORK:?required}"
+      placement:
+        constraints: ["node.hostname == ${WORKER:?required}"]
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+configs:
+  gateway_config:
+    external: true
+    name: ${GATEWAY_CONFIG:?required}
+networks:
+  caddy:
+    external: true
+    name: ${EDGE_NETWORK:?required}
+  private:
+    external: true
+    name: progwise-prod_private
