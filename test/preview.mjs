@@ -23,6 +23,11 @@ const calendar = {
 };
 const service = bookings({
   file: ":memory:",
+  // Cloudflare test widget for the loopback preview with simulated mail only.
+  captcha: {
+    sitekey: "1x00000000000000000000AA",
+    verify: async (token) => token.includes("DUMMY"),
+  },
   calendar,
   origin,
   lookup:
@@ -45,4 +50,13 @@ const service = bookings({
         }),
   recipient: "info@example.org",
 });
-website(service, origin).listen(port, "127.0.0.1", () => console.log(origin));
+// Cloudflare returns the same dummy token for each test widget. Give it
+// a unique suffix here so repeated simulated sends can exercise the UI.
+const preview = {
+  request(action, body, ip) {
+    if (typeof body.captcha === "string" && body.captcha.includes("DUMMY"))
+      body.captcha += crypto.randomUUID();
+    return service.request(action, body, ip);
+  },
+};
+website(preview, origin).listen(port, "127.0.0.1", () => console.log(origin));

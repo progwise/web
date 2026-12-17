@@ -68,21 +68,27 @@ The internal web client uses http://127.0.0.1:53687/google/callback. Only the or
 
 1. Save GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET from Bitwarden in .env.local with mode 0600. Neither credential belongs in a PUBLIC_ variable. Never commit or send credential files.
 2. Run `node scripts/authorize.mjs ORGANIZER_EMAIL`, visit the printed loopback address on that computer and authorize the intended organizer. The program checks ownership and FreeBusy, then creates a private .env with a refresh token. It refuses to overwrite an existing .env.
-3. Configure Mailjet below. For local Docker testing set ORIGIN in .env to http://127.0.0.1:8080 and run `docker compose up --build`. This contacts live services. Use a controlled test address.
+3. Configure Mailjet and Turnstile below. For local Docker testing set ORIGIN in .env to http://127.0.0.1:8080 and run `docker compose up --build`. This contacts live services. Use a controlled test address.
 4. To change organizer, preserve the old account until its bookings finish, use a fresh database and authorization, update the owner in the stack and use a new secret version. A revoked grant requires reauthorization. Remove superseded credentials only after verifying the replacement.
 
 ## Transactional mail
 
 Use a verified Mailjet sender. Set MAILJET_FROM to its address and provide MAILJET_API_KEY and MAILJET_SECRET_KEY through private runtime configuration. With SECRETS_DIR set, mount both keys as files named after their variables alongside the Google credentials. Missing settings stop startup. The application uses [Mailjet Send API v3.1](https://dev.mailjet.com/docs/email-api/send-api-v3/send-api-v3-to-31) for verification, saved links, reminders and proposal notifications with click and open tracking disabled. Calendar sends meeting invitations. There is no Gmail fallback. Existing OAuth grants retain their old permissions until replaced. Authorize a Calendar-only grant before retiring the old one.
 
-Verification limits across both forms are three per address and twelve per client IP in 15 minutes, plus six per address and 48 per IP in 24 hours. Windows start with the first attempt. There is no shared application send bucket. Distributed abuse is still possible.
+## Email abuse protection
+
+Create a Managed Cloudflare Turnstile widget for the exact hostname of ORIGIN. Use separate widgets for private loopback staging and production. Keep local hostnames off the production widget. Supply TURNSTILE_SITE_KEY at runtime and mount TURNSTILE_SECRET_KEY with the other server secrets. Live startup rejects missing or test keys. The loopback preview uses a dummy widget and simulated email.
+
+The two forms load Turnstile when the visitor requests an email. Both initial sends and resends require a fresh token. Siteverify must confirm success, the configured hostname and the matching action (`code` or `project-code`). A token digest is consumed once locally for five minutes. When verification is unavailable the request fails before mail is sent.
+
+Verification limits across both forms are three per address and twelve per client IP in 15 minutes, plus six per address and 48 per IP in 24 hours. Windows start with the first attempt.
+
+The booking app allows 100 Mailjet attempts per UTC day (MAIL_DAILY_LIMIT). At most 80 can be unauthenticated verification messages. The remaining 20 (MAIL_RESERVED) are reserved for saved links, proposal notifications and reminders. Follow-ups can also use spare capacity. SQLite records attempts before delivery, including failed attempts. Restarting with the same database preserves the counter. Exhaustion returns HTTP 429 for interactive sends. Calendar invitations and other applications using the same Mailjet account are outside this limit. Monitor provider usage separately.
 
 ### Before enabling public booking
 
-Keep direct booking private until these checks pass. The current build has no CAPTCHA.
-
-- [ ] Verify a CAPTCHA on the server before either `/api/code` or `/api/project-code` can send mail. Test both endpoints directly. Missing, invalid, expired or reused tokens and verification outages must produce no email. Verify a valid challenge allows the intended message.
-- [ ] Configure a daily sending limit or volume alert for the booking sender in Mailjet. Record the threshold and responsible operator privately. Verify the limit blocks excess sends or the alert reaches the operator. An alert alone does not stop delivery.
+- [ ] Verify both forms with the live widget, including resends. Check missing, invalid, expired and replayed tokens, wrong action or hostname and provider outages.
+- [ ] Review the daily budget and monitor actual usage in Mailjet. The application cannot cap sends made directly with the key.
 - [ ] Check bounce monitoring, sender authentication (SPF, DKIM and DMARC), data processing terms and the privacy notice for the selected services.
 - [ ] Test delivery and one-time links with a controlled mailbox for both appointment types. Confirm booking, rescheduling and cancellation still work.
 

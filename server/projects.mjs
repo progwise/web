@@ -6,7 +6,7 @@ export function projects({
   run,
   one,
   all,
-  calendar,
+  mail,
   origin,
   clock,
   recipient,
@@ -112,7 +112,7 @@ export function projects({
     const de = data.lang === "de";
     const url =
       origin + (de ? "/de" : "") + "/project/?type=" + data.type + "#" + token;
-    await calendar.mail(
+    await mail(
       data.email,
       de
         ? "Ihr Gespräch mit Progwise fortsetzen"
@@ -134,7 +134,7 @@ export function projects({
   }
   async function submit(data) {
     if (data.kind === "proposal") {
-      await calendar.mail(
+      await mail(
         recipient,
         "Progwise – Written proposal request",
         [
@@ -216,7 +216,15 @@ export function projects({
           row.token,
           true,
         );
-      } catch {
+      } catch (error) {
+        if (error.mailLimit) {
+          run(
+            "UPDATE conversations SET remind=? WHERE token=?",
+            (Math.floor(clock() / day) + 1) * day,
+            row.token,
+          );
+          continue;
+        }
         console.error("Project reminder delivery failed");
       }
     }

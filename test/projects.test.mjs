@@ -49,6 +49,7 @@ function setup(t, advise, options = {}) {
   };
   const service = bookings({
     file: ":memory:",
+    captcha: { sitekey: "test", verify: async () => true },
     origin: "https://example.org",
     recipient: "info@example.org",
     advise,
@@ -69,7 +70,8 @@ function setup(t, advise, options = {}) {
     clock: () => now,
   });
   t.after(() => service.close());
-  const call = (action, body) => service.request(action, body, "local");
+  const call = (action, body) =>
+    service.request(action, { captcha: crypto.randomUUID(), ...body }, "local");
   async function code(body) {
     const { id } = await call(body.kind ? "project-code" : "code", body);
     if (body.kind === "contact") {
@@ -693,4 +695,28 @@ test("Mailjet rejects incomplete configuration and failed message statuses", asy
       /Mailjet send failed/,
     );
   }
+});
+
+test("Both verification paths share capacity and leave room for verified follow-ups", async (t) => {
+  const { call, code, messages } = setup(t, undefined, {
+    dailyMailLimit: 3,
+    mailReserve: 1,
+  });
+  const { session } = await call("confirm", await code(identity));
+  await call("code", {
+    ...identity,
+    website: "https://example.org",
+    goal: "test",
+    project: "new",
+    start: Date.parse("2026-12-16T14:30Z"),
+  });
+  await assert.rejects(code({ ...identity, email: "another@example.org" }), {
+    http: 429,
+  });
+  await call("project-submit", { ...proposal, session });
+  await assert.rejects(call("project-submit", { ...saved, session }), {
+    http: 429,
+  });
+  assert.equal(messages.length, 3);
+  assert.match(messages[2][1], /proposal/);
 });

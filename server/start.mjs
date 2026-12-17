@@ -1,3 +1,4 @@
+import { turnstile } from "./turnstile.mjs";
 import { validateStore } from "./knowledge.mjs";
 import { businessLookup } from "./business.mjs";
 import { advisor } from "./advisor.mjs";
@@ -10,6 +11,7 @@ import { readFileSync } from "node:fs";
 const env = { ...process.env };
 if (env.SECRETS_DIR) {
   for (const name of [
+    "TURNSTILE_SECRET_KEY",
     "MAILJET_API_KEY",
     "MAILJET_SECRET_KEY",
     "GOOGLE_CLIENT_ID",
@@ -58,6 +60,10 @@ const members = JSON.parse(env.BOOKING_TEAM || "[]").map(
 );
 const service = bookings({
   members,
+  captcha: turnstile(env),
+  dailyMailLimit: Number(env.MAIL_DAILY_LIMIT ?? 100),
+  mailReserve:
+    env.MAIL_RESERVED === undefined ? undefined : Number(env.MAIL_RESERVED),
   file: env.DB_PATH,
   origin,
   calendar,

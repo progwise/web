@@ -1,3 +1,4 @@
+import { challenge } from "./turnstile.js";
 const de = document.documentElement.lang === "de";
 const t = (en: string, german: string) => (de ? german : en);
 const el = (id: string) => document.getElementById(id)!;
@@ -129,14 +130,23 @@ async function run(fn: () => Promise<void>) {
   try {
     await fn();
   } catch (status) {
+    if (status === 422) {
+      const message = t(
+        "The security check failed. Please try again.",
+        "Die Sicherheitsprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      );
+      if (verify.hidden) el("status").textContent = message;
+      else showFeedback(message);
+      return;
+    }
     if (!verify.hidden && [403, 410, 429].includes(Number(status))) {
       showFeedback(
         status === 410
           ? expired
           : status === 429
             ? t(
-                "Too many requests. Wait 15 minutes before requesting a new code.",
-                "Zu viele Anfragen. Warten Sie 15 Minuten, bevor Sie einen neuen Code anfordern.",
+                "Too many requests. Please try again later.",
+                "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
               )
             : t(
                 "That code doesn’t match. Enter the latest six-digit code.",
@@ -159,8 +169,8 @@ async function run(fn: () => Promise<void>) {
             )
           : status === 429
             ? t(
-                "Too many requests. Try again in 15 minutes.",
-                "Zu viele Anfragen. Bitte versuchen Sie es in 15 Minuten erneut.",
+                "Too many requests. Try again later.",
+                "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
               )
             : status === 400
               ? t(
@@ -273,7 +283,13 @@ async function sendCode() {
     showFeedback(t("Sending a new code…", "Neuer Code wird gesendet …"));
   else
     el("status").textContent = t("Sending your code…", "Code wird gesendet …");
+  const captcha = await challenge(
+    api,
+    "code",
+    verify.hidden ? el("status") : feedback,
+  );
   const response = await api("code", {
+    captcha,
     ...fields,
     fromConversation,
     start,

@@ -1,3 +1,4 @@
+import { challenge } from "./turnstile.js";
 import { tabSession } from "./tab-session.mjs";
 import { selected, toggleTechnology } from "./technologies.mjs";
 import { emailAction } from "../../server/project-info.mjs";
@@ -174,9 +175,10 @@ async function run(fn) {
         410: t(
           "Dieser Link ist abgelaufen oder wurde schon verwendet. Wählen Sie „Persönlichen Link anfordern“, um eine neue E-Mail zu erhalten.|This link has expired or was already used. Select “Email me a private link” to get a new one.",
         ),
-        429: t(
-          "Bitte in 15 Minuten erneut versuchen.|Please try again in 15 minutes.",
+        422: t(
+          "Die Sicherheitsprüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut.|The security check failed. Please try again.",
         ),
+        429: t("Bitte versuchen Sie es später erneut.|Please try again later."),
       }[e] ||
       t(
         "Wir konnten den Vorgang nicht bestätigen. Falls Sie gerade einen Termin bestätigt haben, prüfen Sie vor einem erneuten Versuch Ihr Postfach.|We couldn’t confirm the result. If you just booked a call, check your inbox before trying again.",
@@ -274,14 +276,20 @@ function identify(values = {}) {
   add(
     "small",
     t(
-      "Wir schicken Ihnen einen persönlichen Link per E-Mail. Nach der Bestätigung nutzt OpenAI die Domain Ihrer geschäftlichen E-Mail-Adresse, um auf Ihrer Website nach passenden Gesprächsthemen zu suchen. Für die KI-Antworten verarbeitet OpenAI Ihre Nachrichten und optionalen Projektdetails. Dieser Tab merkt sich das Gespräch und Ihre Eingabe für bis zu zwei Stunden. Progwise speichert Ihre Kontaktdaten 30 Tage lang.|We’ll email you a private link. After verification, OpenAI uses your work email domain to look for relevant topics on your public website. OpenAI uses your messages and optional project details to generate AI replies. This tab remembers the conversation and your draft for up to two hours. Progwise keeps your contact details for 30 days.",
+      "Cloudflare Turnstile prüft die Anfrage auf Spam. Wir schicken Ihnen einen persönlichen Link per E-Mail. Nach der Bestätigung nutzt OpenAI die Domain Ihrer geschäftlichen E-Mail-Adresse, um auf Ihrer Website nach passenden Gesprächsthemen zu suchen. Für die KI-Antworten verarbeitet OpenAI Ihre Nachrichten und optionalen Projektdetails. Dieser Tab merkt sich das Gespräch und Ihre Eingabe für bis zu zwei Stunden. Progwise speichert Ihre Kontaktdaten 30 Tage lang.|Cloudflare Turnstile checks the request for spam. We’ll email you a private link. After verification, OpenAI uses your work email domain to look for relevant topics on your public website. OpenAI uses your messages and optional project details to generate AI replies. This tab remembers the conversation and your draft for up to two hours. Progwise keeps your contact details for 30 days.",
     ),
     f,
   );
   submit(f, t("Persönlichen Link anfordern|Email me a private link"), sendLink);
 }
 async function sendLink(data) {
-  await api("project-code", { kind: "contact", ...data, resume: token });
+  const captcha = await challenge(api, "project-code", $("message"));
+  await api("project-code", {
+    kind: "contact",
+    ...data,
+    resume: token,
+    captcha,
+  });
   clear();
   add("h2", t("Bitte prüfen Sie Ihr Postfach|Check your inbox"));
   const label = emailAction(lang, token);

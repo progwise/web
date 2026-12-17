@@ -1,3 +1,4 @@
+import { mailBudget } from "./mail-budget.mjs";
 import { team } from "./team.mjs";
 import { normalizeInfo, emailAction } from "./project-info.mjs";
 import { companyDomain } from "./business.mjs";
@@ -76,6 +77,9 @@ export function bookings({
   advise,
   lookup: lookupBusiness,
   members,
+  captcha,
+  dailyMailLimit,
+  mailReserve,
   clock = Date.now,
 }) {
   const roster = team(calendar, members);
@@ -99,11 +103,16 @@ export function bookings({
       .get(hash(bucket), clock() + window).hits;
     if (hits > count) reject(429);
   }
+  const claimMail = mailBudget(db, clock, dailyMailLimit, mailReserve);
+  function send(verification, ...args) {
+    claimMail(verification);
+    return calendar.mail(...args);
+  }
   const projectService = projects({
     run,
     one,
     all,
-    calendar,
+    mail: (...args) => send(false, ...args),
     origin,
     clock,
     recipient,
@@ -209,7 +218,8 @@ export function bookings({
     const message = de
       ? "Zypernzeit. Den Google-Meet-Link finden Sie in der Kalendereinladung.\n\nTermin verschieben oder absagen"
       : "Cyprus time. Your calendar invitation contains the Google Meet link.\n\nReschedule or cancel";
-    await calendar.mail(
+    await send(
+      false,
       email,
       "Progwise – " + subject,
       [
@@ -224,6 +234,7 @@ export function bookings({
   async function request(action, body, ip) {
     run("DELETE FROM limits WHERE expires<=?", clock());
     limit("all:" + ip, 120);
+    if (action === "captcha") return { sitekey: captcha.sitekey };
     if (action === "advisor") return { enabled: !!advise };
     if (
       [
@@ -386,6 +397,23 @@ export function bookings({
       const isProject = action === "project-code";
       const data = isProject ? projectService.validate(body) : details(body);
       limit("send:" + ip, 12);
+      const token = body.captcha;
+      if (
+        typeof token !== "string" ||
+        !token.trim() ||
+        token.length > 2048 ||
+        !(await captcha.verify(token, action))
+      )
+        reject(422);
+      // Siteverify redemption may propagate slowly. Consume once locally as well.
+      if (
+        !run(
+          "INSERT OR IGNORE INTO limits VALUES(?,?,1)",
+          hash("captcha:" + token),
+          clock() + 5 * minute,
+        ).changes
+      )
+        reject(422);
       limit("mail:" + data.email, 3);
       limit("mail-day:" + data.email, 6, day);
       limit("send-day:" + ip, 48, day);
@@ -431,7 +459,8 @@ export function bookings({
             : de
               ? "Ihre Arbeit an Kundenprojekten"
               : "how you work on client projects";
-        await calendar.mail(
+        await send(
+          true,
           data.email,
           de
             ? "Ihr persönliches Gespräch mit Progwise"
@@ -474,7 +503,8 @@ export function bookings({
           : de
             ? "für die Terminbuchung"
             : "for your booking";
-        await calendar.mail(
+        await send(
+          true,
           data.email,
           de ? "Progwise – Bestätigungscode" : "Progwise verification code",
           de

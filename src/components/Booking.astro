@@ -57,7 +57,7 @@ const title=t("Book a call","Gespräch buchen");
             <label>{t("Company or trading name","Unternehmen oder Geschäftsname")}<input name="company" autocomplete="organization" required maxlength="160"/></label>
             <label>{t("Company or professional website","Unternehmenswebsite oder Portfolio")}<input name="website" type="url" autocomplete="url" placeholder="https://" required maxlength="300"/></label>
             <label><span id="goal-label">{t("What would you like to achieve by talking to us?","Was möchten Sie mit dem Gespräch erreichen?")}</span><textarea name="goal" rows="3" maxlength="900" required></textarea></label>
-            <p>{t("We’ll email you a code to verify your address. The time is reserved only after confirmation.","Wir senden Ihnen einen Code per E-Mail. Erst mit der Bestätigung ist der Termin reserviert.")}</p>
+            <p>{t("Cloudflare Turnstile checks the request for spam. We’ll email you a code to verify your address. The time is reserved only after confirmation.","Cloudflare Turnstile prüft die Anfrage auf Spam. Wir senden Ihnen einen Code per E-Mail. Erst mit der Bestätigung ist der Termin reserviert.")}</p>
           </div>
           <button id="submit">{t("Send verification code","Bestätigungscode senden")}</button>
         </form>

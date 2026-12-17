@@ -34,12 +34,14 @@ function setup(t) {
   let time = now;
   const service = bookings({
     file: ":memory:",
+    captcha: { sitekey: "test", verify: async () => true },
     calendar,
     origin: "https://example.org",
     clock: () => time,
   });
   t.after(() => service.close());
-  const call = (action, body = {}) => service.request(action, body, "local");
+  const call = (action, body = {}) =>
+    service.request(action, { captcha: crypto.randomUUID(), ...body }, "local");
   const code = async (data = form) => {
     const { id } = await call("code", data);
     return { id, code: messages.at(-1)[2].slice(0, 6) };
@@ -563,7 +565,11 @@ test("Verification shares a daily recipient limit across flows, without global l
   for (let i = 0; i < 61; i++)
     await service.request(
       "project-code",
-      { ...chat, email: "test" + i + "@example.org" },
+      {
+        ...chat,
+        captcha: crypto.randomUUID(),
+        email: "test" + i + "@example.org",
+      },
       "ip" + i,
     );
   advance(day);
