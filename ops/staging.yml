@@ -1,0 +1,8 @@
+# Merge with production.yml under a different stack name. No public ingress.
+version: "3.8"
+services:
+  web:
+    environment:
+      ORIGIN: http://127.0.0.1:4388
+      TRUST_PROXY: "0"
+      TRUSTED_PROXY: ""

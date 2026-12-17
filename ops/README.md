@@ -1,36 +1,73 @@
-# Production on Swarm
+# Operating www.progwise.net
 
-The production origin is `https://www.progwise.net`. The base stack has no published port, public proxy network or routing labels. Deploying a new image does not switch traffic. Keep Pages running during acceptance.
+The live site runs on Hetzner Docker Swarm. Cloudflare proxies `www`. The apex redirects to `www` separately. GitHub Pages still builds a static fallback with hosted booking links. Luma handles workshop registration in both builds.
 
-## Provisioning
+## Request and data flow
 
-Use a trusted manager and deploy `ops/production.yml` as `progwise-prod`. Render with `docker stack config` privately. Its output contains account configuration. Never include it in CI logs.
+```mermaid
+flowchart TD
+  Visitor --> CF[Cloudflare DNS and proxy]
+  CF -->|HTTPS with authenticated origin pulls| Caddy[Caddy and Let's Encrypt]
+  Caddy --> Gateway[NGINX gateway]
+  Gateway -->|tasks.web on private overlay| Web[Astro output and Node booking API]
+  Web --> DB[(SQLite on pinned worker)]
+  Web --> Turnstile
+  Web --> Calendar[Google Calendar and Meet]
+  Web --> Mailjet
+  Web --> AI[OpenAI Responses, vector search and domain lookup]
+  Visitor -->|Workshop registration| Luma
+  DB --> Snapshot[Worker online snapshot]
+  Snapshot -->|age encryption| R2[Private EU R2 bucket]
+  Snapshot --> Status[Run status and timestamps]
+  Monitor[Manager monitor] -->|Poll every minute| Status
+  Monitor -->|Failure or missing run| Mailjet
+  Actions[GitHub Actions] --> GHCR
+  Actions -->|Restricted SSH command| Manager[Swarm manager]
+  Manager -->|Update web image by digest| Web
+  GHCR -->|Image pull| Web
+```
 
-- Supply IMAGE by digest and WORKER as a stable node hostname. For a locally loaded bootstrap image use a unique commit tag and `docker stack deploy --resolve-image never`.
-- Supply the team JSON, owner, sender, Turnstile site key, allowed business domains and vector store ID through the manager environment. Map each SECRET_* variable to an existing external Swarm secret name. Keep the actual mappings, roster and provisioning scripts private.
-- Production intentionally enables AI preparation. The OpenAI key and vector store are required. Visitors can choose a time without completing the preparation questions. The private smoke check requires the advisor to be enabled.
-- Use one replica on the pinned worker. The local volume `progwise-prod_data` holds SQLite state. Moving to a different worker requires restoring that volume first. Stop-first updates avoid concurrent writers and cause a brief interruption.
-- Before ingress, pipe `ops/smoke.mjs` to `docker exec -i CONTAINER node --input-type=module` on the worker. This tests localhost with the configured HTTPS Origin, including live Calendar availability, without sending mail. It assumes the private proxy setting.
+The manager schedules services. One worker hosts the only web replica and its local volume. A worker outage interrupts bookings. Scheduling the task on a different node without restoring the volume can start an empty database. Pin placement and keep updates stop-first. The application starts maintenance on startup, even without public ingress.
 
-## Release contract
+## Start here
 
-The Booking checks workflow tests pull requests. A push to main runs the checks again, publishes the commit image with the Buildx container driver, verifies the digest resolves in GHCR and passes that digest to a serialized production job. Superseded commits are skipped. The Pages workflow remains independent.
+| Task | Procedure |
+| --- | --- |
+| Verify the public service | Run `node ops/smoke.mjs` with Node 22.23 or later |
+| Rebuild infrastructure, stage a change or roll back | [Deployment](DEPLOY.md) |
+| Investigate a backup alert, restore SQLite or replace a worker | [Recovery](RECOVERY.md) |
+| Transfer access, rotate credentials or check costs | [Access inventory](ACCESS.md) |
+| Understand reservations, consent, email and cancellations | [Booking behavior](../BOOKING.md) |
 
-Limit the production environment to the main branch. Store DEPLOY_HOST (user@host), DEPLOY_KNOWN_HOSTS (verified host key) and DEPLOY_KEY (dedicated SSH private key) there. The manager must allow SSH from the runner. Install the matching public key with OpenSSH restrict and a fixed forced command. Rotate by checking the new key before removing the old one.
+The smoke test checks seven routes, cross-origin rejection, advisor configuration and a Calendar availability response. Zero available times can be legitimate. It consumes API requests and sends no messages. A passing result does not verify delivery, AI generation, a live CAPTCHA or a real booking.
 
-The private command accepts only `check` or `deploy sha256:<64 lowercase hex characters>`. It locks deployments, reads a short-lived package read token from stdin, uses temporary Docker credentials, and updates only `progwise-prod_web` to `ghcr.io/progwise/web` at that digest. It verifies the final digest and completed update state. A rollback must fail the job. Verify the first main run has package write and read access. Retain the running and previous images on the worker. For recovery on an empty worker, authenticate again to pull the selected digest.
+## First checks during an incident
 
-## Recovery and cutover
+On the manager, run these read-only commands in a private terminal.
 
-- Check `docker service ps progwise-prod_web` and the update status. Swarm rolls back failed tasks during the three-minute monitor window. To revert an otherwise healthy bad release, use `docker service rollback progwise-prod_web` after checking the previous spec and schema compatibility. Image rollback does not revert data. Revert the corresponding Git change before another release.
-- A private cron job on the pinned worker snapshots SQLite daily using its online backup API, verifies integrity and retains seven days locally. Provision this job separately on any replacement worker. Check the worker account’s crontab for the script and confirm its snapshot directory before recovery. Monitor snapshot age and the progwise-prod system log. Before opening bookings, confirm a snapshot from the last 24 hours exists, arrange encrypted off-host copies and restore a fresh copy into an isolated database. Require `PRAGMA integrity_check` to return `ok` and verify the booking tables. To restore, stop writes by scaling to zero, preserve the current volume, check the snapshot in isolation, then restore it as bookings.sqlite in a clean volume with UID 1000 and no stale WAL or SHM files. Reconcile Calendar and queued mail before resuming.
-- Before changing DNS, configure TLS and a restricted proxy path. Use the gateway setup below. Follow [the proxy checklist](../BOOKING.md#deployment-and-proxy). Verify both hostnames, the apex redirect to www, two client addresses, Turnstile, mail links, both booking flows, cancellation and reminders. Coordinate retirement of any overlapping booking schedules. Keep Luma for workshops.
+```sh
+docker node ls
+docker stack services progwise-prod
+docker service ps progwise-prod_web
+docker service inspect progwise-prod_web --format '{{json .UpdateStatus}}'
+docker stack services progwise-monitor
+docker service logs --tail 30 progwise-monitor_watch
+```
 
-## Swarm gateway at cutover
+| Symptom | Check first |
+| --- | --- |
+| Cloudflare TLS error | Caddy certificate and renewal logs, port 80 challenge routing, matching SNI and Cloudflare Origin Pull CA. Direct origin requests without a client certificate should fail. |
+| Static pages work, API returns 403 | Exact HTTPS Origin, POST and JSON. Check `tasks.gateway` from the web task, direct routing to `tasks.web` and a single valid client IP. Check Turnstile hostname and action for verification failures. |
+| 502 after rollout | Check worker health and task DNS. A brief gap is possible during a stop-first update. Roll back a persistent failure. |
+| No times or a 503 | Check Google grant, calendar access, free/busy including buffers, local reservations and system time. The container health check only tests the homepage. |
+| Missing mail | Identify the sender. Mailjet handles verification and reminders. Google handles invitations and cancellations. Check address limits, daily budget, delivery events and suppression lists. |
+| AI unavailable or generic answers | Check advisor model access, project quota, vector store permissions, indexed documents and language. Domain lookup uses a separate request. |
+| Missing backup or monitor | Check both nodes and the last verified object using [Recovery](RECOVERY.md). |
 
-Keep the private default `PROXY_PEER=127.0.0.1` until the gateway is ready. Image updates alone do not change the service environment.
+Keep service dumps, logs, personal links and rendered stacks out of issues, CI artifacts and screenshots. Share sanitized errors and timestamps.
 
-1. Add a dedicated proxy service named `gateway` in the same stack. Connect only this service and `web` to the private overlay. Keep the application port unpublished. Restrict gateway ingress to the trusted edge and overwrite X-Real-IP with one verified client IP.
-2. Route directly to `tasks.web:8080` with dynamic DNS refresh to preserve the gateway task’s source address. Avoid a routing mesh or service VIP between these tasks. Set `PROXY_PEER=tasks.gateway` and redeploy the stack with the approved image digest.
-3. The application resolves `tasks.gateway` on each API request. It rejects peers absent from the current IPv4 answers and fails closed on lookup errors. Verify the gateway peer address against the DNS answers from the application task.
-4. Before DNS cutover, test the API through the gateway from two clients, then replace the gateway task and repeat. Confirm direct requests with forged headers fail. Monitor the API through the gateway after cutover, since the homepage health check cannot detect proxy failures.
+## What changes on merge
+
+The [release workflow](../.github/workflows/booking.yml) updates the web image. It does **not** install these host scripts, apply stack changes, rotate credentials or edit DNS. These are portable versions of the operational scripts. To adopt a change, compare with the installed version, test privately, record the approved revision in the private inventory and deploy the relevant component separately. Never replace a live worker's uploader without its matching snapshot script and endpoint file.
+
+Run `ops/check.sh` with Bash, Docker CLI and Python 3.11+ for offline template and alert tests. On Linux run `ops/backup/test.sh` with Node 22.23+, age, Python 3.11+, util-linux and coreutils. It uses temporary data, local stand-ins for Docker and R2, and real SQLite and age. No production credentials are needed.
