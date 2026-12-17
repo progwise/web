@@ -26,6 +26,10 @@ python3 ops/backup/restore.py "$PRIVATE_DIR/test.sqlite.age" --identity "$IDENTI
 
 5. Run `~/.progwise-prod-tools/daily` on the worker. Check `~/.progwise-prod-tools/last-upload` and confirm the matching object in R2. Run an authorized production restore check below. Use `ops/backup/schedule.sh` on a new worker. It refuses to duplicate a pre-existing backup schedule. For upgrades check the existing job calls the new wrapper once per day. Verify `crontab -l`, `systemctl is-active cron` and the next scheduled upload.
 
+The installer saves the absolute path of age in `~/.progwise-prod-tools/age.path` so cron uses the same executable. Rerun the installer if age moves.
+
+Both local and off-site snapshots expire after seven days to limit retention of personal data. If a mistaken deletion or logical corruption goes unnoticed for a week, every remaining copy may already contain the error.
+
 The snapshot script runs the SQLite online backup API in the healthy application task, checks integrity and retains seven days of local snapshots in `~/.progwise-prod-backups`. Local snapshots are **plaintext**. Limit access and protect storage. The uploader encrypts the exact snapshot with age, uploads the UTC timestamped archive, downloads it for a byte comparison and records the name and ciphertext SHA-256. A successful upload check alone cannot prove the identity still works.
 
 ## Alerts

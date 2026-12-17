@@ -23,7 +23,7 @@ Supply these in the relevant operator shell. Use a protected vault or owner-only
 | --- | --- |
 | Web manager | `IMAGE` is the approved GHCR digest reference. `WORKER` is the Docker node hostname. `BOOKING_TEAM`, `CALENDAR_OWNER`, `BUSINESS_DOMAINS`, `OPENAI_VECTOR_STORE_ID`, `MAILJET_FROM`, `TURNSTILE_SITE_KEY` come from [booking setup](../BOOKING.md). |
 | Swarm | `SECRET_DIR` is an absolute private directory containing the files below. Export the versioned **names** of the external Swarm secrets as the matching variables. |
-| Gateway | `EDGE_NETWORK` is the actual Caddy overlay name. `GATEWAY_CONFIG` is a fresh Docker config name. `ORIGIN_CA_FILE` points to the verified public Origin Pull CA certificate. Fresh edge bootstrap also needs `CADDY_PROXY_IMAGE` and `MANAGER`. |
+| Gateway | `EDGE_NETWORK` is the actual Caddy overlay name. `GATEWAY_CONFIG` is a fresh Docker config name. `ORIGIN_CA_FILE` points to the verified public Origin Pull CA certificate. The [internal TLS setup](DEPLOY.md#internal-gateway-certificates) lists the five versioned Swarm secret references. Record their expiry and renewal owner. Fresh edge bootstrap also needs `CADDY_PROXY_IMAGE` and `MANAGER`. |
 | Alerts | `MANAGER` and `WORKER` are node hostnames. `MANAGER_HOME` and `WORKER_HOME` are absolute service-account directories. Set `MAILJET_FROM`, `ALERT_TO`, both Mailjet secret references and a fresh `MONITOR_VERSION`. |
 | Worker | EU bucket endpoint, public age recipient and scoped curl credential file as described in [Recovery](RECOVERY.md). |
 | GitHub production environment | `DEPLOY_HOST`, `DEPLOY_KEY` and `DEPLOY_KNOWN_HOSTS` as described in [Deployment](DEPLOY.md). |

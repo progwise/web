@@ -43,8 +43,13 @@ exit 1
 STUB
 printf '#!/bin/bash\nexit 0\n' > "$tmp/bin/logger"
 chmod 700 "$tmp/bin/"*
-./install.sh
-"$tools/daily"
+# Only the installer sees the manual install. Cron must use the pinned path.
+mkdir "$tmp/manual" "$tmp/cron"
+ln -s "$(command -v age)" "$tmp/manual/age"
+ln -s /bin/false "$tmp/cron/age"
+PATH="$tmp/manual:$PATH" ./install.sh
+test "$(cat "$tools/age.path")" = "$tmp/manual/age"
+PATH="$tmp/cron:$PATH" "$tools/daily"
 read -r name digest < "$tools/last-upload"
 test "$digest" = "$(sha256sum "$tmp/object" | cut -d' ' -f1)"
 plain=$(sha256sum "$HOME/.progwise-prod-backups/${name%.age}" | cut -d' ' -f1)

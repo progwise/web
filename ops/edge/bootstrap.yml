@@ -3,6 +3,16 @@ version: "3.8"
 services:
   caddy:
     image: ${CADDY_PROXY_IMAGE:?supply a reviewed caddy-docker-proxy image digest}
+    secrets:
+      - source: edge_ca_pem
+        target: ca.pem
+        mode: 0400
+      - source: edge_caddy_pem
+        target: caddy.pem
+        mode: 0400
+      - source: edge_caddy_key
+        target: caddy.key
+        mode: 0400
     networks: [edge]
     ports:
       - "80:80"
@@ -22,3 +32,13 @@ networks:
     name: ${EDGE_NETWORK:?required}
 volumes:
   certificates:
+secrets:
+  edge_ca_pem:
+    external: true
+    name: ${EDGE_CA_PEM:?required}
+  edge_caddy_pem:
+    external: true
+    name: ${EDGE_CADDY_PEM:?required}
+  edge_caddy_key:
+    external: true
+    name: ${EDGE_CADDY_KEY:?required}

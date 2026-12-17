@@ -12,7 +12,11 @@ done
 for binary in flock timeout docker logger curl python3 sha256sum cmp; do
   command -v "$binary" >/dev/null
 done
-[[ -x "$tools/usr/bin/age" ]] || command -v age >/dev/null
+age_bin="$tools/usr/bin/age"
+if [[ ! -x "$age_bin" ]]; then age_bin=$(type -P age); fi
+[[ $age_bin == /* && -f $age_bin && -x $age_bin ]] || exit 1
+printf '%s\n' "$age_bin" > "$tools/age.path.tmp"
+mv "$tools/age.path.tmp" "$tools/age.path"
 install -m 700 snapshot.sh "$HOME/.progwise-prod-backup"
 install -m 700 upload.sh "$tools/upload"
 install -m 700 daily.sh "$tools/daily"

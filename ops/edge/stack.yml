@@ -3,6 +3,16 @@ services:
   gateway:
     image: nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
     entrypoint: ["nginx","-g","daemon off;"]
+    secrets:
+      - source: edge_ca_pem
+        target: ca.pem
+        mode: 0400
+      - source: edge_gateway_pem
+        target: gateway.pem
+        mode: 0400
+      - source: edge_gateway_key
+        target: gateway.key
+        mode: 0400
     networks: [private, caddy]
     configs:
       - source: gateway_config
@@ -14,7 +24,13 @@ services:
         caddy.tls.client_auth.mode: "require_and_verify"
         caddy.tls.client_auth.trust_pool: "inline"
         caddy.tls.client_auth.trust_pool.trust_der: "${ORIGIN_CA_DER:?required}"
-        caddy.reverse_proxy: "{{upstreams 8080}}"
+        caddy.reverse_proxy: "{{upstreams 8443}}"
+        caddy.reverse_proxy.header_up: "Host www.progwise.net"
+        caddy.reverse_proxy.transport: "http"
+        caddy.reverse_proxy.transport.tls: ""
+        caddy.reverse_proxy.transport.tls_server_name: "www.progwise.net"
+        caddy.reverse_proxy.transport.tls_trust_pool: "file /run/secrets/ca.pem"
+        caddy.reverse_proxy.transport.tls_client_auth: "/run/secrets/caddy.pem /run/secrets/caddy.key"
         caddy_ingress_network: "${EDGE_NETWORK:?required}"
       placement:
         constraints: ["node.hostname == ${WORKER:?required}"]
@@ -33,3 +49,13 @@ networks:
   private:
     external: true
     name: progwise-prod_private
+secrets:
+  edge_ca_pem:
+    external: true
+    name: ${EDGE_CA_PEM:?required}
+  edge_gateway_pem:
+    external: true
+    name: ${EDGE_GATEWAY_PEM:?required}
+  edge_gateway_key:
+    external: true
+    name: ${EDGE_GATEWAY_KEY:?required}

@@ -7,8 +7,8 @@ flock -w 30 9
 export LC_ALL=C
 url=$(cat endpoint)
 [[ $url =~ ^https://[a-f0-9]{32}\.eu\.r2\.cloudflarestorage\.com/[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]] || exit 64
-age_bin=age
-if [[ -x ./usr/bin/age ]]; then age_bin=./usr/bin/age; fi
+age_bin=$(cat age.path)
+[[ $age_bin == /* && -f $age_bin && -x $age_bin ]] || exit 1
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 case "${1:-}" in
