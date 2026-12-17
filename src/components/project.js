@@ -300,8 +300,8 @@ async function sendLink(data) {
   add(
     "p",
     de
-      ? `Wir haben den Link an ${data.email} geschickt. Klicken Sie in der E-Mail auf „${label}“. Anschließend können Sie Ihren Termin wählen.`
-      : `We sent an email to ${data.email}. Select “${label}” in the email. You can then choose a time for your call.`,
+      ? `Wir haben den Link an ${data.email} geschickt. Klicken Sie in der E-Mail auf „${label}“. Wählen Sie dann im Browser „Gespräch beginnen“.`
+      : `We sent an email to ${data.email}. Select “${label}” in the email. Then select “Start conversation” in your browser.`,
   );
   add(
     "p",
@@ -326,11 +326,6 @@ async function sendLink(data) {
 }
 async function openChat(fragment) {
   const match = /^#start=([a-f0-9]{40})\.([a-f0-9]{40})$/.exec(fragment);
-  // A preloaded email preview must not redeem the link before the tab is visible.
-  while (document.visibilityState === "hidden")
-    await new Promise((resolve) =>
-      document.addEventListener("visibilitychange", resolve, { once: true }),
-    );
   try {
     removeHash();
     if (!match) throw 410;
@@ -379,6 +374,7 @@ async function openChat(fragment) {
 }
 
 function removeHash() {
+  $("language").hash = "";
   token = "";
   history.replaceState(null, "", location.pathname + location.search);
 }
@@ -988,7 +984,31 @@ window.addEventListener("hashchange", () => {
   if (location.hash.startsWith("#start=")) location.reload();
 });
 if (location.hash.startsWith("#start=")) {
-  run(() => openChat(location.hash));
+  // Opening or previewing an email link must never redeem it.
+  const fragment = location.hash;
+  $("language").hash = fragment;
+  add("h2", t("Willkommen!|Welcome!"));
+  add(
+    "p",
+    type === "company"
+      ? t(
+          "Bereiten wir gemeinsam Ihren Termin vor. Wir fragen kurz nach Ihrer Software und was Sie verändern möchten.|Let’s prepare for your call. We’ll ask about your software and what you’d like to change.",
+        )
+      : t(
+          "Bereiten wir gemeinsam Ihren Termin vor. Wir fragen kurz nach Ihrem Kundenprojekt und wo Sie Unterstützung brauchen.|Let’s prepare for your call. We’ll ask about your client project and where you need support.",
+        ),
+  );
+  add(
+    "p",
+    t(
+      "Mit „Gespräch beginnen“ bestätigen Sie Ihre E-Mail-Adresse. Einen Termin wählen Sie später.|Selecting “Start conversation” confirms your email address. You’ll choose a time later.",
+    ),
+  );
+  button(
+    t("Gespräch beginnen|Start conversation"),
+    () => openChat(fragment),
+    "primary",
+  );
 } else {
   const state = tab.load(token);
   if (state) run(() => restore(state));
