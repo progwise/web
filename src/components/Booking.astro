@@ -37,10 +37,11 @@ const title=t("Book a call","Gespräch buchen");
         <form id="choose" hidden>
           <label><span id="timezone"></span><select name="start" required></select></label>
           <div id="fields">
-            <label>{t("Is this a new project or existing software?","Geht es um ein neues Projekt oder um bestehende Software?")}
+            <label>{t("Project type","Art des Projekts")}
               <select name="project" required>
                 <option value="">{t("Select a starting point","Bitte auswählen")}</option>
                 <option value="existing">{t("Existing software","Bestehende Software")}</option>
+                <option value="migration">{t("Migration to a new stack","Migration auf einen neuen Stack")}</option>
                 <option value="new">{t("A new project","Ein neues Projekt")}</option>
               </select>
             </label>

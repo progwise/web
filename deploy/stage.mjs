@@ -1,3 +1,4 @@
+import { validateStore } from "../server/knowledge.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
@@ -35,7 +36,12 @@ for (const field of ["CLIENT_ID", "CLIENT_SECRET", "REFRESH_TOKEN"]) {
 const aiVersion = process.argv[4];
 if (aiVersion && !/^[a-z0-9-]+$/.test(aiVersion))
   throw Error("Invalid AI secret version");
+let store = "";
 if (aiVersion) {
+  store = validateStore(
+    process.env.OPENAI_VECTOR_STORE_ID ??
+      parseEnv(readFileSync(".env.local", "utf8")).OPENAI_VECTOR_STORE_ID,
+  );
   const name = "progwise_web_openai_" + aiVersion;
   if (!existing.includes(name)) {
     const key = parseEnv(readFileSync(".env.local", "utf8")).OPENAI_API_KEY;
@@ -54,10 +60,12 @@ const config = spawnSync("docker", ["stack", "config", ...files], {
     ...process.env,
     IMAGE: "progwise-web:" + tag,
     VERSION: version,
+    OPENAI_VECTOR_STORE_ID: store,
     AI_VERSION: aiVersion ?? "",
-    BUSINESS_DOMAINS: aiVersion && existsSync(".env.local")
-      ? (parseEnv(readFileSync(".env.local", "utf8")).BUSINESS_DOMAINS ?? "")
-      : "",
+    BUSINESS_DOMAINS:
+      aiVersion && existsSync(".env.local")
+        ? (parseEnv(readFileSync(".env.local", "utf8")).BUSINESS_DOMAINS ?? "")
+        : "",
   },
   encoding: "utf8",
 });

@@ -142,10 +142,15 @@ for (const action of [
 }
 test("Model input omits form fields, masks common contacts, and never enables actions", async () => {
   const expected = {
-    choices: ["A", "B", "C"],
-    insight: "Practical test.",
-    followUp: "Why?",
-    mode: "discover",
+    stage: "existing",
+    covered: ["goal"],
+    question: "Welche Programmiersprachen?",
+    stackInput: true,
+    technologies: ["Python"],
+    choices: [],
+    conversationStage: "B",
+    skipTechnical: false,
+    done: false,
     focus: "technical",
     brief: "Context",
   };
@@ -171,12 +176,10 @@ test("Model input omits form fields, masks common contacts, and never enables ac
   assert.equal(sent.store, false);
   assert.equal(sent.tools, undefined);
   assert.doesNotMatch(sent.input, /example.org|123|Guest/);
-  assert.equal(result.question, "Practical test. Why?");
+  assert.match(result.question, /Programmiersprachen/);
   assert.equal(result.ready, false);
-  assert.deepEqual(result.choices, expected.choices);
-  expected.insight = "";
-  assert.equal((await advise(saved)).question, "Why?");
-  expected.choices = [];
+  assert.ok(result.choices.includes("Python"));
+  expected.stage = "invalid";
   await assert.rejects(advise(saved));
 });
 test("An explicit request gets a proposal option before more discovery questions", () => {
@@ -531,4 +534,92 @@ test("An enabled specialist uses their own calendar through rescheduling and can
   assert.equal(events.length, 0);
   assert.equal(inserted.length, 6);
   assert.deepEqual(removed.sort(), inserted.map((x) => x.id).sort());
+});
+
+test("Reload recovers only the verified contact without extending the two-hour expiry", async (t) => {
+  const { call, code, advance, messages } = setup(t);
+  const { session, contact, expires } = await call(
+    "confirm",
+    await code(identity),
+  );
+  assert.ok(Number.isFinite(expires));
+  await assert.rejects(call("project-session", { session: "invalid" }), {
+    http: 401,
+  });
+  advance(119 * 60000);
+  assert.deepEqual(
+    await call("project-session", { session, email: "other@example.org" }),
+    { contact },
+  );
+  advance(60000);
+  await assert.rejects(call("project-session", { session }), { http: 401 });
+  assert.equal(messages.length, 1);
+});
+
+test("Only a new visitor question can add an answer to the next intake prompt", async (t) => {
+  let latest;
+  const question = "Wie ist denn der Progwise Prozess genau definiert ?";
+  const answer = "Wir vereinbaren vorab, wie wir das Ergebnis prüfen.";
+  const note = {
+    focus: "technical",
+    stage: "unknown",
+    covered: [],
+    skipTechnical: false,
+    done: false,
+    brief: "Projekt offen",
+    conversationStage: "A",
+    question: answer,
+    choices: [],
+    technologies: [],
+  };
+  const advise = advisor("example", async (url, options) => {
+    const body = JSON.parse(options.body);
+    latest = JSON.parse(body.input).latest;
+    const draft = body.instructions.includes("prior draft")
+      ? { ...note, question: "Was ist der Grund für den Wechsel?" }
+      : note;
+    return Response.json({
+      output: [
+        { content: [{ type: "output_text", text: JSON.stringify(draft) }] },
+      ],
+    });
+  });
+  const { call, code } = setup(t, advise);
+  const { session } = await call("confirm", await code(identity));
+  const turns = [
+    {
+      question: "Wo steht das Kundenprojekt gerade?",
+      answer: question,
+      choice: -1,
+    },
+  ];
+  const discuss = () =>
+    call("discuss", { lang: "de", type: "developer", turns, session });
+  const first = await discuss();
+  assert.ok(first.question.startsWith(answer));
+  note.stage = "migration";
+  const migration = "Bestehende Software auf einen neuen Stack migrieren";
+  turns.push({ question: first.question, answer: migration, choice: 3 });
+  // Simulate the model repeating the earlier answer, even with an incorrect attribution.
+
+  assert.equal(
+    (await discuss()).question,
+    "Was ist der Grund für den Wechsel?",
+  );
+  assert.equal(latest.selected, true);
+  turns.at(-1).choice = -1;
+
+  assert.equal(
+    (await discuss()).question,
+    "Was ist der Grund für den Wechsel?",
+  );
+  assert.equal(latest.selected, false);
+  turns.push({
+    question: "Was ist der Grund für den Wechsel?",
+    answer: "Wie läuft die Freigabe ab?",
+    choice: -1,
+  });
+
+  note.question = "Die Bereitstellung wird separat freigegeben.";
+  assert.ok((await discuss()).question.startsWith(note.question));
 });

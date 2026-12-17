@@ -364,7 +364,7 @@ for (const lang of ["en", "de"])
   }
 
 for (const type of ["company", "developer"])
-  for (const project of ["existing", "new"])
+  for (const project of ["existing", "new", "migration"])
     for (const callLanguage of ["en", "de"]) {
       test(
         [
@@ -391,8 +391,13 @@ for (const type of ["company", "developer"])
           );
           const record = await call("confirm", credentials);
           const meeting = [...events.values()].find((e) => e.attendees);
+          const migration = [
+            "Migration to a new technology stack",
+            "Migration auf einen neuen Technologie-Stack",
+          ];
           const headings = {
             company: {
+              migration,
               existing: [
                 "Taking over existing software",
                 "Bestehende Software übernehmen",
@@ -403,6 +408,7 @@ for (const type of ["company", "developer"])
               ],
             },
             developer: {
+              migration,
               existing: [
                 "Introducing the process in an existing client project",
                 "Den Prozess in einem bestehenden Kundenprojekt einführen",

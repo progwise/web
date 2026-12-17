@@ -1,3 +1,5 @@
+import { tabSession } from "./tab-session.mjs";
+import { selected, toggleTechnology } from "./technologies.mjs";
 import { emailAction } from "../../server/project-info.mjs";
 import {
   chatContext,
@@ -19,6 +21,8 @@ const panel = $("panel"),
   thread = $("thread"),
   composer = $("compose"),
   text = composer.querySelector("textarea");
+text.id ||= "project-message";
+const defaultPlaceholder = text.placeholder;
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const fmt = new Intl.DateTimeFormat(de ? "de-DE" : "en-GB", {
   dateStyle: "full",
@@ -36,6 +40,59 @@ let contact = {},
   reply = null,
   prompt = "",
   busy = false;
+const tab = tabSession(lang, type);
+let expires = 0;
+let expiryTimer;
+function setExpiry(time) {
+  clearTimeout(expiryTimer);
+  expires = time;
+  expiryTimer = setTimeout(
+    () => {
+      tab.clear();
+      expires = 0;
+    },
+    Math.max(0, time - Date.now()),
+  );
+}
+function checkpoint() {
+  if (!session || !expires) return;
+  tab.save({
+    session,
+    expires,
+    token,
+    turns,
+    info,
+    website,
+    intro,
+    reply,
+    draft: text.value,
+  });
+}
+async function restore(state) {
+  // Never render stored project or contact data until the server verifies the session.
+  const verified = await api("project-session", {
+    session: state.session,
+  }).catch((error) => {
+    if (error !== 401)
+      button(t("Erneut versuchen|Try again"), () => {
+        panel.replaceChildren();
+        return restore(state);
+      });
+    throw error;
+  });
+  session = state.session;
+  setExpiry(state.expires);
+  contact = verified.contact;
+  token = state.token;
+  turns = state.turns;
+  info = state.info;
+  website = state.website;
+  intro = state.intro;
+  reply = state.reply;
+  text.value = state.draft;
+  chat();
+  text.dispatchEvent(new Event("input"));
+}
 $("language").search = "?type=" + type;
 function add(tag, value = "", parent = panel) {
   const node = document.createElement(tag);
@@ -149,7 +206,13 @@ function reveal(node) {
   });
 }
 function identify(values = {}) {
+  tab.clear();
   session = "";
+  expires = 0;
+  pending = false;
+  text.value = "";
+  text.style.height = "";
+
   clear();
   thread.replaceChildren();
   add(
@@ -168,10 +231,10 @@ function identify(values = {}) {
         )
       : type === "company"
         ? t(
-            "Ob Sie neu starten oder bestehende Software übernehmen möchten – wir klären gemeinsam, wie Sie selbst über Änderungen entscheiden und sie umsetzen können.|Whether you’re starting from scratch or taking over existing software, we’ll look at how you can decide what changes and make those changes yourself.",
+            "Damit wir uns auf das Gespräch vorbereiten können, fragen wir kurz nach Ihrer Software und der Unterstützung, die Sie brauchen. Technische Fragen können Sie überspringen.|To prepare for the call, we’ll ask a few questions about your software and the support you need. You can skip technical questions.",
           )
         : t(
-            "An einer Änderung aus Ihrem Kundenprojekt zeigen wir, wie Anforderungen, KI-gestützte Umsetzung und unabhängige Prüfung zusammenspielen.|We’ll use a change from one of your client projects to explore how requirements, AI-assisted development and independent review fit together.",
+            "Damit wir uns auf das Gespräch vorbereiten können, fragen wir kurz nach Ihrem Kundenprojekt, den eingesetzten Technologien und Ihrem Anliegen. Technische Fragen können Sie überspringen.|To prepare for the call, we’ll ask about your client project, the technologies involved and what you need. You can skip technical questions.",
           ),
   );
   if (!token)
@@ -211,7 +274,7 @@ function identify(values = {}) {
   add(
     "small",
     t(
-      "Wir schicken Ihnen einen persönlichen Link per E-Mail. Nach der Bestätigung nutzt OpenAI die Domain Ihrer geschäftlichen E-Mail-Adresse, um auf Ihrer Website nach passenden Gesprächsthemen zu suchen. Für die KI-Antworten verarbeitet OpenAI Ihre Nachrichten und optionalen Projektdetails. Progwise speichert Ihre Kontaktdaten 30 Tage lang.|We’ll email you a private link. After verification, OpenAI uses your work email domain to look for relevant topics on your public website. OpenAI uses your messages and optional project details to generate AI replies. Progwise keeps your contact details for 30 days.",
+      "Wir schicken Ihnen einen persönlichen Link per E-Mail. Nach der Bestätigung nutzt OpenAI die Domain Ihrer geschäftlichen E-Mail-Adresse, um auf Ihrer Website nach passenden Gesprächsthemen zu suchen. Für die KI-Antworten verarbeitet OpenAI Ihre Nachrichten und optionalen Projektdetails. Dieser Tab merkt sich das Gespräch und Ihre Eingabe für bis zu zwei Stunden. Progwise speichert Ihre Kontaktdaten 30 Tage lang.|We’ll email you a private link. After verification, OpenAI uses your work email domain to look for relevant topics on your public website. OpenAI uses your messages and optional project details to generate AI replies. This tab remembers the conversation and your draft for up to two hours. Progwise keeps your contact details for 30 days.",
     ),
     f,
   );
@@ -262,6 +325,7 @@ async function openChat(fragment) {
     const result = await api("confirm", { id: match[1], code: match[2] });
     contact = result.contact;
     session = result.session;
+    setExpiry(result.expires);
     info = {};
     website = "";
     turns = [];
@@ -274,6 +338,19 @@ async function openChat(fragment) {
       info = saved.info ?? {};
       token = result.resume;
       if (turns[0]?.key === "topic") intro = { question: turns[0].question };
+      if (chatContext(turns, lang).project.length) {
+        const restored = await prepareNote().catch(() => null);
+        if (restored?.question)
+          reply =
+            turns.at(-1)?.key === "continue" && restored.continuation
+              ? {
+                  ...restored.continuation,
+                  stage: restored.stage,
+                  brief: restored.brief,
+                  focus: restored.focus,
+                }
+              : restored;
+      }
     }
     chat();
     if (pending) void prepareOpening(session);
@@ -330,10 +407,15 @@ function brief() {
   );
 }
 function chat() {
+  checkpoint();
   clear();
   thread.replaceChildren();
   message(t("Hallo |Hi ") + contact.name.split(/\s+/)[0] + "! " + opening());
-  if (intro?.source) {
+  if (
+    intro?.source &&
+    URL.canParse(intro.source) &&
+    new URL(intro.source).protocol === "https:"
+  ) {
     const source = add(
       "a",
       t("Quelle · |Source · ") + new URL(intro.source).hostname,
@@ -366,17 +448,76 @@ function chat() {
           t("Ich habe eine neue Frage|I have another question"),
         ]
       : start.choices);
-  for (const [i, label] of choices.slice(0, 4).entries()) {
+  text.placeholder = reply?.stackInput
+    ? t(
+        "Andere oder weitere Technologien eingeben …|Enter other or additional technologies…",
+      )
+    : defaultPlaceholder;
+  if (reply?.stackInput) {
+    const hint = add(
+      "label",
+      t(
+        "Mehrere auswählen oder selbst eingeben und mit ↑ senden.|Select multiple technologies or type your own, then send with ↑.",
+      ),
+      $("replies"),
+    );
+    hint.htmlFor = text.id;
+    hint.className = "muted";
+  }
+  for (const [i, label] of choices.entries()) {
+    if (reply?.technologies?.includes(label)) {
+      const option = add("button", label, $("replies"));
+      option.type = "button";
+      option.onclick = () => {
+        text.value = toggleTechnology(text.value, label);
+        text.dispatchEvent(new Event("input"));
+      };
+      option.dataset.technology = label;
+      option.setAttribute("aria-controls", text.id);
+      continue;
+    }
     const tailored = !turns.length && intro?.choices;
-    button(
+    const option = button(
       label,
       tailored && i === choices.length - 1
         ? generalOpening
-        : () => answer(label, i, tailored ? "topic" : "chat"),
+        : () =>
+            answer(
+              label,
+              i,
+              tailored ? "topic" : reply?.information ? "faq" : "chat",
+            ),
+      "",
+      $("replies"),
+    );
+    if (reply?.stackInput) option.dataset.skipStack = "";
+  }
+  if (reply?.continuation) {
+    const resumeLabel = t(
+      "Termin weiter vorbereiten|Continue preparing for the call",
+    );
+    button(
+      resumeLabel,
+      () => {
+        turns.push({
+          key: "continue",
+          question: reply.question,
+          answer: resumeLabel,
+          choice: choices.length,
+        });
+        reply = {
+          ...reply.continuation,
+          stage: reply.stage,
+          brief: reply.brief,
+          focus: reply.focus,
+        };
+        chat();
+      },
       "",
       $("replies"),
     );
   }
+  syncTechnologies();
   $("slots").classList.toggle("recommended", !!reply?.ready && !reply?.propose);
   $("offer").classList.toggle("recommended", !!reply?.propose);
   if (
@@ -388,7 +529,7 @@ function chat() {
     const a = add("a", t("Workshops ansehen|See workshops"), $("replies"));
     a.href = "/workshops/#sessions";
   }
-  if (turns.length)
+  if (turns.length && !reply?.information && reply?.stage !== "new")
     button(
       t("Repository und Updates ergänzen|Add repository and release details"),
       technical,
@@ -409,19 +550,40 @@ function technical() {
     ),
     f,
   );
-  submit(f, t("Angaben übernehmen|Apply details"), () => {
+  submit(f, t("Angaben übernehmen|Apply details"), async () => {
     const values = fields.read();
     if (!values) throw 400;
     info = values;
+    if (reply?.stage) {
+      const updated = await prepareNote().catch(() => null);
+      if (updated?.question) reply = updated;
+    }
     chat();
+  });
+}
+function prepareNote() {
+  const { informal, project } = chatContext(turns, lang);
+  return api("discuss", {
+    info,
+    informal,
+    turns: project.length <= 12 ? project : [project[0], ...project.slice(-11)],
   });
 }
 async function answer(value, choice = -1, key = "chat") {
   if (!value.trim()) return;
+  checkpoint();
   pending = false;
   if (!turns.length && intro) key = "topic";
   const previousBrief = reply?.brief;
-  turns.push({ key, question: prompt, answer: value.trim(), choice });
+  const conversationStage =
+    reply?.conversationStage ?? turns.at(-1)?.conversationStage ?? "A";
+  turns.push({
+    key,
+    question: prompt,
+    answer: value.trim(),
+    choice,
+    conversationStage,
+  });
   reply = null;
   text.value = "";
   text.style.height = "";
@@ -435,7 +597,7 @@ async function answer(value, choice = -1, key = "chat") {
       ...acknowledge(informal, project.length > 0, type),
       brief: previousBrief,
     };
-  } else if (asksForProposal(value)) {
+  } else if (key !== "faq" && asksForProposal(value)) {
     reply = {
       question: t(
         "Gerne. Wir rufen Sie vorab an, um den Umfang zu klären. Was soll auf jeden Fall enthalten sein?|Of course. We’ll call you to clarify the scope before preparing the proposal. What should it cover?",
@@ -449,12 +611,7 @@ async function answer(value, choice = -1, key = "chat") {
     };
   } else {
     try {
-      reply = await api("discuss", {
-        info,
-        informal,
-        turns:
-          project.length <= 12 ? project : [project[0], ...project.slice(-11)],
-      });
+      reply = await prepareNote();
     } catch (e) {
       if (e === 401) throw e;
       reply = null;
@@ -483,6 +640,7 @@ async function answer(value, choice = -1, key = "chat") {
     }
   }
   chat();
+  if (reply?.showSlots) await slots();
 }
 composer.onsubmit = (e) => {
   e.preventDefault();
@@ -494,7 +652,21 @@ text.onkeydown = (e) => {
     composer.requestSubmit();
   }
 };
+function syncTechnologies() {
+  for (const option of $("replies").querySelectorAll("[data-technology]")) {
+    const label = option.dataset.technology;
+    const active = selected(text.value, label);
+    option.setAttribute("aria-pressed", String(active));
+    option.textContent = (active ? "✓ " : "") + label;
+    option.disabled =
+      !active && toggleTechnology(text.value, label).length > text.maxLength;
+  }
+  for (const option of $("replies").querySelectorAll("[data-skip-stack]"))
+    option.hidden = !!text.value.trim();
+}
 text.oninput = () => {
+  if (!busy && (!turns.length || reply)) checkpoint();
+  syncTechnologies();
   // Keep the original question visible when someone starts typing during lookup.
   pending = false;
   text.style.height = "auto";
@@ -609,6 +781,7 @@ function save() {
         reminder: check.checked,
       });
       token = saved.token;
+      checkpoint();
       history.replaceState(null, "", "#" + token);
       action(t("Ihr Gespräch ist gespeichert.|Your conversation is saved."));
       add(
@@ -627,7 +800,15 @@ async function slots() {
   const focus = result.focus;
   host = result.host;
   const times = result.slots;
-  if (turns.length && focus !== "unclear") {
+  if (host.id === "michael") {
+    add(
+      "p",
+      host.name +
+        t(
+          " ist Ihr Ansprechpartner für fachliche und technische Fragen.| can discuss both business and technical questions with you.",
+        ),
+    );
+  } else if (turns.length && focus !== "unclear") {
     const label =
       focus === "business"
         ? t(
@@ -676,7 +857,10 @@ function book(start) {
     ["", "Bitte auswählen|Select"],
     ["existing", "Bestehende Software|Existing software"],
     ["new", "Neues Projekt|New project"],
+    ["migration", "Migration auf einen neuen Stack|Migration to a new stack"],
   ]);
+  if (["new", "existing", "migration"].includes(reply?.stage))
+    project.value = reply.stage;
   select(row, t("Gesprächssprache|Call language"), "callLanguage", [
     ["de", "Deutsch|German"],
     ["en", "Englisch|English"],
@@ -690,7 +874,7 @@ function book(start) {
     f,
   );
   project.onchange = () => {
-    note.hidden = project.value !== "existing";
+    note.hidden = !["existing", "migration"].includes(project.value);
     fields.show(!note.hidden);
   };
   project.onchange();
@@ -745,6 +929,7 @@ $("offer").onclick = () => run(offer);
 $("save").onclick = () => run(save);
 $("edit").onclick = () => {
   $("tools").open = false;
+  if (token) removeHash();
   identify(contact);
 };
 $("forget").onclick = () =>
@@ -753,6 +938,7 @@ $("forget").onclick = () =>
       return;
     await api("forget", { token });
     removeHash();
+    text.value = "";
     turns = [];
     info = {};
     website = "";
@@ -774,5 +960,11 @@ $("download").onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
-if (location.hash.startsWith("#start=")) run(() => openChat(location.hash));
-else identify();
+if (location.hash.startsWith("#start=")) {
+  tab.clear();
+  run(() => openChat(location.hash));
+} else {
+  const state = tab.load(token);
+  if (state) run(() => restore(state));
+  else identify();
+}

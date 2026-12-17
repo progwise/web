@@ -6,6 +6,7 @@ import {
   companyDomain,
 } from "../server/business.mjs";
 import { normalizeInfo, describeInfo } from "../server/project-info.mjs";
+import { selected, toggleTechnology } from "../src/components/technologies.mjs";
 import { advisor } from "../server/advisor.mjs";
 
 test("Skip irrelevant details, preserve zero releases, reject impossible totals", () => {
@@ -60,8 +61,7 @@ test("Search allows only the verified domain and an official HTTPS citation", as
           content: [
             {
               type: "output_text",
-              text:
-                "What matters? ([source](" + source + "))\nTesting\nDelivery",
+              text: "What matters? ([source](" + source + "))",
               annotations: [{ type: "url_citation", url: source }],
             },
           ],
@@ -73,44 +73,94 @@ test("Search allows only the verified domain and an official HTTPS citation", as
   source = "https://www.progwise.net/about?utm_source=openai";
   assert.deepEqual(await lookup("progwise.net", "en"), {
     question: "What matters?",
-    choices: ["Testing", "Delivery", "Something else"],
+    choices: [
+      "Still planning",
+      "In development",
+      "Already in use",
+      "Migrate existing software to a new stack",
+      "Something else",
+    ],
     source: "https://www.progwise.net/about",
   });
 });
-test("After three discovery questions the model must stop asking. Meeting actions remain outside generated text", async () => {
-  const ask = advisor(
-    "example",
-    async (url, options) => {
-      const body = JSON.parse(options.body);
-      assert.equal(body.model, "gpt-5.4");
-      assert.ok(
-        !body.text.format.schema.properties.mode.enum.includes("discover"),
-      );
-      const reply = {
-        focus: "business",
-        mode: "call",
-        insight: "Check the recurring charges.",
-        followUp: "We can compare your last two invoices in 20 minutes.",
-        choices: [],
-        brief: "I need to understand costs.",
-      };
-      return Response.json({
-        output: [
-          { content: [{ type: "output_text", text: JSON.stringify(reply) }] },
-        ],
-      });
-    },
-    "gpt-5.4",
-  );
-  const reply = await ask({
-    lang: "en",
-    type: "company",
-    turns: Array(4).fill({ question: "Why?", answer: "Cost" }),
+test("Model controls phases independently of project status and can skip to time selection", async () => {
+  const note = {
+    stage: "migration",
+    focus: "technical",
+    brief: "Move from Java",
+    conversationStage: "B",
+    question: "Which target stack?",
+    choices: ["Still undecided"],
+    technologies: ["JavaScript", "TypeScript", "JavaScript"],
+    stackInput: true,
+    ready: true,
+    propose: false,
+    showSlots: false,
+  };
+  let input;
+  const ask = advisor("example", async (_, options) => {
+    const body = JSON.parse(options.body);
+    assert.ok(body.text.format.schema.required.includes("conversationStage"));
+    input = JSON.parse(body.input);
+    return Response.json({
+      output: [
+        { content: [{ type: "output_text", text: JSON.stringify(note) }] },
+      ],
+    });
   });
-  assert.equal(reply.ready, true);
-  assert.deepEqual(reply.choices, []);
-  assert.match(reply.question, /recurring charges.*invoices/);
-  assert.equal(reply.focus, "business");
+  const turns = [
+    {
+      conversationStage: "A",
+      question: "Status?",
+      answer: "Migrating from Java.",
+    },
+  ];
+  const run = () =>
+    ask({ lang: "en", type: "developer", turns, info: { host: "forgejo" } });
+  const first = await run();
+  assert.equal(input.previousStage, "A");
+  assert.equal(input.projectDetails.host, "forgejo");
+  assert.equal(first.conversationStage, "B");
+  assert.equal(first.stage, "migration");
+  assert.equal(first.stackInput, true);
+  assert.deepEqual(first.choices, [
+    "JavaScript",
+    "TypeScript",
+    "Still undecided",
+  ]);
+  turns.push({
+    conversationStage: first.conversationStage,
+    question: first.question,
+    answer: "Show me times",
+  });
+  Object.assign(note, {
+    question: "Choose a time.",
+    conversationStage: "D",
+    stackInput: false,
+    choices: [],
+    showSlots: true,
+  });
+  assert.equal((await run()).showSlots, true);
+  assert.equal(input.previousStage, "B");
+  for (const answer of [
+    "I decide and want to discuss where to start.",
+    "I don't want to book now.",
+    "Ich möchte keinen Termin buchen.",
+  ]) {
+    turns.at(-1).answer = answer;
+    assert.equal((await run()).showSlots, false);
+  }
+  turns.at(-1).answer = "Zeigen Sie mir bitte freie Termine.";
+  assert.equal((await run()).showSlots, true);
+  turns.at(-1).answer = "I don't want a meeting.";
+  const stopped = await run();
+  assert.equal(stopped.ready, false);
+  assert.deepEqual(stopped.choices, []);
+  turns.at(-1).answer = "Show me times";
+  note.conversationStage = "C";
+  assert.equal((await run()).showSlots, false);
+  note.conversationStage = "invalid";
+  await assert.rejects(run, /Invalid preparation note/);
 });
 
 test("Shared mailboxes and test addresses do not suggest a business", () => {
@@ -134,7 +184,7 @@ test("Shared mailboxes and test addresses do not suggest a business", () => {
 test("No topic suggestions for uncertain, incomplete or untrusted search results", async () => {
   for (const text of [
     "UNKNOWN",
-    "How can we help?",
+    "How can we help?\nExtra line",
     "What matters?\nA\nA",
     "What matters?\nhttps://unrelated.org\nB",
     "Unverified assertion.\nA\nB",
@@ -188,4 +238,18 @@ test("Only explicitly verified aliases change the public domain searched", async
       "old.example.org=unrelated.example.com/private",
     ),
   );
+});
+
+test("Technology selections remain editable and can be combined with unlisted tools", () => {
+  let draft = toggleTechnology("", "JavaScript");
+  assert.equal(selected(draft, "Java"), false);
+  draft = toggleTechnology(draft, "TypeScript");
+  draft += ", Rust, PostgreSQL";
+  assert.equal(
+    toggleTechnology(draft, "JavaScript"),
+    "TypeScript, Rust, PostgreSQL",
+  );
+  assert.equal(toggleTechnology("python, Go", "Python"), "Go");
+  assert.equal(toggleTechnology("C#, ", ".NET"), "C#, .NET");
+  assert.equal(toggleTechnology("Java", "Java"), "");
 });

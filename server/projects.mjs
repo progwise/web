@@ -86,7 +86,15 @@ export function projects({
         choice > 10
       )
         reject();
-      return { key, question, answer, choice };
+      return {
+        key,
+        question,
+        answer,
+        choice,
+        ...(["A", "B", "C", "D"].includes(turn.conversationStage)
+          ? { conversationStage: turn.conversationStage }
+          : {}),
+      };
     });
     return {
       ...base,

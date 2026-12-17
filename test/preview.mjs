@@ -1,3 +1,4 @@
+import { validateStore } from "../server/knowledge.mjs";
 // Loopback only. No Google account or outgoing mail.
 import { businessLookup } from "../server/business.mjs";
 import { advisor } from "../server/advisor.mjs";
@@ -30,7 +31,12 @@ const service = bookings({
       : undefined,
   advise:
     process.env.SYNTHETIC_AI === "1"
-      ? advisor(process.env.OPENAI_API_KEY, fetch, "gpt-5.4")
+      ? advisor(
+          process.env.OPENAI_API_KEY,
+          fetch,
+          "gpt-5.4",
+          validateStore(process.env.OPENAI_VECTOR_STORE_ID),
+        )
       : async () => ({
           question: "What would you like to change first?",
           choices: ["Release faster", "Keep control"],

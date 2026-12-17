@@ -28,6 +28,7 @@ export const questions = {
   host: [
     "Wo liegt das Repository?|Where is the repository hosted?",
     {
+      forgejo: "Forgejo",
       github: "GitHub",
       gitlab: "GitLab",
       bitbucket: "Bitbucket",

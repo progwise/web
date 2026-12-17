@@ -39,7 +39,7 @@ export function chatContext(turns, lang) {
   for (const turn of turns) {
     const request = lang === "de" ? addressRequest(turn.answer) : null;
     if (request) informal = request.informal;
-    if (!request?.only) project.push(turn);
+    if (!request?.only && turn.key !== "continue") project.push(turn);
   }
   return { informal, project };
 }
@@ -47,43 +47,29 @@ export function chatContext(turns, lang) {
 // The homepage selection is useful even without a business domain.
 export function serviceOpening(type, lang, informal = false) {
   const de = lang === "de";
-  if (type === "developer")
-    return {
-      question: !de
-        ? "Which step in your client projects would you like to improve first?"
-        : informal
-          ? "Welchen Schritt in deinen Kundenprojekten möchtest du zuerst verbessern?"
-          : "Welchen Schritt in Ihren Kundenprojekten möchten Sie zuerst verbessern?",
-      choices: de
-        ? [
-            "Anforderungen klären",
-            "KI für die Umsetzung einsetzen",
-            "Änderungen prüfen und freigeben",
-            "Ein Kundenprojekt übernehmen",
-          ]
-        : [
-            "Clarify requirements",
-            "Use AI to implement changes",
-            "Review and approve changes",
-            "Take over a client project",
-          ],
-    };
+  const client = type === "developer";
   return {
-    question: !de
-      ? "Are you planning new software or would you like to make your own changes to an existing system?"
-      : informal
-        ? "Planst du neue Software oder möchtest du bestehende Software selbst ändern können?"
-        : "Planen Sie neue Software oder möchten Sie bestehende Software selbst ändern können?",
+    question: client
+      ? de
+        ? "Wo steht das Kundenprojekt gerade?"
+        : "What stage is the client project at?"
+      : !de
+        ? "Are you planning new software, working on an existing system or moving to a different technology stack?"
+        : informal
+          ? "Planst du neue Software, entwickelst du bestehende Software weiter oder möchtest du die Technologie wechseln?"
+          : "Planen Sie neue Software, entwickeln Sie bestehende Software weiter oder möchten Sie die Technologie wechseln?",
     choices: de
       ? [
-          "Neue Software planen",
-          "Bestehende Software selbst ändern",
-          "Den Anbieter wechseln",
+          client ? "Neues Kundenprojekt" : "In Planung",
+          "In Entwicklung",
+          "Bereits im Einsatz",
+          "Bestehende Software auf einen neuen Stack migrieren",
         ]
       : [
-          "Plan new software",
-          "Change existing software ourselves",
-          "Switch suppliers",
+          client ? "New client project" : "Still planning",
+          "In development",
+          "Already in use",
+          "Migrate existing software to a new stack",
         ],
   };
 }
@@ -93,10 +79,7 @@ export function acknowledge(informal, hasContext, type) {
   return {
     question: hasContext ? greeting : greeting + " " + start.question,
     choices: hasContext
-      ? [
-          informal ? "Was empfiehlst du?" : "Was empfehlen Sie?",
-          "Ich möchte noch etwas ergänzen",
-        ]
+      ? ["Zurück zum Projekt", "Ich möchte noch etwas ergänzen"]
       : start.choices,
     ready: false,
     propose: false,

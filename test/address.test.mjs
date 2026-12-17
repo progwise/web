@@ -71,9 +71,14 @@ test("The next AI turn uses the chosen register outside the transcript window", 
   const ask = advisor("example", async (url, options) => {
     instructions = JSON.parse(options.body).instructions;
     const reply = {
-      insight: "Ein Prototyp hilft.",
-      followUp: "Was hast du vor?",
-      mode: "discover",
+      stage: "existing",
+      covered: [],
+      question: "Was brauchst du?",
+      conversationStage: "A",
+      technologies: [],
+      skipTechnical: false,
+      done: false,
+
       focus: "unclear",
       choices: ["A", "B"],
       suggestion: "s",
@@ -101,12 +106,9 @@ test("Service choice survives generic email and changes of address", () => {
     );
     assert.match(
       developer.question,
-      lang === "de" ? /Kundenprojekten/ : /client projects/,
+      lang === "de" ? /Kundenprojekt/ : /client project/,
     );
     assert.notDeepEqual(company.choices, developer.choices);
   }
-  assert.match(
-    acknowledge(true, false, "developer").question,
-    /deinen Kundenprojekten/,
-  );
+  assert.match(acknowledge(true, false, "developer").question, /Kundenprojekt/);
 });

@@ -22,7 +22,7 @@ export function reject(status = 400) {
 function details(body) {
   const { type, lang, callLanguage = lang, project } = body;
   if (
-    !["existing", "new"].includes(project) ||
+    !["existing", "new", "migration"].includes(project) ||
     !["en", "de"].includes(lang) ||
     !["en", "de"].includes(callLanguage) ||
     !Object.hasOwn(types, type) ||
@@ -232,6 +232,7 @@ export function bookings({
         "project-submit",
         "project-book",
         "project-slots",
+        "project-session",
         "resume",
         "forget",
       ].includes(action)
@@ -243,6 +244,7 @@ export function bookings({
         clock(),
       );
       if (!contact) reject(401);
+      if (action === "project-session") return { contact: { ...contact } };
       if (action === "business") {
         const domain = companyDomain(contact.email);
         if (!domain || !lookupBusiness) return { unavailable: true };
@@ -299,7 +301,7 @@ export function bookings({
           if (match.id !== data.host) data.internalMatch = match.name;
         }
         if (body.host !== undefined && body.host !== data.host) reject(409);
-        if (data.project === "existing")
+        if (data.project === "existing" || data.project === "migration")
           data.info = normalizeInfo(body.info, reject);
         limit("project-book:" + contact.email, 3);
         return serial(() =>
@@ -349,10 +351,18 @@ export function bookings({
             typeof body.informal === "boolean" ? body.informal : undefined,
           lang,
           type,
-          turns: turns.map(({ question, answer }) => ({
-            question: redact(question),
-            answer: redact(answer),
-          })),
+          turns: turns.map(
+            ({ question, answer, choice, conversationStage }) => ({
+              conversationStage: ["A", "B", "C", "D"].includes(
+                conversationStage,
+              )
+                ? conversationStage
+                : undefined,
+              selected: Number.isInteger(choice) && choice >= 0,
+              question: redact(question),
+              answer: redact(answer),
+            }),
+          ),
         });
         if (reply.focus) remember(reply.focus);
         return reply;
@@ -497,10 +507,11 @@ export function bookings({
       const data = JSON.parse(r.payload);
       if (data.kind === "contact") {
         const session = key();
+        const expires = clock() + 120 * minute;
         run(
           "INSERT INTO contacts VALUES(?,?,?,?,?,?)",
           hash(session),
-          clock() + 120 * minute,
+          expires,
           clock() + 30 * day,
           data.name,
           data.company,
@@ -508,6 +519,7 @@ export function bookings({
         );
         return {
           session,
+          expires,
           contact: {
             name: data.name,
             company: data.company,

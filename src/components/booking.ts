@@ -33,6 +33,11 @@ function updateGoal() {
           "Where does your client’s current development process need improvement?",
           "Wo möchten Sie den Entwicklungsprozess im bestehenden Kundenprojekt verbessern?",
         );
+  } else if (project.value === "migration") {
+    goalLabel.textContent = t(
+      "What are you migrating from and what are you considering moving to?",
+      "Welche Technologien nutzen Sie heute und welche kommen für die Migration infrage?",
+    );
   } else if (project.value === "new") {
     goalLabel.textContent = company
       ? t(

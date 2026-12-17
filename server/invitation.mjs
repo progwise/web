@@ -95,9 +95,15 @@ export function invitation(data, language, link) {
   const de = lang === "de";
   // Earlier bookings have no project context. Don't assume a takeover.
   const agenda =
-    data.project && !data.fromConversation
-      ? agendas[data.type][data.project][lang]
-      : [];
+    data.project === "migration"
+      ? [
+          de
+            ? "Migration auf einen neuen Technologie-Stack"
+            : "Migration to a new technology stack",
+        ]
+      : data.project && !data.fromConversation
+        ? agendas[data.type][data.project][lang]
+        : [];
   const action = de
     ? "Termin verschieben oder absagen"
     : "Reschedule or cancel";

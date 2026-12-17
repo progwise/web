@@ -1,3 +1,4 @@
+import { validateStore } from "./knowledge.mjs";
 import { businessLookup } from "./business.mjs";
 import { advisor } from "./advisor.mjs";
 import { bookings } from "./bookings.mjs";
@@ -50,7 +51,12 @@ const service = bookings({
   origin,
   calendar,
   recipient: "info@progwise.net",
-  advise: advisor(apiKey, fetch, env.ADVISOR_MODEL),
+  advise: advisor(
+    apiKey,
+    fetch,
+    env.ADVISOR_MODEL,
+    apiKey ? validateStore(env.OPENAI_VECTOR_STORE_ID) : undefined,
+  ),
   lookup: businessLookup(apiKey, fetch, env.BUSINESS_DOMAINS),
 });
 await service.maintain();

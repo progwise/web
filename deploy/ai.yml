@@ -2,6 +2,7 @@ version: "3.8"
 services:
   web:
     environment:
+      OPENAI_VECTOR_STORE_ID: "${OPENAI_VECTOR_STORE_ID}"
       ADVISOR_ENABLED: "1"
       BUSINESS_DOMAINS: "${BUSINESS_DOMAINS}"
       ADVISOR_MODEL: "gpt-5.4"
