@@ -718,3 +718,48 @@ test("Remove only exact guestless calendar copies, including later pages, with a
     status: 412,
   });
 });
+
+test("Only current gateway tasks can forward client IPs after Swarm rescheduling", async (t) => {
+  const origin = "https://example.org";
+  const config = { TRUST_PROXY: "1", TRUSTED_PROXY: "tasks.gateway" };
+  for (const extra of [
+    { TRUSTED_PROXY: "tasks.other" },
+    { TRUSTED_PROXY_IP: "127.0.0.1" },
+  ])
+    assert.throws(() => proxyConfig(origin, { ...config, ...extra }));
+  let addresses = ["192.0.2.2"];
+  const proxy = proxyConfig(origin, config, async (name) => {
+    assert.equal(name, "tasks.gateway");
+    if (!addresses) throw Error("DNS unavailable");
+    return addresses;
+  });
+  const root = mkdtempSync(join(tmpdir(), "booking-test-"));
+  const srv = website(
+    { request: (_, __, ip) => ({ ip }) },
+    origin,
+    proxy,
+    root,
+  );
+  await new Promise((resolve) => srv.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    srv.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  const query = () =>
+    fetch("http://127.0.0.1:" + srv.address().port + "/api/slots", {
+      method: "POST",
+      headers: {
+        origin,
+        "content-type": "application/json",
+        "x-real-ip": "192.0.2.1",
+      },
+      body: "{}",
+    });
+  assert.equal((await query()).status, 403);
+  addresses = ["192.0.2.2", "127.0.0.1"];
+  assert.equal((await (await query()).json()).ip, "192.0.2.1");
+  addresses = ["192.0.2.3"];
+  assert.equal((await query()).status, 403);
+  addresses = null;
+  assert.equal((await query()).status, 403);
+});

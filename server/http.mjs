@@ -1,16 +1,26 @@
 import { createServer } from "node:http";
+import { resolve4 } from "node:dns/promises";
 import { isIP } from "node:net";
 import sirv from "sirv";
 import { reject } from "./bookings.mjs";
 
-export function proxyConfig(origin, env) {
+export function proxyConfig(origin, env, resolve = resolve4) {
   const local = origin.startsWith("http://");
   if (local && (env.TRUST_PROXY ?? "0") === "0") return null;
-  if (env.TRUST_PROXY !== "1" || !isIP(env.TRUSTED_PROXY_IP ?? ""))
-    throw Error(
-      "Set TRUST_PROXY=1 and TRUSTED_PROXY_IP to the immediate proxy address for HTTPS",
-    );
-  return env.TRUSTED_PROXY_IP;
+  const peer = env.TRUSTED_PROXY ?? env.TRUSTED_PROXY_IP;
+  if (env.TRUST_PROXY !== "1" || (env.TRUSTED_PROXY && env.TRUSTED_PROXY_IP))
+    throw Error("Configure exactly one trusted proxy for HTTPS");
+  if (isIP(peer ?? "")) return peer;
+  if (peer !== "tasks.gateway") throw Error("Invalid trusted proxy");
+  // Check the immediate peer against current Swarm tasks on every request.
+  // Never retain an old IP after rescheduling or a failed lookup.
+  return async (ip) => {
+    try {
+      return (await resolve(peer)).includes(ip);
+    } catch {
+      return false;
+    }
+  };
 }
 export function website(service, origin, proxy = null, root = "dist") {
   const files = sirv(root, { dev: false, extensions: ["html"] });
@@ -32,7 +42,11 @@ export function website(service, origin, proxy = null, root = "dist") {
       )
         reject(403);
       const peer = req.socket.remoteAddress?.replace(/^::ffff:/, "");
-      if (proxy && peer !== proxy) reject(403);
+      if (proxy) {
+        const trusted =
+          typeof proxy === "function" ? await proxy(peer) : peer === proxy;
+        if (!trusted) reject(403);
+      }
       const ip = proxy ? req.headers["x-real-ip"] : peer;
       if (typeof ip !== "string" || !isIP(ip)) reject(403);
       const chunks = [];
