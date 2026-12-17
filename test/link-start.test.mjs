@@ -5,14 +5,16 @@ import assert from "node:assert/strict";
 for (const lang of ["de", "en"]) {
   for (const type of ["developer", "company"]) {
     test(`Only the start button redeems a link: ${lang} ${type}`, async (t) => {
-      const nodes = new Map();
+      const alternate = lang === "de" ? "/project/" : "/de/project/";
+      const language = new URL(alternate, "https://example.org");
+      const nodes = new Map([["language", language]]);
       const buttons = [];
       const texts = [];
       const fragment = "#start=" + "a".repeat(40) + "." + "b".repeat(40);
       const location = {
         search: "?type=" + type,
         hash: fragment,
-        pathname: "/project/",
+        pathname: lang === "de" ? "/de/project/" : "/project/",
       };
       const requests = [];
       const page = Object.assign(new EventTarget(), {
@@ -63,6 +65,10 @@ for (const lang of ["de", "en"]) {
       await new Promise(setImmediate);
       assert.equal(requests.length, 0);
       assert.equal(location.hash, fragment);
+      assert.equal(
+        language.href,
+        "https://example.org" + alternate + location.search + fragment,
+      );
       assert.equal(buttons.length, 1);
       assert.equal(
         buttons[0].textContent,
@@ -74,11 +80,17 @@ for (const lang of ["de", "en"]) {
           ? /Kundenprojekt|client project/
           : /Software|software/,
       );
+      // Skip-to-content navigation changes the hash while the welcome page stays open.
+      if (type === "developer") location.hash = "#main";
       buttons[0].onclick();
       buttons[0].onclick();
       assert.equal(location.hash, "");
+      assert.equal(language.hash, "");
+      assert.equal(language.search, location.search);
       assert.equal(requests.length, 1);
       assert.equal(requests[0][0], "/api/confirm");
+      assert.equal(requests[0][1].id, "a".repeat(40));
+      assert.equal(requests[0][1].code, "b".repeat(40));
       assert.equal(requests[0][1].lang, lang);
       assert.equal(requests[0][1].type, type);
     });

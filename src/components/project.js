@@ -326,7 +326,6 @@ async function sendLink(data) {
 }
 async function openChat(fragment) {
   const match = /^#start=([a-f0-9]{40})\.([a-f0-9]{40})$/.exec(fragment);
-  if (location.hash !== fragment) return;
   try {
     removeHash();
     if (!match) throw 410;
@@ -375,6 +374,7 @@ async function openChat(fragment) {
 }
 
 function removeHash() {
+  $("language").hash = "";
   token = "";
   history.replaceState(null, "", location.pathname + location.search);
 }
@@ -986,6 +986,7 @@ window.addEventListener("hashchange", () => {
 if (location.hash.startsWith("#start=")) {
   // Opening or previewing an email link must never redeem it.
   const fragment = location.hash;
+  $("language").hash = fragment;
   add("h2", t("Willkommen!|Welcome!"));
   add(
     "p",
