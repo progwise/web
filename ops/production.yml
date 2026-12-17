@@ -1,0 +1,95 @@
+version: "3.8"
+services:
+  web:
+    image: ${IMAGE:?supply an immutable image}
+    environment:
+      ORIGIN: https://www.progwise.net
+      TRUST_PROXY: "1"
+      TRUSTED_PROXY_IP: ${PROXY_IP:-127.0.0.1}
+      SECRETS_DIR: /run/secrets
+      BOOKING_TEAM: ${BOOKING_TEAM:?required}
+      CALENDAR_OWNER: ${CALENDAR_OWNER:?required}
+      MAILJET_FROM: ${MAILJET_FROM:?required}
+      MAIL_DAILY_LIMIT: "100"
+      MAIL_RESERVED: "20"
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?required}
+      ADVISOR_ENABLED: "1"
+      ADVISOR_MODEL: gpt-5.4
+      BUSINESS_DOMAINS: ${BUSINESS_DOMAINS:?required}
+      OPENAI_VECTOR_STORE_ID: ${OPENAI_VECTOR_STORE_ID:?required}
+    volumes: [data:/data]
+    networks: [private]
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.hostname == ${WORKER:?pin the SQLite volume to one worker}
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+      update_config:
+        order: stop-first
+        monitor: 3m
+        failure_action: rollback
+      rollback_config:
+        order: stop-first
+        monitor: 3m
+      restart_policy:
+        delay: 10s
+    secrets:
+      - source: client_id
+        target: GOOGLE_CLIENT_ID
+        uid: "1000"
+        mode: 0400
+      - source: client_secret
+        target: GOOGLE_CLIENT_SECRET
+        uid: "1000"
+        mode: 0400
+      - source: refresh_token
+        target: GOOGLE_REFRESH_TOKEN
+        uid: "1000"
+        mode: 0400
+      - source: mailjet_api_key
+        target: MAILJET_API_KEY
+        uid: "1000"
+        mode: 0400
+      - source: mailjet_secret_key
+        target: MAILJET_SECRET_KEY
+        uid: "1000"
+        mode: 0400
+      - source: turnstile_secret_key
+        target: TURNSTILE_SECRET_KEY
+        uid: "1000"
+        mode: 0400
+      - source: openai
+        target: OPENAI_API_KEY
+        uid: "1000"
+        mode: 0400
+networks:
+  private:
+    driver: overlay
+volumes:
+  data:
+secrets:
+  client_id:
+    external: true
+    name: ${SECRET_CLIENT_ID:?required}
+  client_secret:
+    external: true
+    name: ${SECRET_CLIENT_SECRET:?required}
+  refresh_token:
+    external: true
+    name: ${SECRET_REFRESH_TOKEN:?required}
+  mailjet_api_key:
+    external: true
+    name: ${SECRET_MAILJET_API_KEY:?required}
+  mailjet_secret_key:
+    external: true
+    name: ${SECRET_MAILJET_SECRET_KEY:?required}
+  turnstile_secret_key:
+    external: true
+    name: ${SECRET_TURNSTILE_SECRET_KEY:?required}
+  openai:
+    external: true
+    name: ${SECRET_OPENAI:?required}

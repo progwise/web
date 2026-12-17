@@ -94,6 +94,8 @@ The booking app allows 100 Mailjet attempts per UTC day (MAIL_DAILY_LIMIT). At m
 
 ## Deployment and proxy
 
+See the [production stack and release runbook](ops/README.md).
+
 The default static build omits the four booking routes. The Docker build enables PUBLIC_DIRECT_BOOKING. Keep deployment scripts, host details, roster and secret mappings outside version control. Run a single application replica with a persistent SQLite volume and backups.
 
 For loopback HTTP, use TRUST_PROXY=0. The socket address controls limits and forwarded addresses are ignored. For an HTTPS origin, set TRUST_PROXY=1 and TRUSTED_PROXY_IP to the immediate reverse proxy address seen by Node. Restrict ingress to that proxy and have it overwrite X-Real-IP with a single client IP on every request. Never pass through a client-provided header. Verify the peer address after container networking or NAT. Missing configuration prevents startup and unexpected peers or invalid headers get 403 on API requests. Test from two client addresses before cutover.
