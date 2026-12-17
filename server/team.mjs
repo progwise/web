@@ -1,23 +1,11 @@
 // Stable ids are stored with bookings. Keep retired profiles for existing events.
 export function team(primary, extra = []) {
-  const members = [
-    {
-      id: "michael",
-      name: "Michael Vogt",
-      business: 4,
-      technical: 5,
-      calendar: primary,
-    },
-    ...extra,
-  ];
-  if (!members.some((p) => p.id === "patricia"))
-    members.push({
-      id: "patricia",
-      name: "Patricia",
-      business: 5,
-      technical: 1,
-      active: false,
-    });
+  const members = extra.length
+    ? extra
+    : [{ id: "primary", name: "Progwise", calendar: primary }];
+  const primaryHost = members.find((p) => p.calendar === primary);
+  if (!primaryHost || primaryHost.active === false)
+    throw Error("Missing active primary host");
   const byId = new Map();
   for (const person of members) {
     if (
@@ -25,15 +13,16 @@ export function team(primary, extra = []) {
       !person.name?.trim() ||
       (person.active !== false && !person.calendar) ||
       byId.has(person.id) ||
-      ![person.business, person.technical].every(
-        (n) => Number.isInteger(n) && n >= 0 && n <= 5,
-      )
+      (members.length > 1 &&
+        ![person.business, person.technical].every(
+          (n) => Number.isInteger(n) && n >= 0 && n <= 5,
+        ))
     )
       throw Error("Invalid booking profile");
     byId.set(person.id, person);
   }
   return {
-    calendar(id = "michael") {
+    calendar(id = primaryHost.id) {
       if (!byId.get(id)?.calendar) throw Error("Missing booking calendar");
       return byId.get(id).calendar;
     },

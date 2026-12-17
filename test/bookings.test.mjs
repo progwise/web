@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { slots, minute, day, google, iso } from "../server/calendar.mjs";
 import { bookings } from "../server/bookings.mjs";
-import { website } from "../server/http.mjs";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { website, proxyConfig } from "../server/http.mjs";
 
 const now = Date.parse("2026-12-16T08:00Z"),
   start = Date.parse("2026-12-16T14:30Z");
@@ -117,7 +120,7 @@ for (const type of ["company", "developer"])
     assert.equal(
       messages.length,
       1,
-      "Only the verification code is sent through Gmail at booking",
+      "Only the verification code is sent through transactional mail at booking",
     );
     assert.equal(
       (
@@ -241,7 +244,9 @@ test("Calendar error is never treated as an empty calendar", async () => {
 });
 test("HTTP returns only times and enforces origin", async (t) => {
   const { service } = setup(t);
-  const srv = website(service, "https://example.org");
+  const root = mkdtempSync(join(tmpdir(), "booking-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const srv = website(service, "https://example.org", null, root);
   await new Promise((resolve) => srv.listen(0, "127.0.0.1", resolve));
   t.after(() => srv.close());
   const query = (origin) =>
@@ -542,4 +547,71 @@ test("An RSVP read failure defers reminders and retries before sending", async (
   await service.maintain();
   assert.equal(events.size, 0);
   assert.equal(messages.length, 1);
+});
+
+test("Verification shares a daily recipient limit across flows, without global lockout", async (t) => {
+  const { call, code, advance, service } = setup(t);
+  const chat = { ...form, kind: "contact" };
+  for (let group = 0; group < 2; group++) {
+    await code();
+    await call("project-code", chat);
+    await code();
+    await assert.rejects(call("project-code", chat), { http: 429 });
+    advance(16 * minute);
+  }
+  await assert.rejects(call("project-code", chat), { http: 429 });
+  for (let i = 0; i < 61; i++)
+    await service.request(
+      "project-code",
+      { ...chat, email: "test" + i + "@example.org" },
+      "ip" + i,
+    );
+  advance(day);
+  await call("project-code", chat);
+});
+test("Verification throttles distinct addresses from a single client", async (t) => {
+  const { call } = setup(t);
+  const send = (i) =>
+    call("project-code", {
+      ...form,
+      kind: "contact",
+      email: "test" + i + "@example.org",
+    });
+  for (let i = 0; i < 12; i++) await send(i);
+  await assert.rejects(send(12), { http: 429 });
+});
+test("Proxy identity is required on HTTPS and only that peer can forward addresses", async (t) => {
+  const origin = "https://example.org";
+  assert.throws(() => proxyConfig(origin, {}));
+  assert.throws(() =>
+    proxyConfig(origin, { TRUST_PROXY: "1", TRUSTED_PROXY_IP: "*" }),
+  );
+  const proxy = proxyConfig(origin, {
+    TRUST_PROXY: "1",
+    TRUSTED_PROXY_IP: "127.0.0.1",
+  });
+  const root = mkdtempSync(join(tmpdir(), "booking-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const service = { request: (_, __, ip) => ({ ip }) };
+  for (const peer of [proxy, null, "192.0.2.3"]) {
+    const srv = website(service, origin, peer, root);
+    await new Promise((resolve) => srv.listen(0, "127.0.0.1", resolve));
+    t.after(() => srv.close());
+    const query = (ip) =>
+      fetch("http://127.0.0.1:" + srv.address().port + "/api/slots", {
+        method: "POST",
+        headers: {
+          origin,
+          "content-type": "application/json",
+          "x-real-ip": ip,
+        },
+        body: "{}",
+      });
+    const res = await query("192.0.2.1");
+    if (peer === proxy) {
+      assert.equal((await res.json()).ip, "192.0.2.1");
+      assert.equal((await query("invalid")).status, 403);
+    } else if (peer) assert.equal(res.status, 403);
+    else assert.equal((await res.json()).ip, "127.0.0.1");
+  }
 });

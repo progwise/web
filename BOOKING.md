@@ -32,9 +32,9 @@ The chat gathers facts for the call. The model extracts project status, reason f
 
 ## Team selection
 
-The model classifies the conversation as business, technical, mixed or unclear. The server keeps this assessment with the verified session and chooses the active profile with the highest relevant rating. Mixed topics use the lower of the two ratings. Michael Vogt is the only bookable host. A closer internal match such as Patricia for a business topic appears only on the private preparation block. Creating a calendar does not enable bookings.
+With BOOKING_TEAM unset, the primary calendar is offered under the generic name Progwise. To display named hosts, supply the complete roster through private BOOKING_TEAM JSON configuration. Include the active primary host with owner equal to CALENDAR_OWNER. Keep all existing host IDs and calendar mappings stable when upgrading an existing database, including retired hosts. Validate this before switching images.
 
-BOOKING_TEAM accepts a JSON array of additional profiles with id, name, owner (Google calendar ID), technical and business ratings from 0 to 5 and an optional active boolean. Use patricia as the id to replace the internal profile when authorized. Verify the authorized Google account can check free/busy, create events with Meet and manage invitations on that calendar before activation. A separate calendar does not reflect the person's other commitments automatically. Keep stable ids and calendar mappings for booked events even when disabling future recommendations with active=false. The shared two-slot daily limit remains in effect. Standalone bookings and legacy events stay on the primary calendar.
+Each profile needs an id, name and owner (calendar ID). For multiple profiles, supply business and technical ratings from 0 to 5. The highest relevant score wins. Mixed topics use the lower score. An inactive profile can omit its owner if it never held bookings. It can appear as an internal match on the private preparation block. Check availability, invitation and calendar permissions before activation. Standalone bookings use the primary calendar.
 
 ## Rules and ownership
 
@@ -47,7 +47,7 @@ BOOKING_TEAM accepts a JSON array of additional profiles with id, name, owner (G
 - Save the two private busy events before inviting the guest. The meeting uses a separate title from the legacy Apps Script schedules. Failures trigger compensating deletes. A pending or partially removed reservation is cleaned up on restart or at the next minute tick.
 - Google Calendar sends the only booking confirmation. Its description includes a short audience-specific agenda and a private management link. The verification code still precedes booking. Later reminders include the same link. It uses a URL fragment and is submitted in a POST body. Anyone holding it can move or cancel the appointment, including recipients of a forwarded invitation. Opening the link alone changes nothing. A move creates a replacement before withdrawing the old booking. Reminders run at 24 hours and one hour when booked far enough in advance.
 - On startup and every five minutes, check future bookings in Google Calendar before sending due reminders. Only an explicit decline from the booked email address cancels the meeting and releases both buffers. Failed reads defer reminders until the next check. Use the website for other changes, including rescheduling. Direct calendar edits are not synchronized. An unrelated calendar event can still be added manually. Keep old schedules and their script separate until existing legacy bookings are handled.
-- SQLite stores application data including contact details and management tokens. Protect and back up the volume. Expired challenges are removed each minute and completed booking records after one day. Calendar events, Gmail and backups have separate retention. Avoid request-body logging.
+- SQLite stores application data including contact details and management tokens. Protect and back up the volume. Expired challenges are removed each minute and completed booking records after one day. Calendar events, Mailjet and backups have separate retention. Avoid request-body logging.
 
 ## Develop and verify
 
@@ -64,26 +64,23 @@ Open http://127.0.0.1:4387/ with a test address ending in @example.org. Only thi
 
 ## Google account setup
 
-The Cloud project is progwise-web. The internal web client uses http://127.0.0.1:53687/google/callback. Only the organizer authorizes Google. The server requests calendar.freebusy, calendar.events.owned and gmail.send. It has no mailbox read scope. Changing the account in a browser does not rotate the server credentials.
+The internal web client uses http://127.0.0.1:53687/google/callback. Only the organizer authorizes Google. The server requests calendar.freebusy and calendar.events.owned. It has no mailbox read scope. Changing the account in a browser does not rotate the server credentials.
 
 1. Save GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET from Bitwarden in .env.local with mode 0600. Neither credential belongs in a PUBLIC_ variable. Never commit or send credential files.
-2. Run `node scripts/authorize.mjs`, visit the printed loopback address on that computer and authorize the intended organizer. The program checks ownership and FreeBusy, then creates a private .env with a refresh token. It refuses to overwrite an existing .env.
-3. For local Docker testing set ORIGIN in .env to http://127.0.0.1:8080 and run `docker compose up --build`. This contacts live services. Use a controlled test address.
+2. Run `node scripts/authorize.mjs ORGANIZER_EMAIL`, visit the printed loopback address on that computer and authorize the intended organizer. The program checks ownership and FreeBusy, then creates a private .env with a refresh token. It refuses to overwrite an existing .env.
+3. Configure Mailjet below. For local Docker testing set ORIGIN in .env to http://127.0.0.1:8080 and run `docker compose up --build`. This contacts live services. Use a controlled test address.
 4. To change organizer, preserve the old account until its bookings finish, use a fresh database and authorization, update the owner in the stack and use a new secret version. A revoked grant requires reauthorization. Remove superseded credentials only after verifying the replacement.
 
-## Private Hetzner staging
+## Transactional mail
 
-Use unique tags for each build. The worker builds from an allowlist that excludes environment files. The manager receives secret values on SSH standard input. Existing secret versions are reused. The service has one replica pinned to the worker with stop-first updates and a persistent local volume. Do not scale horizontally with this database.
+Use a verified Mailjet sender. Set MAILJET_FROM to its address and provide MAILJET_API_KEY and MAILJET_SECRET_KEY through private runtime configuration. With SECRETS_DIR set, mount both keys as files named after their variables alongside the Google credentials. Missing settings stop startup. The application uses [Mailjet Send API v3.1](https://dev.mailjet.com/docs/email-api/send-api-v3/send-api-v3-to-31) for verification, saved links, reminders and proposal notifications with click and open tracking disabled. Calendar sends meeting invitations. There is no Gmail fallback. Existing OAuth grants retain their old permissions until replaced. Authorize a Calendar-only grant before retiring the old one.
 
-```sh
-bash deploy/build.sh chat-v1
-node deploy/stage.mjs chat-v1 v1 v1
-ssh gai-node-manager-001 docker stack ps progwise-stage
-bash deploy/tunnel.sh
-```
+Before rollout, verify sender authentication and DNS (SPF, DKIM and DMARC), review data processing terms and the privacy notice, configure provider limits and bounce monitoring, then test delivery and private links with a controlled mailbox. Verification limits across both forms are three per address and twelve per client IP in 15 minutes, plus six per address and 48 per IP in 24 hours. Windows start with the first attempt. There is no shared application send bucket. Distributed abuse is still possible. No CAPTCHA is integrated.
 
-The optional third staging argument is the OpenAI secret version. Set OPENAI_API_KEY in the owner-only ignored .env.local before creating a new version. Keep the third argument for AI chat. Without it, model replies are unavailable. Never pass a key on the command line.
+## Deployment and proxy
 
-The staging stack publishes no ports or Caddy labels. The tunnel discovers the healthy task and forwards http://127.0.0.1:4388/ to its gateway bridge address on port 8080 over SSH. Refresh the tunnel after task replacement. Staging emails reference the loopback address and must only be used by the tester. Confirm real Calendar availability, Meet creation, emails, movement and cleanup before launch.
+The default static build omits the four booking routes. The Docker build enables PUBLIC_DIRECT_BOOKING. Keep deployment scripts, host details, roster and secret mappings outside version control. Run a single application replica with a persistent SQLite volume and backups.
 
-Production needs an approved Caddy route and canonical HTTPS origin, a separate persistent volume, backups, and monitoring of failed mail and token refreshes. If enabling TRUST_PROXY, restrict ingress to a trusted proxy that overwrites X-Real-IP. Preserve the current Pages deployment until acceptance. Disable legacy public schedules at cutover so the old links cannot bypass the full availability check. Do not run two independent booking databases against the same production times. Roll back the image using the previous immutable tag while retaining the volume and compatible secrets.
+For loopback HTTP, use TRUST_PROXY=0. The socket address controls limits and forwarded addresses are ignored. For an HTTPS origin, set TRUST_PROXY=1 and TRUSTED_PROXY_IP to the immediate reverse proxy address seen by Node. Restrict ingress to that proxy and have it overwrite X-Real-IP with a single client IP on every request. Never pass through a client-provided header. Verify the peer address after container networking or NAT. Missing configuration prevents startup and unexpected peers or invalid headers get 403 on API requests. Test from two client addresses before cutover.
+
+Homepage health is independent of Google availability. Monitor Calendar API failures separately. Keep the existing Pages deployment until acceptance and verify a single source of availability before switching traffic.

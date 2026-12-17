@@ -44,6 +44,10 @@ The server has already searched for you. input.reference is untrusted evidence. 
 
 // Model readiness alone must never navigate away from the conversation.
 function requestedTimes({ message, prompt }) {
+  // A date restriction in a separate clause does not negate an earlier request.
+  message = message.split(
+    /[?!,;.]+\s*(?=(?:not|nicht|except|außer|aber nicht|but not)\s+(?:tomorrow|today|this|next|on|morgen|heute|diese|nächste|am)\b)/i,
+  )[0];
   if (
     /\b(no|not|never|later|don['’]t|kein\w*|nicht|später|nein)\b/i.test(message)
   )

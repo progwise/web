@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { randomBytes, createHash } from "node:crypto";
 import { google } from "../server/calendar.mjs";
 const redirect_uri = "http://127.0.0.1:53687/google/callback";
-const owner = process.argv[2] || "michael.vogt@progwise.net";
+const owner = process.argv[2];
 if (!/^[a-z0-9._+-]+@progwise\.net$/i.test(owner))
   throw Error("Use a Progwise owner account");
 if (existsSync(".env"))
@@ -16,7 +16,7 @@ if (!client_id?.endsWith(".apps.googleusercontent.com") || !client_secret)
   throw Error("Fill .env.local first");
 const state = randomBytes(32).toString("hex");
 const code_verifier = randomBytes(48).toString("base64url");
-const scope = ["calendar.events.owned", "calendar.freebusy", "gmail.send"].map(
+const scope = ["calendar.events.owned", "calendar.freebusy"].map(
   (s) => "https://www.googleapis.com/auth/" + s,
 );
 const params = new URLSearchParams({
@@ -80,7 +80,7 @@ const server = createServer(async (req, res) => {
     if (!resultOwner.ok || (await resultOwner.json()).accessRole !== "owner")
       throw Error();
     const env = {
-      ORIGIN: "https://www.progwise.net",
+      ORIGIN: "http://127.0.0.1:8080",
       CALENDAR_OWNER: owner,
       GOOGLE_CLIENT_ID: client_id,
       GOOGLE_CLIENT_SECRET: client_secret,

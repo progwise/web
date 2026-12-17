@@ -157,6 +157,13 @@ test("Model controls phases independently of project status and can skip to time
   assert.equal(stopped.ready, false);
   assert.deepEqual(stopped.choices, []);
   turns.at(-1).answer = "Show me times";
+  for (const answer of [
+    "Can I see free times? Not tomorrow though",
+    "Zeig mir freie Termine, nicht diese Woche",
+  ]) {
+    turns.at(-1).answer = answer;
+    assert.equal((await run()).showSlots, true);
+  }
   note.conversationStage = "C";
   assert.equal((await run()).showSlots, false);
   note.conversationStage = "invalid";

@@ -1,9 +1,19 @@
 import { createServer } from "node:http";
+import { isIP } from "node:net";
 import sirv from "sirv";
 import { reject } from "./bookings.mjs";
 
-export function website(service, origin, proxy = false) {
-  const files = sirv("dist", { dev: false, extensions: ["html"] });
+export function proxyConfig(origin, env) {
+  const local = origin.startsWith("http://");
+  if (local && (env.TRUST_PROXY ?? "0") === "0") return null;
+  if (env.TRUST_PROXY !== "1" || !isIP(env.TRUSTED_PROXY_IP ?? ""))
+    throw Error(
+      "Set TRUST_PROXY=1 and TRUSTED_PROXY_IP to the immediate proxy address for HTTPS",
+    );
+  return env.TRUSTED_PROXY_IP;
+}
+export function website(service, origin, proxy = null, root = "dist") {
+  const files = sirv(root, { dev: false, extensions: ["html"] });
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -21,8 +31,10 @@ export function website(service, origin, proxy = false) {
         req.headers["content-type"] !== "application/json"
       )
         reject(403);
-      const ip = proxy ? req.headers["x-real-ip"] : req.socket.remoteAddress;
-      if (!ip) reject(403);
+      const peer = req.socket.remoteAddress?.replace(/^::ffff:/, "");
+      if (proxy && peer !== proxy) reject(403);
+      const ip = proxy ? req.headers["x-real-ip"] : peer;
+      if (typeof ip !== "string" || !isIP(ip)) reject(403);
       const chunks = [];
       let size = 0;
       for await (const chunk of req) {

@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { bookings } from "../server/bookings.mjs";
 import { advisor } from "../server/advisor.mjs";
-import { day, google } from "../server/calendar.mjs";
+import { mailjet } from "../server/mailjet.mjs";
+import { day } from "../server/calendar.mjs";
 import { asksForProposal } from "../src/components/questions.mjs";
 const proposal = {
   lang: "de",
@@ -41,6 +42,18 @@ function setup(t, advise, options = {}) {
     advise,
     calendar,
     ...options,
+    members: [
+      { id: "primary", name: "Primary", calendar, business: 3, technical: 5 },
+      ...(options.members ?? [
+        {
+          id: "alternate",
+          name: "Alternate",
+          business: 5,
+          technical: 1,
+          active: false,
+        },
+      ]),
+    ],
     clock: () => now,
   });
   t.after(() => service.close());
@@ -350,28 +363,33 @@ test("A saved chat follows its email verification link to the new browser", asyn
 });
 
 test("Plain text and HTML chat invitations contain the same link", async () => {
-  let raw;
-  const mailer = google(
-    { CALENDAR_OWNER: "host@example.org" },
+  let message;
+  const mailer = mailjet(
+    {
+      MAILJET_API_KEY: "key",
+      MAILJET_SECRET_KEY: "secret",
+      MAILJET_FROM: "host@example.org",
+    },
     async (url, options) => {
-      if (url.includes("oauth2"))
-        return Response.json({ access_token: "test", expires_in: 3600 });
-      raw = Buffer.from(JSON.parse(options.body).raw, "base64url").toString();
-      return Response.json({});
+      assert.equal(url, "https://api.mailjet.com/v3.1/send");
+      assert.equal(
+        options.headers.authorization,
+        "Basic " + Buffer.from("key:secret").toString("base64"),
+      );
+      [message] = JSON.parse(options.body).Messages;
+      return Response.json({ Messages: [{ Status: "success" }] });
     },
   );
   const url = "https://example.org/de/project/?type=company#start=abcd.1234";
   const text = "Hallo!\n\n" + url;
-  await mailer.mail("person@example.org", "Chat", text, {
+  await mailer("person@example.org", "Chat", text, {
     url,
     label: "Gespräch vorbereiten",
   });
-  assert.ok(raw.startsWith("From: Progwise <host@example.org>"));
-  assert.match(raw, /multipart\/alternative/);
-  const parts = raw
-    .split("Content-Transfer-Encoding: base64\r\n\r\n")
-    .slice(1)
-    .map((s) => Buffer.from(s.split("\r\n--")[0], "base64").toString());
+  assert.equal(message.From.Email, "host@example.org");
+  assert.equal(message.TrackClicks, "disabled");
+  assert.equal(message.TrackOpens, "disabled");
+  const parts = [message.TextPart, message.HTMLPart];
   assert.equal(parts[0], "Hallo!\n\nGespräch vorbereiten\n" + url);
   assert.ok(parts[1].includes('href="' + url + '"'));
   assert.ok(parts[1].includes("Gespräch vorbereiten"));
@@ -455,8 +473,8 @@ test("Reviewed project details survive save, proposal and booking. Internal matc
   await call("project-submit", { ...proposal, session, info });
   assert.match(messages.at(-1)[2], /GitHub/);
   const result = await call("project-slots", { session, focus: "business" });
-  assert.equal(result.host.name, "Michael Vogt");
-  assert.doesNotMatch(JSON.stringify(result), /Patricia/);
+  assert.equal(result.host.name, "Primary");
+  assert.doesNotMatch(JSON.stringify(result), /Alternate/);
   const booking = {
     type: "company",
     lang: "en",
@@ -469,13 +487,16 @@ test("Reviewed project details survive save, proposal and booking. Internal matc
     website: "https://example.org",
     start: result.slots[0],
   };
-  await assert.rejects(call("project-book", { ...booking, host: "patricia" }), {
-    http: 409,
-  });
+  await assert.rejects(
+    call("project-book", { ...booking, host: "alternate" }),
+    {
+      http: 409,
+    },
+  );
   await call("project-book", { ...booking, host: result.host.id });
-  assert.match(events[0].description, /Patricia/);
+  assert.match(events[0].description, /Alternate/);
   assert.equal(events[0].attendees, undefined);
-  assert.doesNotMatch(events[2].description, /Patricia/);
+  assert.doesNotMatch(events[2].description, /Alternate/);
   for (const item of [
     "Monorepo",
     "GitHub",
@@ -511,7 +532,7 @@ test("An enabled specialist uses their own calendar through rescheduling and can
     await call("discuss", { ...saved, session });
     assert.equal(
       (await call("project-slots", { session, focus: "business" })).host.id,
-      "michael",
+      "primary",
     );
   }
   analysis = "business";
@@ -622,4 +643,40 @@ test("Only a new visitor question can add an answer to the next intake prompt", 
 
   note.question = "Die Bereitstellung wird separat freigegeben.";
   assert.ok((await discuss()).question.startsWith(note.question));
+});
+
+test("Mask standalone contact terms without damaging longer words", async (t) => {
+  let seen;
+  const { code, call } = setup(t, async (input) => {
+    seen = input.turns[0].answer;
+    return {};
+  });
+  const { session } = await call(
+    "confirm",
+    await code({ ...identity, company: "Data", name: "Bau" }),
+  );
+  await call("discuss", {
+    ...identity,
+    session,
+    turns: [{ question: "?", answer: "Data, Bau. Database Baustelle Überbau" }],
+  });
+  assert.equal(seen, "[private], [private]. Database Baustelle Überbau");
+});
+test("Mailjet rejects incomplete configuration and failed message statuses", async () => {
+  assert.throws(() => mailjet({}));
+  for (const status of [200, 401]) {
+    const send = mailjet(
+      {
+        MAILJET_API_KEY: "key",
+        MAILJET_SECRET_KEY: "secret",
+        MAILJET_FROM: "mail@example.org",
+      },
+      async () =>
+        Response.json({ Messages: [{ Status: "error" }] }, { status }),
+    );
+    await assert.rejects(
+      send("visitor@example.org", "subject", "text"),
+      /Mailjet send failed/,
+    );
+  }
 });

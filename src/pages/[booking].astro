@@ -1,0 +1,12 @@
+---
+import Booking from "../components/Booking.astro";
+import Project from "../components/Project.astro";
+
+export function getStaticPaths() {
+  return import.meta.env.PUBLIC_DIRECT_BOOKING === "true"
+    ? ["book", "project"].map((booking) => ({ params: { booking } }))
+    : [];
+}
+const Page = Astro.params.booking === "book" ? Booking : Project;
+---
+<Page lang="en" />

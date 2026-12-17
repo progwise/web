@@ -91,12 +91,12 @@ export function bookings({
   const run = (q, ...args) => db.prepare(q).run(...args);
   const all = (q, ...args) => db.prepare(q).all(...args);
   const one = (q, ...args) => db.prepare(q).get(...args);
-  function limit(bucket, count) {
+  function limit(bucket, count, window = 15 * minute) {
     const hits = db
       .prepare(
         "INSERT INTO limits VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 RETURNING hits",
       )
-      .get(hash(bucket), clock() + 15 * minute).hits;
+      .get(hash(bucket), clock() + window).hits;
     if (hits > count) reject(429);
   }
   const projectService = projects({
@@ -286,7 +286,7 @@ export function bookings({
         if (!["proposal", "save"].includes(body.kind)) reject();
         const data = projectService.validate({ ...body, ...contact, focus });
         limit("project-submit:" + contact.email, 4);
-        limit("global-send", 60);
+        limit("submit:" + ip, 12);
         return projectService.submit(data);
       }
       if (action === "project-slots") {
@@ -337,8 +337,10 @@ export function bookings({
               part.length >= 3
                 ? v.replace(
                     new RegExp(
-                      part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-                      "gi",
+                      "(?<![\\p{L}\\p{N}\\p{M}])" +
+                        part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
+                        "(?![\\p{L}\\p{N}\\p{M}])",
+                      "giu",
                     ),
                     "[private]",
                   )
@@ -383,9 +385,10 @@ export function bookings({
     if (action === "code" || action === "project-code") {
       const isProject = action === "project-code";
       const data = isProject ? projectService.validate(body) : details(body);
-      limit("global-send", 60);
       limit("send:" + ip, 12);
       limit("mail:" + data.email, 3);
+      limit("mail-day:" + data.email, 6, day);
+      limit("send-day:" + ip, 48, day);
       if (
         !isProject &&
         (!Number.isSafeInteger(body.start) ||

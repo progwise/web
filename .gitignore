@@ -25,5 +25,6 @@ pnpm-debug.log*
 
 .env.*
 !.env.example
+/deploy/
 *.sqlite*
 client_secret*.json
