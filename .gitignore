@@ -22,3 +22,9 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+.env.*
+!.env.example
+/deploy/
+*.sqlite*
+client_secret*.json

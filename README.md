@@ -18,7 +18,7 @@ The English (`/`) and German (`/de/`) routes use the shared component src/compon
 
 ## Appointments
 
-Both languages use the same two public Google Calendar schedules in `src/components/Home.astro`. Each CTA opens the booking page for its audience in a new tab. Edit availability, questions and reminders in Google Calendar. If a schedule is replaced, update its public link and verify the booking title before deploying. Workshop registrations stay on Luma.
+The [booking service](BOOKING.md) runs with the site in Docker. The static GitHub Pages build retains the existing Google Calendar links until the container takes over. Both builds use Luma for workshop registration.
 
 ## Workshops
 

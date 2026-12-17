@@ -4,16 +4,19 @@ interface Props { lang: "en" | "de" }
 const { lang } = Astro.props;
 const de = lang === "de";
 const t = (en: string, german: string) => de ? german : en;
+const direct = import.meta.env.PUBLIC_DIRECT_BOOKING === "true";
+const book = de ? "/de/project/" : "/project/";
+const appointment = t("Book a call with us", "Persönlichen Termin vereinbaren");
 const contactOptions = [
   {
     audience: t("For companies", "Für Unternehmen"),
-    action: t("Book a 20-minute software consultation", "Softwareberatung buchen (20 Min.)"),
-    url: "https://calendar.app.google/w7JfMXiJ8gQmty3e7",
+    action: direct ? t("Book a call about your software","Termin zur eigenen Software vereinbaren") : t("Book a 20-minute software consultation", "Softwareberatung buchen (20 Min.)"),
+    url: direct ? book + "?type=company" : "https://calendar.app.google/w7JfMXiJ8gQmty3e7",
   },
   {
     audience: t("For independent developers and agencies", "Für selbstständige Entwickler und Agenturen"),
-    action: t("Book a 20-minute call about our process", "Gespräch zum Entwicklungsprozess buchen (20 Min.)"),
-    url: "https://calendar.app.google/3a7qJ7EpvBw3h9hp7",
+    action: direct ? t("Book a call about your development process","Termin zum Entwicklungsprozess vereinbaren") : t("Book a 20-minute call about our process", "Gespräch zum Entwicklungsprozess buchen (20 Min.)"),
+    url: direct ? book + "?type=developer" : "https://calendar.app.google/3a7qJ7EpvBw3h9hp7",
   },
 ];
 const headline = t("Professional software engineering.", "Professionelle Softwareentwicklung.");
@@ -67,12 +70,16 @@ const questions = [
       <h1>{headline} <em>{promise}</em></h1>
       <p>{t("We design complex software around your business. From day one, you control the code, the infrastructure and who works on it.",
         "Wir richten die Architektur Ihrer Software an Ihren Geschäftsabläufen aus. Vom ersten Tag an kontrollieren Sie den Code und die Infrastruktur. Sie entscheiden, wer an Ihrer Software arbeitet.")}</p>
+      {direct && <p>{t(
+        "Let’s take 20 minutes to work out your next step. A few questions help us prepare. You can pick a time whenever you’re ready.",
+        "In 20 Minuten klären wir gemeinsam den nächsten Schritt. Ein paar Fragen vorab helfen uns, das Gespräch vorzubereiten. Sie können jederzeit einen Termin wählen."
+      )}</p>}
       <div class="contact-options" id="appointments">
         {contactOptions.map(({ audience, action, url }) => (
           <div>
             <h2>{audience}</h2>
-            <a href={url} target="_blank" rel="noopener">
-              {action} <span aria-hidden="true">↗</span>
+            <a href={url} aria-label={direct ? audience + " – " + action : undefined} target={direct ? undefined : "_blank"} rel="noopener">
+              {action} <span aria-hidden="true">{direct ? "→" : "↗"}</span>
             </a>
           </div>
         ))}
@@ -102,7 +109,7 @@ const questions = [
   </main>
   <footer id="contact">
     <p>{t("We want you to stay because you value our work.", "Wir möchten, dass Sie bei uns bleiben, weil unsere Arbeit Sie überzeugt.")}</p>
-    <a href="#appointments">{t("Choose a Google Meet appointment", "Termin per Google Meet auswählen")} ↑</a>
+    <a href="#appointments">{direct ? appointment : t("Choose a Google Meet appointment", "Termin per Google Meet auswählen")} ↑</a>
     <a class="language" href={de ? "/" : "/de/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
     <small>© {new Date().getFullYear()} Progwise Ltd.</small>
   </footer>

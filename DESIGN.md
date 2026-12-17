@@ -1,6 +1,6 @@
 # Progwise website design guidelines
 
-Preserve the Progwise identity across the English homepage, the German homepage and workshops. A request to rewrite copy, fix navigation or add a page does not grant permission to redesign the brand.
+Preserve the Progwise identity across the English and German homepages, booking pages and workshops. A request to rewrite copy, fix navigation or add a page does not grant permission to redesign the brand.
 
 **Ask Michael before changing the logo, fonts, colours or established visual style.** Describe the proposed change and why it is needed. If a design decision is unclear, keep the current treatment while working on the rest of the task. Once a change is approved, update this guide and the shared implementation together.
 
@@ -32,7 +32,7 @@ Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weigh
 ## Navigation and layout
 
 - Use exactly three main navigation links on every page, in this order — Home, Workshops, verQ. Home opens the homepage in the current language, Workshops opens `/workshops/` and verQ opens [verq.dev](https://verq.dev) in a new tab.
-- Keep all three links visible at every width, grouped on the left in a second row on narrow screens. Keep page-specific links within the content. Keep language switching in the footer. The homepage footer points to the two Google Calendar appointment options. Workshop registration uses Luma.
+- Keep all three links visible at every width, grouped on the left in a second row on narrow screens. Keep page-specific links within the content. Keep language switching in the footer. The homepage footer points to the two appointment options. Workshop registration uses Luma.
 - Keep the skip link, visible keyboard focus and at least 44px of vertical tap area for mobile navigation links.
 - Stack section headings above their content on narrow screens. Allow for longer German words. Avoid clipping, horizontal scrolling and overlapping links.
 
