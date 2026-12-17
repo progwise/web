@@ -132,11 +132,17 @@ export function bookings({
   }
   async function remove(id) {
     run("UPDATE bookings SET state='removing' WHERE id=?", id);
-    const host = JSON.parse(
-      one("SELECT payload FROM bookings WHERE id=?", id).payload,
-    ).host;
+    const row = one("SELECT payload,start,secret FROM bookings WHERE id=?", id);
+    const data = JSON.parse(row.payload);
+    const ownerCalendar = roster.calendar(data.host);
     for (const suffix of ["c", "a", "b"])
-      await roster.calendar(host).remove(id + suffix);
+      await ownerCalendar.remove(id + suffix);
+    const lang = data.callLanguage ?? data.lang;
+    await ownerCalendar.removeCopies?.({
+      start: row.start,
+      title: "Progwise | " + types[data.type][Number(lang === "de")],
+      link: managementLink(origin, lang, row.secret),
+    });
     run("DELETE FROM bookings WHERE id=?", id);
   }
   function lookup(secret) {
@@ -427,94 +433,15 @@ export function bookings({
       const de = data.lang === "de";
       const chat = data.kind === "contact";
       const code = chat ? key() : String(randomInt(100000, 1000000));
-      if (chat) {
-        if (body.resume) {
-          if (
-            typeof body.resume !== "string" ||
-            !/^[a-f0-9]{64}$/.test(body.resume)
-          )
-            reject();
-          data.resume = body.resume;
-        }
-        const url =
-          origin +
-          (de ? "/de" : "") +
-          "/project/?type=" +
-          data.type +
-          "#start=" +
-          id +
-          "." +
-          code;
-        const firstName = data.name.split(/\s+/)[0];
-        const greeting = /^[\p{L}\p{M}’'-]{1,40}$/u.test(firstName)
-          ? (de ? "Hallo " : "Hi ") + firstName + ","
-          : de
-            ? "Hallo!"
-            : "Hello!";
-        const topic =
-          data.type === "company"
-            ? de
-              ? "Ihr Projekt"
-              : "your project"
-            : de
-              ? "Ihre Arbeit an Kundenprojekten"
-              : "how you work on client projects";
-        await send(
-          true,
-          data.email,
-          de
-            ? "Ihr persönliches Gespräch mit Progwise"
-            : "Your call with Progwise",
-          [
-            greeting,
-            de
-              ? "Erzählen Sie uns vorab ein wenig über " +
-                topic +
-                ". So können wir uns gezielt auf unser Gespräch vorbereiten."
-              : "To help us prepare for your call, tell us a little about " +
-                topic +
-                ".",
-            de
-              ? "Über „Termin buchen“ können Sie jederzeit eine passende Zeit für das 20-minütige Gespräch wählen."
-              : "Choose “Book a call” at any point to pick a time for your 20-minute conversation.",
-            url,
-            de
-              ? "Der Link ist persönlich und gilt einmalig für 10 Minuten. Bitte nicht weiterleiten."
-              : "This private link works once and expires in 10 minutes. Please don’t forward it.",
-            de
-              ? "Falls Sie den Link nicht angefordert haben, ignorieren Sie diese E-Mail einfach."
-              : "If you didn’t request this link, you can ignore this email.",
-            de ? "Viele Grüße vom Progwise-Team" : "The Progwise team",
-          ].join("\n\n"),
-          {
-            url,
-            label: emailAction(data.lang, data.resume),
-          },
-        );
-      } else {
-        const purpose = isProject
-          ? data.kind === "save"
-            ? de
-              ? "zum Speichern des Gesprächs"
-              : "to save your conversation"
-            : de
-              ? "für die Angebotsanfrage"
-              : "for your proposal request"
-          : de
-            ? "für die Terminbuchung"
-            : "for your booking";
-        await send(
-          true,
-          data.email,
-          de ? "Progwise – Bestätigungscode" : "Progwise verification code",
-          de
-            ? code + " ist Ihr Code " + purpose + ". Er gilt zehn Minuten."
-            : code +
-                " is your code " +
-                purpose +
-                ". It expires in ten minutes.",
-        );
+      if (chat && body.resume) {
+        if (
+          typeof body.resume !== "string" ||
+          !/^[a-f0-9]{64}$/.test(body.resume)
+        )
+          reject();
+        data.resume = body.resume;
       }
+      // A delivered link can be opened before the sender returns.
       run(
         "INSERT INTO requests VALUES(?,?,?,?,0,?)",
         id,
@@ -523,6 +450,91 @@ export function bookings({
         clock() + 10 * minute,
         JSON.stringify(isProject ? data : { ...data, start: body.start }),
       );
+      try {
+        if (chat) {
+          const url =
+            origin +
+            (de ? "/de" : "") +
+            "/project/?type=" +
+            data.type +
+            "#start=" +
+            id +
+            "." +
+            code;
+          const firstName = data.name.split(/\s+/)[0];
+          const greeting = /^[\p{L}\p{M}’'-]{1,40}$/u.test(firstName)
+            ? (de ? "Hallo " : "Hi ") + firstName + ","
+            : de
+              ? "Hallo!"
+              : "Hello!";
+          const topic =
+            data.type === "company"
+              ? de
+                ? "Ihr Projekt"
+                : "your project"
+              : de
+                ? "Ihre Arbeit an Kundenprojekten"
+                : "how you work on client projects";
+          await send(
+            true,
+            data.email,
+            de
+              ? "Ihr persönliches Gespräch mit Progwise"
+              : "Your call with Progwise",
+            [
+              greeting,
+              de
+                ? "Erzählen Sie uns vorab ein wenig über " +
+                  topic +
+                  ". So können wir uns gezielt auf unser Gespräch vorbereiten."
+                : "To help us prepare for your call, tell us a little about " +
+                  topic +
+                  ".",
+              de
+                ? "Über „Termin buchen“ können Sie jederzeit eine passende Zeit für das 20-minütige Gespräch wählen."
+                : "Choose “Book a call” at any point to pick a time for your 20-minute conversation.",
+              url,
+              de
+                ? "Der Link ist persönlich und gilt einmalig für 10 Minuten. Bitte nicht weiterleiten."
+                : "This private link works once and expires in 10 minutes. Please don’t forward it.",
+              de
+                ? "Falls Sie den Link nicht angefordert haben, ignorieren Sie diese E-Mail einfach."
+                : "If you didn’t request this link, you can ignore this email.",
+              de ? "Viele Grüße vom Progwise-Team" : "The Progwise team",
+            ].join("\n\n"),
+            {
+              url,
+              label: emailAction(data.lang, data.resume),
+            },
+          );
+        } else {
+          const purpose = isProject
+            ? data.kind === "save"
+              ? de
+                ? "zum Speichern des Gesprächs"
+                : "to save your conversation"
+              : de
+                ? "für die Angebotsanfrage"
+                : "for your proposal request"
+            : de
+              ? "für die Terminbuchung"
+              : "for your booking";
+          await send(
+            true,
+            data.email,
+            de ? "Progwise – Bestätigungscode" : "Progwise verification code",
+            de
+              ? code + " ist Ihr Code " + purpose + ". Er gilt zehn Minuten."
+              : code +
+                  " is your code " +
+                  purpose +
+                  ". It expires in ten minutes.",
+          );
+        }
+      } catch (error) {
+        run("DELETE FROM requests WHERE id=?", id);
+        throw error;
+      }
       return chat ? { sent: true } : { id };
     }
     if (action === "confirm") {

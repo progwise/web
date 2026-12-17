@@ -621,3 +621,100 @@ test("Proxy identity is required on HTTPS and only that peer can forward address
     else assert.equal((await res.json()).ip, "127.0.0.1");
   }
 });
+
+test("A one-time link works immediately during delivery and failed sends leave no usable request", async (t) => {
+  const { calendar, call } = setup(t);
+  let link;
+  calendar.mail = async (to, subject, text, action) => {
+    const [id, code] = new URL(action.url).hash.slice(7).split(".");
+    link = { id, code };
+    const verified = await call("confirm", link);
+    assert.equal(verified.contact.email, form.email);
+  };
+  const chat = { ...form, kind: "contact" };
+  await call("project-code", chat);
+  await assert.rejects(call("confirm", link), { http: 410 });
+  calendar.mail = async (to, subject, text, action) => {
+    const [id, code] = new URL(action.url).hash.slice(7).split(".");
+    link = { id, code };
+    throw Error("offline");
+  };
+  await assert.rejects(call("project-code", chat), /offline/);
+  await assert.rejects(call("confirm", link), { http: 410 });
+});
+
+test("Reschedule and cancellation check the retired time and its original private link", async (t) => {
+  const { calendar, call, code } = setup(t);
+  const checks = [];
+  calendar.removeCopies = async (item) => checks.push(item);
+  const booking = await call("confirm", await code());
+  const moved = await call("move", {
+    secret: booking.secret,
+    start: start + day,
+  });
+  await call("cancel", moved);
+  assert.deepEqual(
+    checks.map((c) => [c.start, c.link]),
+    [booking, moved].map((b) => [
+      b.start,
+      "https://example.org/book/#" + b.secret,
+    ]),
+  );
+});
+
+test("Remove only exact guestless calendar copies, including later pages, with a version check", async () => {
+  const link = "https://example.org/de/book/#" + "b".repeat(40);
+  const title = "Progwise | Softwareberatung für Unternehmen";
+  const copy = {
+    id: "_" + "a".repeat(58),
+    etag: '"v1"',
+    summary: title,
+    description: '<a href="' + link + '">Termin</a>',
+    status: "confirmed",
+    eventType: "default",
+    organizer: { self: true },
+    start: { dateTime: iso(start) },
+    end: { dateTime: iso(start + 20 * minute) },
+  };
+  const removed = [];
+  let conflict = false;
+  const adapter = google(
+    { CALENDAR_OWNER: "host@example.org" },
+    async (url, opts) => {
+      if (url.endsWith("/token"))
+        return Response.json({ access_token: "test", expires_in: 3600 });
+      assert.ok(!url.includes(link.split("#")[1]));
+      if (opts.method === "DELETE") {
+        assert.equal(opts.headers["If-Match"], copy.etag);
+        removed.push(url);
+        return new Response(null, { status: conflict ? 412 : 204 });
+      }
+      if (new URL(url).searchParams.has("pageToken"))
+        return Response.json({ items: [copy] });
+      const changes = [
+        { description: "other" },
+        { summary: "other" },
+        { organizer: { self: false } },
+        { attendees: [{}] },
+        { attendeesOmitted: true },
+        { recurringEventId: "series" },
+        { eventType: "focusTime" },
+        { etag: null },
+        { start: { dateTime: iso(start + minute) } },
+        { end: { dateTime: iso(start + minute) } },
+        { id: "other" },
+      ];
+      return Response.json({
+        items: changes.map((diff) => ({ ...copy, ...diff })),
+        nextPageToken: "next",
+      });
+    },
+  );
+  await adapter.removeCopies({ start, title, link });
+  assert.equal(removed.length, 1);
+  assert.ok(removed[0].endsWith("/" + copy.id + "?sendUpdates=none"));
+  conflict = true;
+  await assert.rejects(adapter.removeCopies({ start, title, link }), {
+    status: 412,
+  });
+});

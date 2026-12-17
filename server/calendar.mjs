@@ -88,7 +88,7 @@ export function google(env, request = fetch) {
     path + "calendars/" + encodeURIComponent(owner) + "/events";
   let token,
     expires = 0;
-  async function api(url, method = "GET", body) {
+  async function api(url, method = "GET", body, etag) {
     if (Date.now() >= expires) {
       const response = await request("https://oauth2.googleapis.com/token", {
         method: "POST",
@@ -111,6 +111,7 @@ export function google(env, request = fetch) {
       signal: AbortSignal.timeout(12000),
       headers: {
         authorization: "Bearer " + token,
+        ...(etag ? { "If-Match": etag } : {}),
         "content-type": "application/json",
       },
       body: body && JSON.stringify(body),
@@ -171,6 +172,53 @@ export function google(env, request = fetch) {
             guest.responseStatus === "declined",
         )
       );
+    },
+    async removeCopies({ start, title, link }) {
+      // A calendar client can import a guestless copy under a UUID-based
+      // Google event ID. Never send the private management link as a query.
+      const end = start + 20 * minute;
+      const params = new URLSearchParams({
+        timeMin: iso(start),
+        timeMax: iso(end),
+        singleEvents: "true",
+        fields:
+          "nextPageToken,items(id,etag,status,eventType,summary,start,end,description,organizer(self),attendees(email),attendeesOmitted,recurringEventId)",
+      });
+      const copies = [];
+      for (;;) {
+        const page = await api(collection + "?" + params);
+        for (const item of page.items ?? []) {
+          if (
+            /^_[0-9a-v]{58}$/.test(item.id) &&
+            item.etag &&
+            item.status === "confirmed" &&
+            item.eventType === "default" &&
+            !item.recurringEventId &&
+            item.organizer?.self &&
+            !item.attendeesOmitted &&
+            !item.attendees?.length &&
+            item.summary === title &&
+            Date.parse(item.start?.dateTime) === start &&
+            Date.parse(item.end?.dateTime) === end &&
+            item.description?.includes(link)
+          )
+            copies.push(item);
+        }
+        if (!page.nextPageToken) break;
+        params.set("pageToken", page.nextPageToken);
+      }
+      for (const copy of copies) {
+        try {
+          await api(
+            collection + "/" + copy.id + "?sendUpdates=none",
+            "DELETE",
+            undefined,
+            copy.etag,
+          );
+        } catch (error) {
+          if (![404, 410].includes(error.status)) throw error;
+        }
+      }
     },
     async remove(id) {
       try {

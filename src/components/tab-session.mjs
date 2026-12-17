@@ -35,5 +35,9 @@ export function tabSession(lang, type, storage = () => window.sessionStorage) {
       clear();
     }
   }
-  return { clear, load, save };
+  function loadRequest(id) {
+    const state = load();
+    return id && state?.verifiedRequest === id ? state : null;
+  }
+  return { clear, load, loadRequest, save };
 }

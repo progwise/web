@@ -37,3 +37,19 @@ test("Storage failures leave in-memory chat available", () => {
   assert.equal(tab.load(), null);
   tab.clear();
 });
+test("A repeated email link can restore only its own unexpired tab session", () => {
+  const values = new Map();
+  const storage = () => ({
+    setItem: (k, v) => values.set(k, v),
+    getItem: (k) => values.get(k) ?? null,
+    removeItem: (k) => values.delete(k),
+  });
+  const tab = tabSession("de", "company", storage);
+  const id = "b".repeat(40);
+  tab.save({ ...state, verifiedRequest: id });
+  assert.equal(tab.loadRequest(id).session, state.session);
+  assert.equal(tab.loadRequest("c".repeat(40)), null);
+  assert.equal(tabSession("en", "company", storage).loadRequest(id), null);
+  tab.save({ ...state, verifiedRequest: id, expires: Date.now() - 1 });
+  assert.equal(tab.loadRequest(id), null);
+});

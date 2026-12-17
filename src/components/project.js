@@ -42,6 +42,7 @@ let contact = {},
   prompt = "",
   busy = false;
 const tab = tabSession(lang, type);
+let verifiedRequest = "";
 let expires = 0;
 let expiryTimer;
 function setExpiry(time) {
@@ -58,6 +59,7 @@ function setExpiry(time) {
 function checkpoint() {
   if (!session || !expires) return;
   tab.save({
+    verifiedRequest,
     session,
     expires,
     token,
@@ -81,6 +83,7 @@ async function restore(state) {
       });
     throw error;
   });
+  verifiedRequest = state.verifiedRequest ?? "";
   session = state.session;
   setExpiry(state.expires);
   contact = verified.contact;
@@ -209,6 +212,7 @@ function reveal(node) {
 }
 function identify(values = {}) {
   tab.clear();
+  verifiedRequest = "";
   session = "";
   expires = 0;
   pending = false;
@@ -322,15 +326,21 @@ async function sendLink(data) {
 }
 async function openChat(fragment) {
   const match = /^#start=([a-f0-9]{40})\.([a-f0-9]{40})$/.exec(fragment);
-  removeHash();
   // A preloaded email preview must not redeem the link before the tab is visible.
-  if (document.visibilityState === "hidden")
+  while (document.visibilityState === "hidden")
     await new Promise((resolve) =>
       document.addEventListener("visibilitychange", resolve, { once: true }),
     );
   try {
+    removeHash();
     if (!match) throw 410;
+    // A repeat visit in this tab can use the existing server-verified session.
+    // Never persist the code or allow another browser to redeem it twice.
+    const existing = tab.loadRequest(match[1]);
+    if (existing) return await restore(existing);
+    tab.clear();
     const result = await api("confirm", { id: match[1], code: match[2] });
+    verifiedRequest = match[1];
     contact = result.contact;
     session = result.session;
     setExpiry(result.expires);
@@ -972,8 +982,12 @@ $("download").onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
+// Email links opened in the waiting tab can change only the fragment.
+// Start a clean page lifecycle even if another form action is in progress.
+window.addEventListener("hashchange", () => {
+  if (location.hash.startsWith("#start=")) location.reload();
+});
 if (location.hash.startsWith("#start=")) {
-  tab.clear();
   run(() => openChat(location.hash));
 } else {
   const state = tab.load(token);
