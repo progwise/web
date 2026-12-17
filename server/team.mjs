@@ -21,6 +21,12 @@ export function team(primary, extra = []) {
       throw Error("Invalid booking profile");
     byId.set(person.id, person);
   }
+  const active = members.filter((p) => p.active !== false);
+  const presentation = !extra.length
+    ? "generic"
+    : active.length === 1
+      ? "single"
+      : "team";
   return {
     calendar(id = primaryHost.id) {
       if (!byId.get(id)?.calendar) throw Error("Missing booking calendar");
@@ -33,11 +39,11 @@ export function team(primary, extra = []) {
           : focus === "technical"
             ? p.technical
             : Math.min(p.business, p.technical);
-      const ranked = members
-        .filter((p) => internal || p.active !== false)
-        .sort((a, b) => score(b) - score(a));
-      const { id, name } = ranked[0];
-      return { id, name };
+      const candidates = internal ? members : active;
+      const { id, name } = candidates.reduce((best, person) =>
+        score(person) > score(best) ? person : best,
+      );
+      return { id, name, presentation };
     },
   };
 }

@@ -800,7 +800,9 @@ async function slots() {
   const focus = result.focus;
   host = result.host;
   const times = result.slots;
-  if (host.id === "michael") {
+  if (host.presentation === "generic") {
+    add("p", t("Sie sprechen mit unserem Team.|You’ll speak with our team."));
+  } else if (host.presentation === "single") {
     add(
       "p",
       host.name +
@@ -822,6 +824,8 @@ async function slots() {
               "Für Ihre fachlichen und technischen Fragen empfehlen wir |For both business and technical questions, we recommend ",
             );
     add("p", label + host.name + ".");
+  } else {
+    add("p", t("Sie sprechen mit |You’ll speak with ") + host.name + ".");
   }
   if (!times.length) {
     add(

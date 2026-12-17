@@ -3,8 +3,20 @@ import assert from "node:assert/strict";
 import { bookings } from "../server/bookings.mjs";
 import { advisor } from "../server/advisor.mjs";
 import { mailjet } from "../server/mailjet.mjs";
+import { team } from "../server/team.mjs";
 import { day } from "../server/calendar.mjs";
 import { asksForProposal } from "../src/components/questions.mjs";
+test("An unconfigured roster never recommends the brand as a person", () => {
+  const roster = team({});
+  for (const focus of ["unclear", "technical", "business", "mixed"]) {
+    assert.deepEqual(roster.recommend(focus), {
+      id: "primary",
+      name: "Progwise",
+      presentation: "generic",
+    });
+  }
+});
+
 const proposal = {
   lang: "de",
   type: "developer",
@@ -474,6 +486,7 @@ test("Reviewed project details survive save, proposal and booking. Internal matc
   assert.match(messages.at(-1)[2], /GitHub/);
   const result = await call("project-slots", { session, focus: "business" });
   assert.equal(result.host.name, "Primary");
+  assert.equal(result.host.presentation, "single");
   assert.doesNotMatch(JSON.stringify(result), /Alternate/);
   const booking = {
     type: "company",
@@ -539,6 +552,7 @@ test("An enabled specialist uses their own calendar through rescheduling and can
   await call("discuss", { ...saved, session });
   const { host, slots } = await call("project-slots", { session });
   assert.equal(host.id, "sample");
+  assert.equal(host.presentation, "team");
   const booked = await call("project-book", {
     session,
     host: host.id,
