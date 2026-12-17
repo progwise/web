@@ -1,3 +1,4 @@
+import { waitForLinkFocus } from "./link-focus.mjs";
 import { challenge } from "./turnstile.js";
 import { tabSession } from "./tab-session.mjs";
 import { selected, toggleTechnology } from "./technologies.mjs";
@@ -326,11 +327,8 @@ async function sendLink(data) {
 }
 async function openChat(fragment) {
   const match = /^#start=([a-f0-9]{40})\.([a-f0-9]{40})$/.exec(fragment);
-  // A preloaded email preview must not redeem the link before the tab is visible.
-  while (document.visibilityState === "hidden")
-    await new Promise((resolve) =>
-      document.addEventListener("visibilitychange", resolve, { once: true }),
-    );
+  await waitForLinkFocus();
+  if (location.hash !== fragment) return;
   try {
     removeHash();
     if (!match) throw 410;
