@@ -1,0 +1,20 @@
+---
+import "../styles/global.css";
+interface Props {
+  lang: "de" | "en";
+}
+const { lang } = Astro.props;
+const de = lang === "de";
+const home = de ? "/de/" : "/";
+---
+<a class="skip" href="#main">{de ? "Zum Inhalt" : "Skip to content"}</a>
+<header>
+  <a class="brand" href={home} aria-label={de ? "Progwise Startseite" : "Progwise home"}>
+    <img src="/planet-progwise.svg" width="28" height="29" alt="" />progwise
+  </a>
+  <nav aria-label={de ? "Hauptnavigation" : "Main navigation"}>
+    <a href={home} aria-current={Astro.url.pathname === home ? "page" : undefined}>Home</a>
+    <a href="/workshops/" aria-current={Astro.url.pathname === "/workshops/" ? "page" : undefined} lang="en">Workshops</a>
+    <a href="https://verq.dev" target="_blank" rel="noopener">verQ</a>
+  </nav>
+</header>

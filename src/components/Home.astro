@@ -1,0 +1,110 @@
+---
+import Header from "./Header.astro";
+interface Props { lang: "en" | "de" }
+const { lang } = Astro.props;
+const de = lang === "de";
+const t = (en: string, german: string) => de ? german : en;
+const contactOptions = [
+  {
+    audience: t("For companies", "Für Unternehmen"),
+    action: t("Book a 20-minute software consultation", "Softwareberatung buchen (20 Min.)"),
+    url: "https://calendar.app.google/w7JfMXiJ8gQmty3e7",
+  },
+  {
+    audience: t("For independent developers and agencies", "Für selbstständige Entwickler und Agenturen"),
+    action: t("Book a 20-minute call about our process", "Gespräch zum Entwicklungsprozess buchen (20 Min.)"),
+    url: "https://calendar.app.google/3a7qJ7EpvBw3h9hp7",
+  },
+];
+const headline = t("Professional software engineering.", "Professionelle Softwareentwicklung.");
+const promise = t("You’re in control.", "In Ihrer Hand.");
+const title = headline + " " + promise + " | Progwise";
+const description = t(
+  "Custom software for complex systems. Progwise combines architecture, AI-assisted development and independent review. You control the project from day one.",
+  "Individualsoftware für komplexe Systeme. Wir verbinden Architektur, KI-gestützte Entwicklung und unabhängige Prüfung. Sie behalten vom ersten Tag an die Kontrolle."
+);
+const url = new URL(Astro.url.pathname, Astro.site);
+const questions = [
+  [t("Can I use my own AI tools?", "Kann ich meine eigenen KI-Werkzeuge nutzen?"),
+   t("Yes. We identify every AI model we use. You can use the documentation and AI instructions with your own tools and keep developing without a Progwise subscription.",
+   "Ja. Wir nennen alle eingesetzten KI-Modelle. Sie können die Dokumentation und KI-Anweisungen mit eigenen Werkzeugen nutzen und ohne Progwise-Abo weiterentwickeln.")],
+  [t("When do I pay for work?", "Wann entstehen Kosten?"),
+   t("You can add ideas to your task list and edit it yourself. We charge only for work you commission and agree on additions with you in advance. Our proposal lists ongoing costs and any restrictions.",
+   "Sie können Ideen selbst in die Aufgabenliste eintragen und bearbeiten. Erst Ihr Auftrag löst Kosten aus. Ergänzungen stimmen wir vorab mit Ihnen ab. Laufende Kosten und Einschränkungen stehen im Angebot.")],
+  [t("What if I change providers?", "Was passiert bei einem Anbieterwechsel?"),
+   t("You can give another team access directly, without waiting for a handover. We charge no switching fee. Agreed payments and notice periods still apply.",
+   "Sie können einem anderen Team direkt Zugriff geben, ohne auf eine Übergabe zu warten. Wir berechnen keine Wechselgebühr. Vereinbarte Zahlungen und Kündigungsfristen gelten weiter.")],
+  [t("What rights do I have to the software?", "Welche Rechte habe ich an der Software?"),
+   t("Our proposal for businesses under German law gives you exclusive, worldwide, perpetual rights from creation to use, modify, copy, distribute and publicly share anything we create specifically for you, directly or through others. For pre-existing Progwise components, these rights are non-exclusive within your software and its future versions. Third-party software is subject to its own licences.",
+   "Unser Angebot richtet sich an Unternehmer und unterliegt deutschem Recht. Was wir eigens für Sie erstellen, dürfen Sie ab Entstehung exklusiv, weltweit und dauerhaft nutzen, ändern, vervielfältigen, verbreiten und öffentlich zugänglich machen – auch durch Dritte. Für bestehende Progwise-Bausteine gelten diese Rechte innerhalb Ihrer Software und ihrer Weiterentwicklungen nicht exklusiv. Für Drittsoftware gelten die jeweiligen Lizenzen.")]
+];
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={url} />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content={new URL("/progwise.png", Astro.site)} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={t("Progwise planet", "Progwise-Planet")} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="canonical" href={url} />
+  <link rel="alternate" hreflang="en" href={Astro.site} />
+  <link rel="alternate" hreflang="de" href={new URL("/de/", Astro.site)} />
+  <link rel="icon" href="/favicon.svg" />
+</head>
+<body>
+  <Header lang={lang} />
+  <main id="main">
+    <section class="intro">
+      <h1>{headline} <em>{promise}</em></h1>
+      <p>{t("We design complex software around your business. From day one, you control the code, the infrastructure and who works on it.",
+        "Wir richten die Architektur Ihrer Software an Ihren Geschäftsabläufen aus. Vom ersten Tag an kontrollieren Sie den Code und die Infrastruktur. Sie entscheiden, wer an Ihrer Software arbeitet.")}</p>
+      <div class="contact-options" id="appointments">
+        {contactOptions.map(({ audience, action, url }) => (
+          <div>
+            <h2>{audience}</h2>
+            <a href={url} target="_blank" rel="noopener">
+              {action} <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        ))}
+      </div>
+      <p id="sessions"><a href="/workshops/#sessions">{t("Live workshops on software development with AI", "Live-Workshops zur Softwareentwicklung mit KI")} →</a></p>
+    </section>
+    <section class="story" id="process">
+      <h2>{t("How we work", "Unser Vorgehen")}</h2>
+      <div>
+        <p>{t("Before implementation, we agree with you on what should change and how to verify it. We document design decisions, automate tests and have each change independently reviewed. Going live requires separate approval.",
+          "Vor der Umsetzung klären wir mit Ihnen, was sich ändern soll und wie wir das Ergebnis prüfen. Wir dokumentieren Architekturentscheidungen, automatisieren Tests und lassen jede Änderung unabhängig prüfen. Der Einsatz im laufenden Betrieb erfordert eine eigene Freigabe.")}</p>
+        <p>{t("AI agents work within defined responsibilities. The same tests and reviews apply to their work.",
+          "KI-Agenten übernehmen klar definierte Aufgaben. Für ihre Arbeit gelten dieselben Tests und Prüfungen.")}</p>
+      </div>
+    </section>
+    <section class="story" id="independence">
+      <h2>{t("What keeps you independent", "Was Sie unabhängig macht")}</h2>
+      <div>
+        <p>{t("Your Git repository holds the complete source code, business rules, tests, AI instructions and deployment guides. You can continue with us, bring in another team or use your own AI tools without a Progwise subscription.",
+          "In Ihrem Git-Repository liegen der vollständige Quellcode, die Geschäftsregeln, Tests, KI-Anweisungen und Anleitungen für den Betrieb. Sie können mit uns weiterarbeiten, ein anderes Team beauftragen oder Ihre eigenen KI-Werkzeuge nutzen. Dafür brauchen Sie kein Progwise-Abo.")}</p>
+        <details>
+          <summary>{t("Costs, AI tools and software rights","Kosten, KI-Werkzeuge und Nutzungsrechte")}</summary>
+          {questions.map(([question, answer]) => <Fragment><h3>{question}</h3><p>{answer}</p></Fragment>)}
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer id="contact">
+    <p>{t("We want you to stay because you value our work.", "Wir möchten, dass Sie bei uns bleiben, weil unsere Arbeit Sie überzeugt.")}</p>
+    <a href="#appointments">{t("Choose a Google Meet appointment", "Termin per Google Meet auswählen")} ↑</a>
+    <a class="language" href={de ? "/" : "/de/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
+    <small>© {new Date().getFullYear()} Progwise Ltd.</small>
+  </footer>
+</body>
+</html>
