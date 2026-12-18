@@ -1,8 +1,4 @@
 import { mailBudget } from "./mail-budget.mjs";
-import { team } from "./team.mjs";
-import { normalizeInfo, emailAction } from "./project-info.mjs";
-import { companyDomain } from "./business.mjs";
-import { projects } from "./projects.mjs";
 import { managementLink } from "./invitation.mjs";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, randomInt, createHash } from "node:crypto";
@@ -58,7 +54,6 @@ function details(body) {
   return {
     type,
     lang,
-    ...(body.fromConversation === true ? { fromConversation: true } : {}),
     callLanguage,
     project,
     email,
@@ -73,24 +68,22 @@ export function bookings({
   file,
   calendar,
   origin,
-  recipient,
-  advise,
-  lookup: lookupBusiness,
-  members,
+  hosts = new Map(),
   captcha,
   dailyMailLimit,
   mailReserve,
   clock = Date.now,
 }) {
-  const roster = team(calendar, members);
   const db = new DatabaseSync(file);
+  // The retired project chat kept contacts and conversations. Delete what it stored.
   db.exec(`
     PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS requests(id TEXT PRIMARY KEY,email TEXT,code TEXT,expires INTEGER,tries INTEGER,payload TEXT);
     CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY,start INTEGER UNIQUE,secret TEXT UNIQUE,payload TEXT,state TEXT,replaces TEXT,notice INTEGER);
-    CREATE TABLE IF NOT EXISTS contacts(tokenHash TEXT PRIMARY KEY, expires INTEGER, purge INTEGER, name TEXT, company TEXT, email TEXT);
-    CREATE TABLE IF NOT EXISTS consultation_focus(tokenHash TEXT PRIMARY KEY, focus TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY,expires INTEGER,hits INTEGER);
+    DROP TABLE IF EXISTS contacts;
+    DROP TABLE IF EXISTS consultation_focus;
+    DROP TABLE IF EXISTS conversations;
   `);
   const run = (q, ...args) => db.prepare(q).run(...args);
   const all = (q, ...args) => db.prepare(q).all(...args);
@@ -108,16 +101,13 @@ export function bookings({
     claimMail(verification);
     return calendar.mail(...args);
   }
-  const projectService = projects({
-    run,
-    one,
-    all,
-    mail: (...args) => send(false, ...args),
-    origin,
-    clock,
-    recipient,
-    reject,
-  });
+  // Appointments booked through the retired chat name the host whose calendar
+  // holds them. Every other booking belongs to the organizer.
+  function calendarOf(host) {
+    if (host === undefined) return calendar;
+    if (!hosts.has(host)) throw Error("Missing booking calendar");
+    return hosts.get(host);
+  }
   let tail = Promise.resolve();
   function serial(fn) {
     const job = tail.then(fn);
@@ -125,16 +115,17 @@ export function bookings({
     return job;
   }
   async function available(host) {
-    const busy = await roster.calendar(host).busy(clock());
+    const busy = await calendarOf(host).busy(clock());
     for (const { start } of all("SELECT start FROM bookings"))
       busy.push([start, start + 20 * minute]);
     return slots(clock(), busy);
   }
   async function remove(id) {
-    run("UPDATE bookings SET state='removing' WHERE id=?", id);
     const row = one("SELECT payload,start,secret FROM bookings WHERE id=?", id);
     const data = JSON.parse(row.payload);
-    const ownerCalendar = roster.calendar(data.host);
+    // Find the calendar first. A missing host must leave the booking untouched.
+    const ownerCalendar = calendarOf(data.host);
+    run("UPDATE bookings SET state='removing' WHERE id=?", id);
     for (const suffix of ["c", "a", "b"])
       await ownerCalendar.remove(id + suffix);
     const lang = data.callLanguage ?? data.lang;
@@ -180,7 +171,7 @@ export function bookings({
         secret,
       );
       for (const event of events({ id, start, data, link }))
-        await roster.calendar(data.host).insert(event);
+        await calendarOf(data.host).insert(event);
     } catch (error) {
       await remove(id);
       throw error;
@@ -196,7 +187,6 @@ export function bookings({
       await retirePrevious(id, old).catch(() =>
         console.error("Cancellation queued for retry"),
       );
-    projectService.stop(data.email);
     return { start, secret };
   }
   async function retirePrevious(id, old) {
@@ -241,155 +231,6 @@ export function bookings({
     run("DELETE FROM limits WHERE expires<=?", clock());
     limit("all:" + ip, 120);
     if (action === "captcha") return { sitekey: captcha.sitekey };
-    if (action === "advisor") return { enabled: !!advise };
-    if (
-      [
-        "discuss",
-        "business",
-        "project-submit",
-        "project-book",
-        "project-slots",
-        "project-session",
-        "resume",
-        "forget",
-      ].includes(action)
-    ) {
-      if (typeof body.session !== "string") reject(401);
-      const contact = one(
-        "SELECT name,company,email FROM contacts WHERE tokenHash=? AND expires>?",
-        hash(body.session),
-        clock(),
-      );
-      if (!contact) reject(401);
-      if (action === "project-session") return { contact: { ...contact } };
-      if (action === "business") {
-        const domain = companyDomain(contact.email);
-        if (!domain || !lookupBusiness) return { unavailable: true };
-        if (
-          !["company", "developer"].includes(body.type) ||
-          !["de", "en"].includes(body.lang)
-        )
-          reject();
-        limit("website-session:" + body.session, 1);
-        limit("website:" + contact.email, 3);
-        limit("website-ip:" + ip, 10);
-        limit("website-total", 50);
-        try {
-          return (
-            (await lookupBusiness(domain, body.lang, body.type)) ?? {
-              unavailable: true,
-            }
-          );
-        } catch {
-          return { unavailable: true };
-        }
-      }
-      const digest = hash(body.session);
-      const focus =
-        one("SELECT focus FROM consultation_focus WHERE tokenHash=?", digest)
-          ?.focus ?? "unclear";
-      const remember = (value) =>
-        run(
-          "INSERT OR REPLACE INTO consultation_focus VALUES(?,?)",
-          digest,
-          value ?? "unclear",
-        );
-      if (action === "resume" || action === "forget") {
-        const result = projectService.access(action, body, contact.email);
-        remember(result.focus);
-        return result;
-      }
-      if (action === "project-submit") {
-        if (!["proposal", "save"].includes(body.kind)) reject();
-        const data = projectService.validate({ ...body, ...contact, focus });
-        limit("project-submit:" + contact.email, 4);
-        limit("submit:" + ip, 12);
-        return projectService.submit(data);
-      }
-      if (action === "project-slots") {
-        const host = roster.recommend(focus);
-        return { host, focus, slots: await available(host.id) };
-      }
-      if (action === "project-book") {
-        const data = details({ ...body, ...contact, fromConversation: true });
-        data.host = roster.recommend(focus).id;
-        if (["business", "technical", "mixed"].includes(focus)) {
-          const match = roster.recommend(focus, true);
-          if (match.id !== data.host) data.internalMatch = match.name;
-        }
-        if (body.host !== undefined && body.host !== data.host) reject(409);
-        if (data.project === "existing" || data.project === "migration")
-          data.info = normalizeInfo(body.info, reject);
-        limit("project-book:" + contact.email, 3);
-        return serial(() =>
-          reserve(body.start, JSON.stringify({ ...data, start: body.start })),
-        );
-      }
-      limit("chat:" + contact.email, 24);
-      if (!advise) return { fallback: true };
-      limit("advisor:" + ip, 30);
-      limit("advisor-global", 150);
-      const { lang, type, turns } = body;
-      if (
-        !["en", "de"].includes(lang) ||
-        !["developer", "company"].includes(type) ||
-        !Array.isArray(turns) ||
-        !turns.length ||
-        turns.length > 17 ||
-        !turns.every(
-          (t) =>
-            t &&
-            [t.question, t.answer].every(
-              (x) => typeof x === "string" && x.length <= 600,
-            ),
-        )
-      )
-        reject();
-      const info = normalizeInfo(body.info, reject);
-      try {
-        // Keep verified details out of AI input, including when repeated in free text.
-        const redact = (text) =>
-          Object.values(contact).reduce(
-            (v, part) =>
-              part.length >= 3
-                ? v.replace(
-                    new RegExp(
-                      "(?<![\\p{L}\\p{N}\\p{M}])" +
-                        part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") +
-                        "(?![\\p{L}\\p{N}\\p{M}])",
-                      "giu",
-                    ),
-                    "[private]",
-                  )
-                : v,
-            text,
-          );
-        const reply = await advise({
-          info,
-          informal:
-            typeof body.informal === "boolean" ? body.informal : undefined,
-          lang,
-          type,
-          turns: turns.map(
-            ({ question, answer, choice, conversationStage }) => ({
-              conversationStage: ["A", "B", "C", "D"].includes(
-                conversationStage,
-              )
-                ? conversationStage
-                : undefined,
-              selected: Number.isInteger(choice) && choice >= 0,
-              question: redact(question),
-              answer: redact(answer),
-            }),
-          ),
-        });
-        if (reply.focus) remember(reply.focus);
-        return reply;
-      } catch {
-        console.error("Advisor fallback");
-        return { fallback: true };
-      }
-    }
     if (action === "slots")
       return {
         slots: await available(
@@ -399,9 +240,8 @@ export function bookings({
         ),
       };
 
-    if (action === "code" || action === "project-code") {
-      const isProject = action === "project-code";
-      const data = isProject ? projectService.validate(body) : details(body);
+    if (action === "code") {
+      const data = details(body);
       limit("send:" + ip, 12);
       const token = body.captcha;
       if (
@@ -424,118 +264,38 @@ export function bookings({
       limit("mail-day:" + data.email, 6, day);
       limit("send-day:" + ip, 48, day);
       if (
-        !isProject &&
-        (!Number.isSafeInteger(body.start) ||
-          !(await available()).includes(body.start))
+        !Number.isSafeInteger(body.start) ||
+        !(await available()).includes(body.start)
       )
         reject(409);
       const id = key();
-      const de = data.lang === "de";
-      const chat = data.kind === "contact";
-      const code = chat ? key() : String(randomInt(100000, 1000000));
-      if (chat && body.resume) {
-        if (
-          typeof body.resume !== "string" ||
-          !/^[a-f0-9]{64}$/.test(body.resume)
-        )
-          reject();
-        data.resume = body.resume;
-      }
-      // A delivered link can be opened before the sender returns.
+      const code = String(randomInt(100000, 1000000));
       run(
         "INSERT INTO requests VALUES(?,?,?,?,0,?)",
         id,
         data.email,
         hash(id + code),
         clock() + 10 * minute,
-        JSON.stringify(isProject ? data : { ...data, start: body.start }),
+        JSON.stringify({ ...data, start: body.start }),
       );
       try {
-        if (chat) {
-          const url =
-            origin +
-            (de ? "/de" : "") +
-            "/project/?type=" +
-            data.type +
-            "#start=" +
-            id +
-            "." +
-            code;
-          const firstName = data.name.split(/\s+/)[0];
-          const greeting = /^[\p{L}\p{M}’'-]{1,40}$/u.test(firstName)
-            ? (de ? "Hallo " : "Hi ") + firstName + ","
-            : de
-              ? "Hallo!"
-              : "Hello!";
-          const topic =
-            data.type === "company"
-              ? de
-                ? "Ihr Projekt"
-                : "your project"
-              : de
-                ? "Ihre Arbeit an Kundenprojekten"
-                : "how you work on client projects";
-          await send(
-            true,
-            data.email,
-            de
-              ? "Ihr persönliches Gespräch mit Progwise"
-              : "Your call with Progwise",
-            [
-              greeting,
-              de
-                ? "Erzählen Sie uns vorab ein wenig über " +
-                  topic +
-                  ". So können wir uns gezielt auf unser Gespräch vorbereiten."
-                : "To help us prepare for your call, tell us a little about " +
-                  topic +
-                  ".",
-              de
-                ? "Über „Termin buchen“ können Sie jederzeit eine passende Zeit für das 20-minütige Gespräch wählen."
-                : "Choose “Book a call” at any point to pick a time for your 20-minute conversation.",
-              url,
-              de
-                ? "Der Link ist persönlich und gilt einmalig für 10 Minuten. Bitte nicht weiterleiten."
-                : "This private link works once and expires in 10 minutes. Please don’t forward it.",
-              de
-                ? "Falls Sie den Link nicht angefordert haben, ignorieren Sie diese E-Mail einfach."
-                : "If you didn’t request this link, you can ignore this email.",
-              de ? "Viele Grüße vom Progwise-Team" : "The Progwise team",
-            ].join("\n\n"),
-            {
-              url,
-              label: emailAction(data.lang, data.resume),
-            },
-          );
-        } else {
-          const purpose = isProject
-            ? data.kind === "save"
-              ? de
-                ? "zum Speichern des Gesprächs"
-                : "to save your conversation"
-              : de
-                ? "für die Angebotsanfrage"
-                : "for your proposal request"
-            : de
-              ? "für die Terminbuchung"
-              : "for your booking";
-          await send(
-            true,
-            data.email,
-            de ? "Progwise – Bestätigungscode" : "Progwise verification code",
-            de
-              ? code + " ist Ihr Code " + purpose + ". Er gilt zehn Minuten."
-              : code +
-                  " is your code " +
-                  purpose +
-                  ". It expires in ten minutes.",
-          );
-        }
+        await send(
+          true,
+          data.email,
+          data.lang === "de"
+            ? "Progwise – Bestätigungscode"
+            : "Progwise verification code",
+          data.lang === "de"
+            ? code +
+                " ist Ihr Code für die Terminbuchung. Er gilt zehn Minuten."
+            : code +
+                " is your code for your booking. It expires in ten minutes.",
+        );
       } catch (error) {
         run("DELETE FROM requests WHERE id=?", id);
         throw error;
       }
-      return chat ? { sent: true } : { id };
+      return { id };
     }
     if (action === "confirm") {
       if (typeof body.id !== "string" || typeof body.code !== "string")
@@ -549,31 +309,6 @@ export function bookings({
       if (hash(body.id + body.code) !== r.code)
         reject(r.tries >= 5 ? 410 : 403);
       run("DELETE FROM requests WHERE id=?", r.id);
-      const data = JSON.parse(r.payload);
-      if (data.kind === "contact") {
-        const session = key();
-        const expires = clock() + 120 * minute;
-        run(
-          "INSERT INTO contacts VALUES(?,?,?,?,?,?)",
-          hash(session),
-          expires,
-          clock() + 30 * day,
-          data.name,
-          data.company,
-          data.email,
-        );
-        return {
-          session,
-          expires,
-          contact: {
-            name: data.name,
-            company: data.company,
-            email: data.email,
-          },
-          resume: data.resume,
-        };
-      }
-      if (data.kind) return projectService.submit(data);
       return serial(() => reserve(JSON.parse(r.payload).start, r.payload));
     }
     return serial(async () => {
@@ -599,12 +334,6 @@ export function bookings({
   function maintain() {
     return serial(async () => {
       run("DELETE FROM requests WHERE expires<=?", clock());
-      run("DELETE FROM contacts WHERE purge<=?", clock());
-      run(
-        "DELETE FROM consultation_focus WHERE tokenHash NOT IN (SELECT tokenHash FROM contacts WHERE expires>?)",
-        clock(),
-      );
-      await projectService.maintain();
       run(
         "DELETE FROM bookings WHERE state='active' AND start<? AND replaces IS NULL",
         clock() - day,
@@ -619,9 +348,10 @@ export function bookings({
             if (row.replaces) await retirePrevious(row.id, row.replaces);
             if (!checkResponses || row.start <= clock()) continue;
             const { email, host } = JSON.parse(row.payload);
-            const declined = await roster
-              .calendar(host)
-              .declined(row.id + "c", email);
+            const declined = await calendarOf(host).declined(
+              row.id + "c",
+              email,
+            );
             checked++;
             if (row.start <= clock()) continue;
             if (declined) await remove(row.id);

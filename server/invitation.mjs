@@ -1,4 +1,3 @@
-import { describeInfo } from "./project-info.mjs";
 const agendas = {
   company: {
     existing: {
@@ -101,7 +100,7 @@ export function invitation(data, language, link) {
             ? "Migration auf einen neuen Technologie-Stack"
             : "Migration to a new technology stack",
         ]
-      : data.project && !data.fromConversation
+      : data.project
         ? agendas[data.type][data.project][lang]
         : [];
   const action = de
@@ -118,7 +117,6 @@ export function invitation(data, language, link) {
     "",
     de ? "Ihr Anliegen" : "What you’d like to discuss",
     escapeHtml(data.goal),
-    ...(data.info ? [escapeHtml(describeInfo(data.info, lang))] : []),
     [data.name, data.company, data.website].map(escapeHtml).join(" · "),
   ].join("\n");
 }

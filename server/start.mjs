@@ -1,13 +1,10 @@
+import { readFileSync } from "node:fs";
 import { turnstile } from "./turnstile.mjs";
-import { validateStore } from "./knowledge.mjs";
-import { businessLookup } from "./business.mjs";
-import { advisor } from "./advisor.mjs";
 import { bookings } from "./bookings.mjs";
 import { mailjet } from "./mailjet.mjs";
 import { google } from "./calendar.mjs";
 import { website, proxyConfig } from "./http.mjs";
 
-import { readFileSync } from "node:fs";
 const env = { ...process.env };
 if (env.SECRETS_DIR) {
   for (const name of [
@@ -40,26 +37,20 @@ if (
 const proxy = proxyConfig(origin, env);
 const calendar = { ...google(env), mail: mailjet(env) };
 
-const apiKey =
-  env.SECRETS_DIR && env.ADVISOR_ENABLED === "1"
-    ? readFileSync(env.SECRETS_DIR + "/OPENAI_API_KEY", "utf8").trim()
-    : env.OPENAI_API_KEY;
-const members = JSON.parse(env.BOOKING_TEAM || "[]").map(
-  ({ owner, ...profile }) => {
-    if (!owner && profile.active === false) return profile;
-    if (!owner || !/^[^@ ]+@[^@ ]+$/.test(owner))
-      throw Error("Missing team calendar");
-    return {
-      ...profile,
-      calendar:
-        owner === env.CALENDAR_OWNER
-          ? calendar
-          : google({ ...env, CALENDAR_OWNER: owner }),
-    };
-  },
-);
+// Appointments booked through the retired chat can sit in a colleague's
+// calendar. BOOKING_TEAM keeps those calendars reachable until they have passed.
+const hosts = new Map([["primary", calendar]]);
+for (const { id, owner } of JSON.parse(env.BOOKING_TEAM || "[]"))
+  if (owner)
+    hosts.set(
+      id,
+      owner === env.CALENDAR_OWNER
+        ? calendar
+        : google({ ...env, CALENDAR_OWNER: owner }),
+    );
+
 const service = bookings({
-  members,
+  hosts,
   captcha: turnstile(env),
   dailyMailLimit: Number(env.MAIL_DAILY_LIMIT ?? 100),
   mailReserve:
@@ -67,14 +58,6 @@ const service = bookings({
   file: env.DB_PATH,
   origin,
   calendar,
-  recipient: "info@progwise.net",
-  advise: advisor(
-    apiKey,
-    fetch,
-    env.ADVISOR_MODEL,
-    apiKey ? validateStore(env.OPENAI_VECTOR_STORE_ID) : undefined,
-  ),
-  lookup: businessLookup(apiKey, fetch, env.BUSINESS_DOMAINS),
 });
 void service
   .maintain()
