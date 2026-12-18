@@ -25,10 +25,10 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: |
-          for route in project de/project book de/book; do test ! -e "dist/$route"; done
+          for route in book de/book; do test ! -e "dist/$route"; done
       - run: PUBLIC_DIRECT_BOOKING=true npm run build
       - run: |
-          for route in project de/project book de/book; do test -f "dist/$route/index.html"; done
+          for route in book de/book; do test -f "dist/$route/index.html"; done
       - run: docker build -t progwise-web:test .
 
   publish:

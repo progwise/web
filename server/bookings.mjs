@@ -121,10 +121,11 @@ export function bookings({
     return slots(clock(), busy);
   }
   async function remove(id) {
-    run("UPDATE bookings SET state='removing' WHERE id=?", id);
     const row = one("SELECT payload,start,secret FROM bookings WHERE id=?", id);
     const data = JSON.parse(row.payload);
+    // Find the calendar first. A missing host must leave the booking untouched.
     const ownerCalendar = calendarOf(data.host);
+    run("UPDATE bookings SET state='removing' WHERE id=?", id);
     for (const suffix of ["c", "a", "b"])
       await ownerCalendar.remove(id + suffix);
     const lang = data.callLanguage ?? data.lang;

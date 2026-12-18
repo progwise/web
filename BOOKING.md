@@ -6,13 +6,25 @@ The Docker build serves the static Astro output and a same-origin Node API. Both
 
 With PUBLIC_DIRECT_BOOKING=true, the two homepage links open /book/ or /de/book/ for the selected audience. The visitor picks a time, fills in a short form and confirms the email address with a six-digit code. Workshops keep Luma registration.
 
-/project/ and /de/project/ redirect to the booking page. They belonged to an AI chat that prepared the call before any times were shown. It was removed in December 2026 because it put too many steps before an appointment.
+The server redirects /project/ and /de/project/ to the booking page for the same audience and drops the chat token from the link. They belonged to an AI chat that prepared the call before any times were shown. It was removed in December 2026 because it put too many steps before an appointment.
 
 ## Appointments from the retired chat
 
 The chat could book an appointment into a colleague's calendar and stored that host with the booking. These bookings keep their time, invitation and management link. Rescheduling one sends the standard invitation without the technical details collected in the chat.
 
-While any are outstanding, keep the private BOOKING_TEAM JSON unchanged. Each entry needs the `id` stored with the booking and `owner`, the calendar ID. A booking whose host is missing cannot be moved, cancelled or reminded until the entry is restored. New bookings use the organizer's calendar and need no roster. The booking window is 14 days, so the setting can go once every appointment booked before the removal has passed.
+While any are outstanding, keep the private BOOKING_TEAM JSON unchanged. Each entry needs the `id` stored with the booking and `owner`, the calendar ID. A booking whose host is missing stays as it is. Moving or cancelling it fails, no reminder is sent, and the visitor's link keeps working once the entry is restored. New bookings use the organizer's calendar and need no roster.
+
+No date makes the setting safe to remove. A rescheduled appointment keeps its host, and every move opens a new 14-day window. Remove BOOKING_TEAM and the host lookup only when this check on the worker prints 0. It counts every booking that names a host, including those waiting for cleanup.
+
+```sh
+cid=$(docker ps -q --filter label=com.docker.swarm.service.name=progwise-prod_web --filter health=healthy)
+docker exec -i "$cid" node --input-type=module <<'JS'
+import { DatabaseSync } from "node:sqlite";
+const db = new DatabaseSync(process.env.DB_PATH, { readOnly: true });
+const query = "SELECT count(*) AS hosted FROM bookings WHERE json_extract(payload,'$.host') IS NOT NULL";
+console.log(db.prepare(query).get().hosted);
+JS
+```
 
 On startup the service deletes the tables the chat used for verified contacts, saved conversations and host matching.
 

@@ -30,6 +30,19 @@ export function website(service, origin, proxy = null, root = "dist") {
     if (!req.url.startsWith("/api/")) {
       if (!["GET", "HEAD"].includes(req.method))
         return res.writeHead(405).end();
+      // Links to the retired chat lead to the booking form for the same
+      // audience. The empty fragment keeps browsers from passing on a chat token.
+      const retired = /^\/(de\/)?project\/?(?:\?(.*))?$/.exec(req.url);
+      if (retired) {
+        const developer =
+          new URLSearchParams(retired[2]).get("type") === "developer";
+        const location =
+          "/" +
+          (retired[1] ?? "") +
+          "book/" +
+          (developer ? "?type=developer" : "");
+        return res.writeHead(302, { Location: location + "#" }).end();
+      }
       return files(req, res, () => res.writeHead(404).end("Not found"));
     }
     res.setHeader("Cache-Control", "no-store");

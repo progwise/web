@@ -755,26 +755,60 @@ test("An appointment booked through the retired chat stays in its host's calenda
     insert: async (event) => inserted.push(event.id),
     remove: async (id) => removed.push(id),
   };
-  const { call, code, events } = setup(t, {
+  const { call, code, events, advance, service } = setup(t, {
     file,
     hosts: new Map([["sample", colleague]]),
   });
-  const booked = await call("confirm", await code());
+  const booked = await call(
+    "confirm",
+    await code({ ...form, start: start + 13 * day }),
+  );
   const assign = (host) =>
     db
       .prepare("UPDATE bookings SET payload=json_set(payload,'$.host',?)")
       .run(host);
   const move = () =>
-    call("move", { secret: booked.secret, start: start + day });
+    call("move", { secret: booked.secret, start: start + 25 * day });
+  // A missing host changes nothing. The visitor can retry with the same link.
   assign("unknown");
+  advance(12 * day);
   await assert.rejects(move(), /Missing booking calendar/);
-  assert.equal((await call("info", booked)).start, start);
+  await assert.rejects(call("cancel", booked), /Missing booking calendar/);
+  await service.maintain();
+  assert.equal((await call("info", booked)).start, start + 13 * day);
+  // Each move opens a new 14-day window, so the host is needed beyond the first.
   assign("sample");
   const moved = await move();
   assert.equal(inserted.length, 3);
   assert.equal(events.size, 3, "Nothing moves into the organizer's calendar");
+  advance(4 * day);
   await call("cancel", moved);
   assert.deepEqual(removed.slice(3).sort(), inserted.toSorted());
+});
+
+test("Links to the retired chat lead to the booking form for the same audience", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "booking-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const srv = website({}, "https://example.org", null, root);
+  await new Promise((resolve) => srv.listen(0, "127.0.0.1", resolve));
+  t.after(() => srv.close());
+  const get = (path) =>
+    fetch("http://127.0.0.1:" + srv.address().port + path, {
+      redirect: "manual",
+    });
+  // The empty fragment stops browsers from carrying the chat token along.
+  for (const [path, destination] of [
+    ["/project/?type=developer", "/book/?type=developer#"],
+    ["/de/project/?type=developer", "/de/book/?type=developer#"],
+    ["/project/?type=company", "/book/#"],
+    ["/de/project", "/de/book/#"],
+    ["/project/?type=other&next=//example.com", "/book/#"],
+  ]) {
+    const response = await get(path);
+    assert.equal(response.status, 302, path);
+    assert.equal(response.headers.get("location"), destination, path);
+  }
+  assert.equal((await get("/projects/")).status, 404);
 });
 
 test("Startup deletes the contacts and conversations the retired chat stored", (t) => {
