@@ -14,7 +14,6 @@ flowchart TD
   Web --> Turnstile
   Web --> Calendar[Google Calendar and Meet]
   Web --> Mailjet
-  Web --> AI[OpenAI Responses, vector search and domain lookup]
   Visitor -->|Workshop registration| Luma
   DB --> Snapshot[Worker online snapshot]
   Snapshot -->|age encryption| R2[Private EU R2 bucket]
@@ -39,7 +38,7 @@ The manager schedules services. One worker hosts the only web replica and its lo
 | Transfer access, rotate credentials or check costs | [Access inventory](ACCESS.md) |
 | Understand reservations, consent, email and cancellations | [Booking behavior](../BOOKING.md) |
 
-The smoke test checks seven routes, cross-origin rejection, advisor configuration and a Calendar availability response. Zero available times can be legitimate. It consumes API requests and sends no messages. A passing result does not verify delivery, AI generation, a live CAPTCHA or a real booking.
+The smoke test checks five routes, cross-origin rejection and a Calendar availability response. Zero available times can be legitimate. It consumes API requests and sends no messages. A passing result does not verify delivery, a live CAPTCHA or a real booking.
 
 ## First checks during an incident
 
@@ -61,7 +60,6 @@ docker service logs --tail 30 progwise-monitor_watch
 | 502 after rollout | Check worker health and task DNS. A brief gap is possible during a stop-first update. Roll back a persistent failure. |
 | No times or a 503 | Check Google grant, calendar access, free/busy including buffers, local reservations and system time. The container health check only tests the homepage. |
 | Missing mail | Identify the sender. Mailjet handles verification and reminders. Google handles invitations and cancellations. Check address limits, daily budget, delivery events and suppression lists. |
-| AI unavailable or generic answers | Check advisor model access, project quota, vector store permissions, indexed documents and language. Domain lookup uses a separate request. |
 | Missing backup or monitor | Check both nodes and the last verified object using [Recovery](RECOVERY.md). |
 
 Keep service dumps, logs, personal links and rendered stacks out of issues, CI artifacts and screenshots. Share sanitized errors and timestamps.

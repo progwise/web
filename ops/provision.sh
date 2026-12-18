@@ -8,14 +8,13 @@ case "${1:-}" in
     : "${SECRET_DIR:?absolute directory of owner-only secret files}"
     [[ $SECRET_DIR == /* ]]
     existing=$(docker secret ls --format '{{.Name}}')
-    for field in CLIENT_ID CLIENT_SECRET REFRESH_TOKEN MAILJET_API_KEY MAILJET_SECRET_KEY TURNSTILE_SECRET_KEY OPENAI; do
+    for field in CLIENT_ID CLIENT_SECRET REFRESH_TOKEN MAILJET_API_KEY MAILJET_SECRET_KEY TURNSTILE_SECRET_KEY; do
       ref="SECRET_$field"
       name=${!ref:?missing secret reference}
       [[ $name =~ ^[[:alnum:]][[:alnum:]_.-]*$ ]]
       if grep -Fxq "$name" <<< "$existing"; then continue; fi
       case "$field" in
         CLIENT_*|REFRESH_TOKEN) file="GOOGLE_$field" ;;
-        OPENAI) file=OPENAI_API_KEY ;;
         *) file=$field ;;
       esac
       path="$SECRET_DIR/$file"

@@ -1,12 +1,11 @@
 ---
 import Booking from "../components/Booking.astro";
-import Project from "../components/Project.astro";
 
+// The static fallback has no booking API and leaves this page out.
 export function getStaticPaths() {
   return import.meta.env.PUBLIC_DIRECT_BOOKING === "true"
-    ? ["book", "project"].map((booking) => ({ params: { booking } }))
+    ? [{ params: { booking: "book" } }]
     : [];
 }
-const Page = Astro.params.booking === "book" ? Booking : Project;
 ---
-<Page lang="en" />
+<Booking lang="en" />

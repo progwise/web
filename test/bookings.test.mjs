@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { slots, minute, day, google, iso } from "../server/calendar.mjs";
 import { bookings } from "../server/bookings.mjs";
+import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,7 +21,7 @@ const form = {
   goal: "Process",
   start,
 };
-function setup(t) {
+function setup(t, options = {}) {
   const messages = [],
     events = new Map(),
     busy = [];
@@ -38,6 +39,7 @@ function setup(t) {
     calendar,
     origin: "https://example.org",
     clock: () => time,
+    ...options,
   });
   t.after(() => service.close());
   const call = (action, body = {}) =>
@@ -551,38 +553,30 @@ test("An RSVP read failure defers reminders and retries before sending", async (
   assert.equal(messages.length, 1);
 });
 
-test("Verification shares a daily recipient limit across flows, without global lockout", async (t) => {
-  const { call, code, advance, service } = setup(t);
-  const chat = { ...form, kind: "contact" };
+test("Verification limits each recipient per quarter hour and per day, without global lockout", async (t) => {
+  const { code, advance, service } = setup(t);
   for (let group = 0; group < 2; group++) {
-    await code();
-    await call("project-code", chat);
-    await code();
-    await assert.rejects(call("project-code", chat), { http: 429 });
+    for (let i = 0; i < 3; i++) await code();
+    await assert.rejects(code(), { http: 429 });
     advance(16 * minute);
   }
-  await assert.rejects(call("project-code", chat), { http: 429 });
+  await assert.rejects(code(), { http: 429 });
   for (let i = 0; i < 61; i++)
     await service.request(
-      "project-code",
+      "code",
       {
-        ...chat,
+        ...form,
         captcha: crypto.randomUUID(),
         email: "test" + i + "@example.org",
       },
       "ip" + i,
     );
   advance(day);
-  await call("project-code", chat);
+  await code({ ...form, start: start + 2 * day });
 });
 test("Verification throttles distinct addresses from a single client", async (t) => {
-  const { call } = setup(t);
-  const send = (i) =>
-    call("project-code", {
-      ...form,
-      kind: "contact",
-      email: "test" + i + "@example.org",
-    });
+  const { code } = setup(t);
+  const send = (i) => code({ ...form, email: "test" + i + "@example.org" });
   for (let i = 0; i < 12; i++) await send(i);
   await assert.rejects(send(12), { http: 429 });
 });
@@ -620,27 +614,6 @@ test("Proxy identity is required on HTTPS and only that peer can forward address
     } else if (peer) assert.equal(res.status, 403);
     else assert.equal((await res.json()).ip, "127.0.0.1");
   }
-});
-
-test("A one-time link works immediately during delivery and failed sends leave no usable request", async (t) => {
-  const { calendar, call } = setup(t);
-  let link;
-  calendar.mail = async (to, subject, text, action) => {
-    const [id, code] = new URL(action.url).hash.slice(7).split(".");
-    link = { id, code };
-    const verified = await call("confirm", link);
-    assert.equal(verified.contact.email, form.email);
-  };
-  const chat = { ...form, kind: "contact" };
-  await call("project-code", chat);
-  await assert.rejects(call("confirm", link), { http: 410 });
-  calendar.mail = async (to, subject, text, action) => {
-    const [id, code] = new URL(action.url).hash.slice(7).split(".");
-    link = { id, code };
-    throw Error("offline");
-  };
-  await assert.rejects(call("project-code", chat), /offline/);
-  await assert.rejects(call("confirm", link), { http: 410 });
 });
 
 test("Reschedule and cancellation check the retired time and its original private link", async (t) => {
@@ -762,4 +735,64 @@ test("Only current gateway tasks can forward client IPs after Swarm rescheduling
   assert.equal((await query()).status, 403);
   addresses = null;
   assert.equal((await query()).status, 403);
+});
+
+function database(t) {
+  const dir = mkdtempSync(join(tmpdir(), "booking-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "test.db");
+  const db = new DatabaseSync(file);
+  t.after(() => db.close());
+  return { file, db };
+}
+
+test("An appointment booked through the retired chat stays in its host's calendar", async (t) => {
+  const { file, db } = database(t);
+  const inserted = [],
+    removed = [];
+  const colleague = {
+    busy: async () => [],
+    insert: async (event) => inserted.push(event.id),
+    remove: async (id) => removed.push(id),
+  };
+  const { call, code, events } = setup(t, {
+    file,
+    hosts: new Map([["sample", colleague]]),
+  });
+  const booked = await call("confirm", await code());
+  const assign = (host) =>
+    db
+      .prepare("UPDATE bookings SET payload=json_set(payload,'$.host',?)")
+      .run(host);
+  const move = () =>
+    call("move", { secret: booked.secret, start: start + day });
+  assign("unknown");
+  await assert.rejects(move(), /Missing booking calendar/);
+  assert.equal((await call("info", booked)).start, start);
+  assign("sample");
+  const moved = await move();
+  assert.equal(inserted.length, 3);
+  assert.equal(events.size, 3, "Nothing moves into the organizer's calendar");
+  await call("cancel", moved);
+  assert.deepEqual(removed.slice(3).sort(), inserted.toSorted());
+});
+
+test("Startup deletes the contacts and conversations the retired chat stored", (t) => {
+  const { file, db } = database(t);
+  const stored = () =>
+    db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+      .all()
+      .map((row) => row.name);
+  const retired = ["contacts", "consultation_focus", "conversations"];
+  for (const table of retired) {
+    db.exec(`CREATE TABLE ${table}(email TEXT)`);
+    db.prepare(`INSERT INTO ${table} VALUES(?)`).run(form.email);
+  }
+  setup(t, { file });
+  assert.deepEqual(
+    stored().filter((name) => retired.includes(name)),
+    [],
+  );
+  assert.ok(stored().includes("bookings"));
 });

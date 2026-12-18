@@ -30,15 +30,7 @@ def verify(data, expected=None, synthetic=False):
             if db.execute("SELECT value FROM synthetic_test").fetchall() != [(42,)]:
                 raise ValueError("Wrong fixture")
         else:
-            required = {
-                "contacts",
-                "bookings",
-                "requests",
-                "limits",
-                "conversations",
-                "consultation_focus",
-                "mail_usage",
-            }
+            required = {"bookings", "requests", "limits", "mail_usage"}
             tables = {
                 r[0]
                 for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")

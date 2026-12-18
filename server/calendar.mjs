@@ -47,9 +47,6 @@ export function events({ id, start, data, link }) {
   });
   const block = (suffix, summary, a, b) => ({
     id: id + suffix,
-    ...(suffix === "a" && data.internalMatch
-      ? { description: "Internal skill match · " + data.internalMatch }
-      : {}),
     summary,
     start: time(a),
     end: time(b),

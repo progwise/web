@@ -7,17 +7,13 @@ services:
       TRUST_PROXY: "1"
       TRUSTED_PROXY: ${PROXY_PEER:-127.0.0.1}
       SECRETS_DIR: /run/secrets
-      BOOKING_TEAM: ${BOOKING_TEAM:?required}
+      # Only for appointments booked through the retired chat. Remove once they have passed.
+      BOOKING_TEAM: "${BOOKING_TEAM:-[]}"
       CALENDAR_OWNER: ${CALENDAR_OWNER:?required}
       MAILJET_FROM: ${MAILJET_FROM:?required}
       MAIL_DAILY_LIMIT: "100"
       MAIL_RESERVED: "20"
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?required}
-      # Production uses the advisor with immediate booking available throughout.
-      ADVISOR_ENABLED: "1"
-      ADVISOR_MODEL: gpt-5.4
-      BUSINESS_DOMAINS: ${BUSINESS_DOMAINS:?required}
-      OPENAI_VECTOR_STORE_ID: ${OPENAI_VECTOR_STORE_ID:?required}
     volumes: [data:/data]
     networks: [private]
     deploy:
@@ -63,10 +59,6 @@ services:
         target: TURNSTILE_SECRET_KEY
         uid: "1000"
         mode: 0400
-      - source: openai
-        target: OPENAI_API_KEY
-        uid: "1000"
-        mode: 0400
 networks:
   private:
     driver: overlay
@@ -91,6 +83,3 @@ secrets:
   turnstile_secret_key:
     external: true
     name: ${SECRET_TURNSTILE_SECRET_KEY:?required}
-  openai:
-    external: true
-    name: ${SECRET_OPENAI:?required}

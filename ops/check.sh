@@ -13,10 +13,10 @@ if python3 edge/render.py 0.0.0.0/0 2>/dev/null; then exit 1; fi
 export IMAGE=example.invalid/web:test WORKER=worker MANAGER=manager
 export WORKER_HOME=/tmp/worker MANAGER_HOME=/tmp/manager MONITOR_VERSION=test
 export MAILJET_FROM=sender@example.org ALERT_TO=ops@example.org CALENDAR_OWNER=calendar@example.org
-export TURNSTILE_SITE_KEY=test OPENAI_VECTOR_STORE_ID=test BUSINESS_DOMAINS=example.org BOOKING_TEAM='[]'
+export TURNSTILE_SITE_KEY=test
 export EDGE_CA_PEM=ca EDGE_CADDY_PEM=client EDGE_CADDY_KEY=client_key EDGE_GATEWAY_PEM=server EDGE_GATEWAY_KEY=server_key
 export EDGE_NETWORK=edge GATEWAY_CONFIG=fixture ORIGIN_CA_DER=fixture CADDY_PROXY_IMAGE=example.invalid/caddy:test
-for field in CLIENT_ID CLIENT_SECRET REFRESH_TOKEN MAILJET_API_KEY MAILJET_SECRET_KEY TURNSTILE_SECRET_KEY OPENAI; do
+for field in CLIENT_ID CLIENT_SECRET REFRESH_TOKEN MAILJET_API_KEY MAILJET_SECRET_KEY TURNSTILE_SECRET_KEY; do
   export "SECRET_$field=fixture_$field"
 done
 for file in production.yml edge/bootstrap.yml edge/stack.yml monitor/stack.yml; do

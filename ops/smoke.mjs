@@ -7,8 +7,6 @@ for (const path of [
   "/de/",
   "/book/",
   "/de/book/",
-  "/project/",
-  "/de/project/",
   "/workshops/",
 ]) {
   const page = await fetch(base + path, {
@@ -30,11 +28,10 @@ const post = (action, origin = "https://www.progwise.net") =>
     },
     body: "{}",
   });
-assert.equal((await post("advisor", "https://invalid.example")).status, 403);
-assert.equal((await (await post("advisor")).json()).enabled, true);
+assert.equal((await post("slots", "https://invalid.example")).status, 403);
 const slots = await (await post("slots")).json();
 assert.ok(Array.isArray(slots.slots));
 console.log(
-  "Seven pages OK, cross-origin rejected, advisor enabled, Calendar slots:",
+  "Five pages OK, cross-origin rejected, Calendar slots:",
   slots.slots.length,
 );

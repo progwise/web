@@ -5,7 +5,7 @@ const { lang } = Astro.props;
 const de = lang === "de";
 const t = (en: string, german: string) => de ? german : en;
 const direct = import.meta.env.PUBLIC_DIRECT_BOOKING === "true";
-const book = de ? "/de/project/" : "/project/";
+const book = de ? "/de/book/" : "/book/";
 const appointment = t("Book a call with us", "Persönlichen Termin vereinbaren");
 const contactOptions = [
   {
@@ -71,8 +71,8 @@ const questions = [
       <p>{t("We design complex software around your business. From day one, you control the code, the infrastructure and who works on it.",
         "Wir richten die Architektur Ihrer Software an Ihren Geschäftsabläufen aus. Vom ersten Tag an kontrollieren Sie den Code und die Infrastruktur. Sie entscheiden, wer an Ihrer Software arbeitet.")}</p>
       {direct && <p>{t(
-        "Let’s take 20 minutes to work out your next step. A few questions help us prepare. You can pick a time whenever you’re ready.",
-        "In 20 Minuten klären wir gemeinsam den nächsten Schritt. Ein paar Fragen vorab helfen uns, das Gespräch vorzubereiten. Sie können jederzeit einen Termin wählen."
+        "Let’s take 20 minutes to work out your next step. Choose a time that suits you.",
+        "In 20 Minuten klären wir gemeinsam den nächsten Schritt. Wählen Sie einfach einen passenden Termin."
       )}</p>}
       <div class="contact-options" id="appointments">
         {contactOptions.map(({ audience, action, url }) => (

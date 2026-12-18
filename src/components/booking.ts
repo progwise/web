@@ -53,28 +53,6 @@ function updateGoal() {
 }
 project.addEventListener("change", updateGoal);
 let secret = location.hash.slice(1);
-let requested = 0;
-const fromConversation =
-  !secret && new URLSearchParams(location.search).get("from") === "project";
-if (fromConversation) {
-  try {
-    const transfer = JSON.parse(
-      sessionStorage.getItem("project-booking") ?? "null",
-    );
-    if (transfer?.type === type) {
-      requested = transfer.start;
-      project.value = transfer.project;
-      choose.querySelector("textarea")!.value = transfer.goal;
-      goalLabel.textContent = t(
-        "Review the text for your calendar invitation",
-        "Text für Ihre Kalendereinladung prüfen",
-      );
-      sessionStorage.removeItem("project-booking");
-    }
-  } catch {
-    /* Direct booking stays available without browser storage. */
-  }
-}
 let id = "";
 let start = 0;
 let callLanguage = "";
@@ -230,18 +208,7 @@ async function times() {
     document.getElementById("fields")?.remove();
     el("submit").textContent = t("Confirm new time", "Neuen Termin bestätigen");
   }
-  if (requested && slots.includes(requested)) select.value = String(requested);
-  render(
-    "choose",
-    t("Choose a time", "Termin wählen"),
-    requested && !select.value
-      ? t(
-          "That time was just taken. Choose another.",
-          "Dieser Termin wurde inzwischen vergeben. Bitte wählen Sie einen anderen.",
-        )
-      : "",
-  );
-  requested = 0;
+  render("choose", t("Choose a time", "Termin wählen"));
 }
 function manage(message: string) {
   history.replaceState(null, "", "#" + secret);
@@ -291,7 +258,6 @@ async function sendCode() {
   const response = await api("code", {
     captcha,
     ...fields,
-    fromConversation,
     start,
     type,
     lang: de ? "de" : "en",
@@ -353,18 +319,7 @@ verify.onsubmit = (e) => {
 el("resend").onclick = () => run(sendCode);
 el("back").onclick = () => {
   window.clearTimeout(expiryTimer);
-  if (requested && slots.includes(requested)) select.value = String(requested);
-  render(
-    "choose",
-    t("Choose a time", "Termin wählen"),
-    requested && !select.value
-      ? t(
-          "That time was just taken. Choose another.",
-          "Dieser Termin wurde inzwischen vergeben. Bitte wählen Sie einen anderen.",
-        )
-      : "",
-  );
-  requested = 0;
+  render("choose", t("Choose a time", "Termin wählen"));
 };
 el("retry").onclick = () => run(load);
 el("move").onclick = () => run(times);

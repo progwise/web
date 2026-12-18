@@ -17,7 +17,7 @@ python3 - <<'PY'
 import os,sqlite3
 with sqlite3.connect(os.environ['DB_PATH']) as db:
     db.execute('pragma journal_mode=wal')
-    for table in ('requests','bookings','contacts','consultation_focus','limits','mail_usage','conversations'):
+    for table in ('requests','bookings','limits','mail_usage'):
         db.execute(f'create table {table}(id integer primary key)')
         db.execute(f'insert into {table} values (1)')
 PY
