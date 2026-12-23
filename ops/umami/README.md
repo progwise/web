@@ -42,5 +42,29 @@ The latter counts new confirmed bookings regardless of browser settings.
 Direct bookings use direct. Moves do not count again and cancellations
 do not subtract. Do not interpret visitors, sessions, devices, geographic
 reports or per-user funnels. Umami sees only the server. Events are best
-effort and may be dropped during overload or outages. No automatic expiry
-is configured yet.
+effort and may be dropped during overload or outages. The daily retention task below handles expiry separately from the dashboard.
+
+## Monthly history and expiry
+
+Place retention.sql, retention.sh and monthly.sh in the same private worker
+directory as site.env. Run the synthetic test before installing or upgrading:
+```sh
+sed '/^\\i retention.sql/r retention.sql
+/^\\i retention.sql/d' test-retention.sql | docker compose exec -T db psql -X -U umami -v ON_ERROR_STOP=1
+sh retention.sh
+sh monthly.sh
+```
+Run retention.sh from the worker user's crontab at 02:21 UTC each day.
+Check last-retention for a recent successful run and retention.log for errors.
+The transaction saves only completed UTC months in progwise.monthly_totals.
+Months with no events have no row. Counts from zero to four display as <5.
+No event paths, individual times, identifiers or contact details are archived.
+The website ID scopes the inputs. Do not reuse the database for another
+production website. The separate test profile is excluded. Reporting starts
+after the first complete calendar boundary. The monthly table has no expiry.
+Keep it in the private database and include it in any migration. Umami itself
+shows rolling event history. Use monthly.sh for the long-term CSV report.
+
+When updating a running service by image, preserve the stats network and
+UMAMI_WEBSITE_ID. For a full stack replacement include web.yml explicitly.
+See ops/DEPLOY.md for the rollback process. Recheck ingestion after deploying.
