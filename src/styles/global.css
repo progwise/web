@@ -52,7 +52,23 @@ html { scroll-padding-top: 76px }
 .site-header summary { list-style:none;gap:6px;color:inherit;font-weight:500 }
 .site-header summary::-webkit-details-marker { display:none }
 .site-header :is(summary:hover,[open] summary,[aria-current="page"]) { color:var(--blue) }
-.site-header [open] svg { transform:rotate(180deg) }
+.site-header [open] summary svg { transform:rotate(180deg) }
+.site-header summary.current-section { color:var(--blue) }
+.site-header .current-section span {
+  text-decoration:underline 2px;
+  text-underline-offset:6px;
+  text-decoration-skip-ink:none;
+}
+.site-header .solution-check { flex:none; margin-left:auto }
+.site-header .panel a[aria-current="page"] { gap:8px; font-weight:600 }
+.solution-label {
+  display:block;
+  color:var(--blue);
+  font-size:clamp(14px,1.18vw,16px);
+  font-weight:600;
+  line-height:1.35;
+  margin-bottom:clamp(5px,1vh,10px);
+}
 .site-header .solutions { position:relative;margin:0 }
 .site-header .panel {
   position:absolute; top:calc(100% + 6px); left:-16px;

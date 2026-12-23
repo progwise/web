@@ -1,4 +1,5 @@
 ---
+import { solutionLabels } from "../data/solutions";
 import "../styles/global.css";
 import { bookingLink } from "./bookingLink";
 import { bookingActions } from "../../server/booking-context.mjs";
@@ -19,11 +20,11 @@ const pages = {
 };
 const path = Astro.url.pathname.replace(/\/?$/, "/");
 const page = Object.values(pages).find(pair => pair[lang] === path);
-const solutions = [
-  [pages.wp, de ? "Website selbst ändern" : "Update your website"],
-  [pages.pforte, de ? "Software selbst weiterentwickeln" : "Improve your own software"],
-  [pages.choice, de ? "KI-Tool oder eigene Software?" : "AI tool or custom software?"],
-] as const;
+const solutions = (["wp", "pforte", "choice"] as const).map(key => ({
+  pair: pages[key],
+  label: solutionLabels[key][lang],
+}));
+const activeSolution = solutions.some(({ pair }) => page === pair);
 const source = page === pages.home ? "home-header" : page === pages.wp ? "wp-header" :
   page === pages.choice ? "choice-header" : page === pages.pforte ? "pforte-header" : undefined;
 const workshop = page === pages.workshops;
@@ -37,14 +38,21 @@ const action = source ? bookingActions[source][lang] : workshop ? (de ? "Termine
   </a>
   <nav aria-label={de ? "Hauptnavigation" : "Main navigation"}>
     <details class="solutions">
-      <summary>
+      <summary class:list={{ "current-section": activeSolution }}>
         <span class="wide">{de ? "Lösungen" : "Solutions"}</span>
         <span class="compact">{de ? "Menü" : "Menu"}</span>
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
       </summary>
       <div class="panel">
         <strong class="compact">{de ? "Lösungen" : "Solutions"}</strong>
-        {solutions.map(([pair,label]) => <a href={pair[lang]} aria-current={page === pair ? "page" : undefined}>{label}</a>)}
+        {solutions.map(({ pair, label }) => (
+          <a href={pair[lang]} aria-current={page === pair ? "page" : undefined}>
+            {label}
+            {page === pair && <svg class="solution-check" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M3 10l4.5 4.5L17 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>}
+          </a>
+        ))}
         <div class="compact extra">
           <a href={pages.workshops[lang]} aria-current={workshop ? "page" : undefined}>Live Workshops</a>
           <a href="https://verq.dev" target="_blank" rel="noopener">verQ</a>

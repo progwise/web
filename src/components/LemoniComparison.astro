@@ -1,4 +1,5 @@
 ---
+import { solutionLabels } from "../data/solutions";
 import { bookingActions } from "../../server/booking-context.mjs";
 import BookingHost from "./BookingHost.astro";
 import { linkAttributes } from "./linkAttributes.mjs";
@@ -51,7 +52,10 @@ const previewDays = [
 ---
 <section aria-labelledby="compare-title">
   <div class="opening">
-    <h1 id="compare-title">{t("Can you write an email?", "Sie können eine E-Mail schreiben?")} <em>{t("Then you can update your website, too.", "Dann können Sie auch Ihre Website ändern.")}</em></h1>
+    <div>
+      <span class="solution-label">{solutionLabels.wp[lang]}</span>
+      <h1 id="compare-title">{t("Can you write an email?", "Sie können eine E-Mail schreiben?")} <em>{t("Then you can update your website, too.", "Dann können Sie auch Ihre Website ändern.")}</em></h1>
+    </div>
     <p class="lead">{t("Tell AI what you want to change. Check the preview and publish with one click. No WordPress skills needed. No waiting for your agency.",
       "Beschreiben Sie der KI, was Sie ändern möchten. Prüfen Sie die Vorschau und veröffentlichen Sie mit einem Klick. Ohne WordPress-Kenntnisse. Ohne auf Ihre Agentur zu warten.")}</p>
   </div>
