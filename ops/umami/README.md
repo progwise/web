@@ -85,3 +85,10 @@ Confirmations can come from older visits or visits where tracking was declined.
 Check the deployed login, report, logout and denied access after logout without
 creating bookings. If unavailable, check the internal umami DNS name, configured
 site and access to /api/websites/{id}/metrics. Never log passwords, tokens or cookies.
+
+From 23 December 2026 the four bilingual landing pages send booking-click-SOURCE
+for primary or middle button activation. The client sends only the source and
+language. DNT and GPC suppress both clicks and page views. Click rate divides
+these events by page views for the same landing page, not unique visitors.
+Periods starting before rollout have incomplete click coverage. A form reload
+can create an open without a click. No new visitor identifier is used.

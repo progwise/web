@@ -1,4 +1,5 @@
 ---
+import BookingClicks from "./BookingClicks.astro";
 import LegalFooter from "./LegalFooter.astro";
 import { bookingActions } from "../../server/booking-context.mjs";
 import BookingHost from "./BookingHost.astro";
@@ -140,6 +141,7 @@ const stages = [
     <a class="language" href={de ? "/pforte/" : "/de/pforte/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
     <LegalFooter lang={lang} />
   </footer>
+  <BookingClicks />
 </body>
 </html>
 <script>

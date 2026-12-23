@@ -110,6 +110,11 @@ export function website(
         reject();
       }
       if (!body || typeof body !== "object" || Array.isArray(body)) reject();
+      if (req.url === "/api/booking-click") {
+        if (req.headers.dnt !== "1" && req.headers["sec-gpc"] !== "1")
+          void stats?.click(body.source, body.lang);
+        return res.writeHead(204).end();
+      }
       if (req.url.startsWith("/api/sales/")) {
         if (!sales) reject(404);
         res.setHeader("Cache-Control", "private, no-store");

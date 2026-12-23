@@ -9,7 +9,7 @@ import LegalFooter from "../../components/LegalFooter.astro";
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex,nofollow" />
   <title>Vertriebsdashboard · Progwise</title>
-  <script is:inline defer src="/vertrieb.js"></script>
+  <script is:inline defer src="/vertrieb.js?v=2"></script>
 </head>
 <body>
   <Header lang="de" />
@@ -36,7 +36,8 @@ import LegalFooter from "../../components/LegalFooter.astro";
       <p id="other"></p>
       <h2>Landingpages und Buttons</h2>
       <div id="results"></div>
-      <p>Die Quote teilt bestätigte Termine durch Formularaufrufe im selben Zeitraum. Beide Sprachversionen zählen zusammen. Wiederholte Aufrufe zählen einzeln, spätere Absagen bleiben enthalten.</p>
+      <p>Die Klickrate zeigt Klicks auf Buchungsbuttons pro Seitenaufruf. Wir zählen keine einzelnen Personen. Klicks werden seit dem 23.12.2026 erfasst. Ältere Seitenaufrufe können die Rate senken.</p>
+      <p>Die Buchungsquote teilt bestätigte Termine durch Formularaufrufe im selben Zeitraum. Beide Sprachversionen zählen zusammen. Wiederholte Aufrufe zählen einzeln, spätere Absagen bleiben enthalten.</p>
       <p>Bestätigungen können zu früheren oder nicht erfassten Aufrufen gehören. Daher sind über 100 % möglich. Ohne erfassten Aufruf steht hier ein Strich.</p>
     </section>
   </main>
@@ -57,22 +58,27 @@ import LegalFooter from "../../components/LegalFooter.astro";
   #main button:disabled {opacity:.55}
   #main #logout {margin-left:auto;background:white;color:var(--blue);border-color:transparent}
   #main .tools {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;font-size:.9rem}
-  #summary {display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+  #summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:.6rem}
   #summary div {background:#f2f6ff;padding:1rem;border-radius:12px}
   #summary strong {display:block;color:var(--blue);font-size:2rem}
+  #results caption {text-align:left;padding:.6rem 0; color:var(--blue)}
+  #results caption strong {display:block;color:var(--ink);font-size:1.15rem}
   #results table {width:100%;border-collapse:collapse; margin-bottom:1.6rem; font-size:.91rem}
-  #results :is(th,td) {text-align:right;padding:.7rem;border-bottom:1px solid #e8eaed;width:17%}
-  #results th:first-child {text-align:left;width:49%}
+  #results :is(th,td) {text-align:right;padding:.7rem;border-bottom:1px solid #e8eaed;width:14%}
+  #results th:first-child {text-align:left;width:44%}
   #results tbody th {font-weight:400}
   #results small {display:block;color:#58626d;font-size:.8rem}
   #results thead {background:#f5f7fa}
   #results tfoot {font-weight:600;color:var(--blue)}
-  @media(max-width:720px) {
+  @media(max-width:900px) {
     #summary {grid-template-columns:1fr;gap:.35rem}
     #summary div {display:flex;align-items:center;justify-content:space-between;padding:.45rem .75rem;font-size:.9rem}
     #summary strong {font-size:1.25rem}
-    #results tr {display:grid;grid-template-columns:repeat(3,1fr)}
-    #results :is(th,td):is(:first-child,:nth-child(n+2)) {width:auto;padding:.45rem;text-align:center;font-size:.8rem}
+    #results caption {display:block}
+    #results tr {display:grid;grid-template-columns:repeat(4,1fr);overflow-wrap:anywhere}
+    #results thead th:last-child {font-size:0!important}
+    #results thead th:last-child::after {content:"Quote";font-size:.75rem}
+    #results :is(th,td):is(:first-child,:nth-child(n+2)) {width:auto;padding:.45rem .05rem;text-align:center;font-size:clamp(.65rem,3vw,.8rem)}
     #results th:first-child {grid-column:1/-1;text-align:left;border:0;padding-bottom:0;font-size:.95rem}
     #results table,#results thead,#results tbody,#results tfoot {display:block}
   }

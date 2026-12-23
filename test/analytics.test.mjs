@@ -36,3 +36,22 @@ test("collector downtime does not reject the booking", async () => {
   });
   await stats.confirmed("en", "wp-demo");
 });
+
+test("booking clicks use approved button and landing path only", async () => {
+  const hits = [];
+  const stats = analytics("site", async (_, opts) => {
+    hits.push(JSON.parse(opts.body).payload);
+    return { ok: true };
+  });
+  await stats.click("choice-result", "de");
+  await stats.click("home-top", "en");
+  await stats.click("private", "de");
+  await stats.click("wp-demo", "private");
+  assert.deepEqual(
+    hits.map((h) => [h.url, h.name]),
+    [
+      ["/de/software-oder-tool/", "booking-click-choice-result"],
+      ["/", "booking-click-home-top"],
+    ],
+  );
+});

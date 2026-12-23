@@ -1,16 +1,12 @@
 import { sources } from "./booking-context.mjs";
 
-const pages = new Set([
-  "/",
-  "/de/",
-  "/workshops/",
-  "/wordpress/",
-  "/de/wordpress/",
-  "/pforte/",
-  "/de/pforte/",
-  "/software-or-tool/",
-  "/de/software-oder-tool/",
-]);
+export const landingPaths = {
+  home: ["/", "/de/"],
+  wp: ["/wordpress/", "/de/wordpress/"],
+  pforte: ["/pforte/", "/de/pforte/"],
+  choice: ["/software-or-tool/", "/de/software-oder-tool/"],
+};
+const pages = new Set([...Object.values(landingPaths).flat(), "/workshops/"]);
 
 function button(source) {
   return typeof source === "string" && Object.hasOwn(sources, source)
@@ -49,6 +45,11 @@ export function analytics(website, request = fetch) {
     }
   }
   return {
+    click(source, lang) {
+      if (!button(source) || !["de", "en"].includes(lang)) return;
+      const paths = landingPaths[source.split("-")[0]];
+      return send(paths[lang === "de" ? 1 : 0], "booking-click-" + source);
+    },
     view(raw) {
       const [path, query] = raw.split("?", 2);
       const url = path.endsWith("/") ? path : path + "/";
