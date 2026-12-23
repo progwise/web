@@ -69,3 +69,7 @@ Keep service dumps, logs, personal links and rendered stacks out of issues, CI a
 The [release workflow](../.github/workflows/booking.yml) updates the web image. It does **not** install these host scripts, apply stack changes, rotate credentials or edit DNS. These are portable versions of the operational scripts. To adopt a change, compare with the installed version, test privately, record the approved revision in the private inventory and deploy the relevant component separately. Never replace a live worker's uploader without its matching snapshot script and endpoint file.
 
 Run `ops/check.sh` with Bash, Docker CLI and Python 3.11+ for offline template and alert tests. On Linux run `ops/backup/test.sh` with Node 22.23+, age, Python 3.11+, util-linux and coreutils. It uses temporary data, local stand-ins for Docker and R2, and real SQLite and age. No production credentials are needed.
+
+## Private Umami analytics
+
+The [Umami runbook](umami/README.md) covers the independent dashboard, database and optional web overlay. Deploying a new web image alone does not enable collection.

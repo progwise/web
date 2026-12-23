@@ -1,0 +1,94 @@
+---
+import LemoniHours from "./LemoniHours.astro";
+interface Props { lang: "de" | "en" }
+const {lang} = Astro.props;
+const de = lang === "de";
+const days = [
+  ["dec1", de ? "1. Dez." : "1 Dec", de ? "Noch gelten die regulären Öffnungszeiten." : "Regular hours are still in effect."],
+  ["dec24", de ? "24. Dez." : "24 Dec", de ? "Heute schließt das Café um 13 Uhr. Was bleibt am 28. Dezember?" : "The café closes at 1 pm today. What stays on 28 December?"],
+  ["dec28", de ? "28. Dez." : "28 Dec", de ? "Weihnachten ist vorbei. Nur Silvester und Neujahr bleiben im Hinweis." : "Christmas has passed. Only New Year’s Eve and New Year’s Day remain."],
+  ["jan2", de ? "2. Jan." : "2 Jan", de ? "Der Hinweis ist weg. Niemand musste ihn löschen." : "The notice is gone. Nobody had to take it down."],
+] as const;
+---
+<figure id="cafe-preview">
+  <div class="frame">
+    <div class="bar">
+      <span class="dots" aria-hidden="true"></span>
+      {de ? "Vorschau" : "Preview"} · Kafeneio Lemoni
+    </div>
+    <div class="cafe">
+      <svg class="sprig" viewBox="0 0 170 180" aria-hidden="true">
+        <defs>
+          <g id="leaf">
+            <path d="M0 0Q15 -30 67 -8Q38 22 0 0" fill="#9ba569"/>
+            <path d="M0 0Q22 -7 67 -8Q38 22 0 0" fill="#788946"/>
+            <path d="M1 0Q21 -6 54 -7" fill="none" stroke="#c6ca8b"/>
+          </g>
+          <g id="lemon">
+            <path fill="#f2c230" d="M-5 0Q0 -7 5 0C31 4 33 49 9 61Q3 64 3 68Q-2 73 -6 65C-35 56 -34 11 -5 0"/>
+            <path fill="#ffdb58" d="M-5 0Q0 -7 5 0C-17 13 6 55 -14 57C-33 42 -29 8 -5 0"/>
+            <path d="M-17 18l-1 1m5 -8l-1 1m-6 15v2m8 -8v1m-6 14v1" stroke="#fff0a7" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+        </defs>
+        <path d="M-5 -2Q35 40 122 39M24 21Q59 51 51 88M84 37L94 57" fill="none" stroke="#abb67a" stroke-width="3"/>
+        <use href="#leaf" transform="translate(46 29) rotate(-17)"/>
+        <use href="#leaf" transform="translate(50 73) rotate(140)"/>
+        <use href="#leaf" transform="translate(88 36) rotate(20)"/>
+        <use href="#lemon" transform="translate(51 76) rotate(13)"/>
+        <use href="#lemon" transform="translate(93 51) rotate(-28) scale(.8)"/>
+        <use href="#leaf" transform="translate(30 28) rotate(99)"/>
+      </svg>
+      <svg class="sprig end" viewBox="0 0 170 180" aria-hidden="true">
+        <use href="#leaf" transform="translate(43 24) rotate(14)"/>
+        <use href="#lemon" transform="translate(41 29) rotate(-15)"/>
+        <use href="#leaf" transform="translate(28 9) rotate(90)"/>
+      </svg>
+      <div class="kicker" lang="en">Café &amp; Bakery · Paphos</div>
+      <div class="name">Kafeneio Lemoni</div>
+      <div class="notice">
+        {days.map(([date]) => <LemoniHours lang={lang} date={date} />)}
+      </div>
+    </div>
+    <fieldset>
+      <legend>{de ? "Datum in der Vorschau ändern" : "Change the preview date"}</legend>
+      {days.map(([date,day]) => <label><input type="radio" name="day" value={date} checked={date === "dec24"} /><span>{day}</span></label>)}
+    </fieldset>
+  </div>
+  <figcaption aria-live="polite">
+    {days.map(([date,,message]) => <span data-date={date}>{message}</span>)}
+  </figcaption>
+</figure>
+<style>
+  figure {margin:0;min-width:0;container-type:inline-size}
+  .frame {border:1px solid #e8eaed;border-radius:16px;overflow:hidden;box-shadow:0 12px 38px #24292f10}
+  .bar {position:relative;text-align:center;padding:12px 0;font-size:13px;font-weight:500}
+  .dots {position:absolute;left:18px;top:calc(50% - 4px);width:8px;height:8px;background:#d3d7dd;border-radius:50%;box-shadow:13px 0 #d3d7dd,26px 0 #d3d7dd}
+  .cafe {position:relative;background:#4b5a2a;color:#fbf6ec;text-align:center;padding:11% 0 8%}
+  .sprig {position:absolute;left:0;top:0;width:26%}
+  .end {inset:auto 0 0 auto;transform:rotate(180deg);width:24%}
+  .kicker {letter-spacing:.13em;text-transform:uppercase;font:600 clamp(10px,2.1cqw,13px) system-ui;color:#ffdb58}
+  .name {font:bold 8.3cqw Georgia,serif;letter-spacing:-.04em;margin:2% 0 5%}
+  .notice {width:76%;margin:auto;position:relative;display:grid;align-items:center;min-height:clamp(166px,37cqw,214px)}
+  figure:not(:has([value="dec1"]:checked)) :global([data-date="dec1"]),
+  figure:not(:has([value="dec24"]:checked)) :global([data-date="dec24"]),
+  figure:not(:has([value="dec28"]:checked)) :global([data-date="dec28"]),
+  figure:not(:has([value="jan2"]:checked)) :global([data-date="jan2"]) {display:none}
+  fieldset {border:0;display:flex;gap:6px;margin:0;padding:6px 5% 16px;min-width:0}
+  legend {font-size:14px;text-align:center;padding-top:14px;font-weight:500}
+  label {flex:1;cursor:pointer;position:relative}
+  input {position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  label span {display:grid;place-items:center;min-height:44px;border:1px solid #e8eaed;border-radius:8px;font-size:16px;font-weight:500}
+  input:checked + span {background:var(--blue);color:white;border-color:var(--blue)}
+  input:focus-visible + span {outline:3px solid var(--blue);outline-offset:2px}
+  label:hover span {border-color:var(--blue)}
+  figcaption {min-height:3.4em;font-size:15px;text-align:center;padding-top:13px;text-wrap:pretty}
+  @container (max-width:390px) {
+    .notice {width:86%}
+    fieldset {gap:4px;padding-inline:3%}
+    .kicker {font-size:9px}
+    .sprig {width:21%}
+    .end {width:15%}
+    .dots {display:none}
+    label span {font-size:14px}
+  }
+</style>

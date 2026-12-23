@@ -14,7 +14,9 @@ const home = de ? "/de/" : "/";
   </a>
   <nav aria-label={de ? "Hauptnavigation" : "Main navigation"}>
     <a href={home} aria-current={Astro.url.pathname === home ? "page" : undefined}>Home</a>
-    <a href="/workshops/" aria-current={Astro.url.pathname === "/workshops/" ? "page" : undefined} lang="en">Workshops</a>
-    <a href="https://verq.dev" target="_blank" rel="noopener">verQ</a>
+    {Astro.url.pathname === home
+      ? <a href="#appointments">{de ? "Erstgespräch" : "Free call"}</a>
+      : <a href="/workshops/" aria-current={Astro.url.pathname === "/workshops/" ? "page" : undefined} lang="en">Workshops</a>}
+    {Astro.url.pathname !== home && <a href="https://verq.dev" target="_blank" rel="noopener">verQ</a>}
   </nav>
 </header>

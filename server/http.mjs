@@ -22,7 +22,7 @@ export function proxyConfig(origin, env, resolve = resolve4) {
     }
   };
 }
-export function website(service, origin, proxy = null, root = "dist") {
+export function website(service, origin, proxy = null, root = "dist", stats) {
   const files = sirv(root, { dev: false, extensions: ["html"] });
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -42,6 +42,19 @@ export function website(service, origin, proxy = null, root = "dist") {
           "book/" +
           (developer ? "?type=developer" : "");
         return res.writeHead(302, { Location: location + "#" }).end();
+      }
+      if (
+        stats &&
+        req.method === "GET" &&
+        req.headers["sec-fetch-dest"] === "document" &&
+        !req.headers["sec-purpose"] &&
+        !req.headers.purpose &&
+        req.headers.dnt !== "1" &&
+        req.headers["sec-gpc"] !== "1"
+      ) {
+        res.once("finish", () => {
+          if (res.statusCode === 200) void stats.view(req.url);
+        });
       }
       return files(req, res, () => res.writeHead(404).end("Not found"));
     }
@@ -66,7 +79,13 @@ export function website(service, origin, proxy = null, root = "dist") {
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > 8192) reject(413);
+        if (
+          size >
+          (["/api/prepare", "/api/share-notes"].includes(req.url)
+            ? 49152
+            : 8192)
+        )
+          reject(413);
         chunks.push(chunk);
       }
       let body;

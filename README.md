@@ -18,7 +18,7 @@ The English (`/`) and German (`/de/`) routes use the shared component src/compon
 
 ## Appointments
 
-The [booking service](BOOKING.md) runs with the site in Docker. The separate GitHub Pages fallback uses hosted Calendar links. Both builds use Luma for workshop registration.
+The [booking service](BOOKING.md) runs with the site in Docker. The separate GitHub Pages fallback links to the production booking form. Both builds use Luma for workshop registration.
 
 ## Workshops
 

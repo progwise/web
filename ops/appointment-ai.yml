@@ -1,0 +1,16 @@
+# Optional overlay. Direct booking works with the base stack alone.
+version: "3.8"
+services:
+  web:
+    environment:
+      ADVISOR_ENABLED: "1"
+      ADVISOR_MODEL: gpt-5.4
+    secrets:
+      - source: appointment_ai
+        target: OPENAI_API_KEY
+        uid: "1000"
+        mode: 0400
+secrets:
+  appointment_ai:
+    external: true
+    name: ${SECRET_OPENAI_API_KEY:?required}

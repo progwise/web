@@ -1,0 +1,106 @@
+---
+import MichaelPortrait from "./MichaelPortrait.astro";
+interface Props { lang: "de" | "en" }
+const de = Astro.props.lang === "de";
+const t = (en:string, german:string) => de ? german : en;
+---
+<section id="manage" hidden aria-labelledby="confirmed-title">
+  <div class="success">
+    <svg aria-hidden="true" width="48" height="48" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="24" fill="#187645"/>
+      <path d="m13 24 7 7 15-15" stroke="white" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1 id="confirmed-title" tabindex="-1">{t("Your appointment is confirmed!", "Ihr Termin ist bestätigt!")}</h1>
+  </div>
+  <div class="host">
+    <div id="host-picture"><MichaelPortrait pose="listening" alt="" /></div>
+    <div><p id="welcome"></p><span id="host-name"></span></div>
+  </div>
+  <div class="appointment">
+    <div>
+      <h2 id="appointment-topic"></h2>
+      <time id="appointment-date"></time>
+      <span id="appointment-time"></span>
+    </div>
+    <div>
+      <strong id="call-format"></strong>
+      <p>{t("You’ll receive a calendar invitation by email with your Google Meet link.","Sie erhalten die Kalendereinladung mit dem Google-Meet-Link per E-Mail.")}</p>
+    </div>
+  </div>
+  <div id="prepare" hidden>
+    <button id="open-chat" type="button" aria-controls="prep-chat" aria-expanded="false">{t("Prepare for the call with AI","Gespräch mit KI vorbereiten")}</button>
+    <p>{t("This chat is optional. You can edit the AI summary and decide what to share.","Der Chat ist freiwillig. Sie können die KI-Zusammenfassung bearbeiten und entscheiden, was Sie teilen.")}</p>
+    <div id="prep-chat" hidden>
+      <div id="prep-log" role="log" aria-label={t("Preparation","Gesprächsvorbereitung")}><p id="prep-question"></p></div>
+      <form id="prep-form">
+        <label for="prep-input">{t("Your message","Ihre Nachricht")}</label>
+        <textarea id="prep-input" rows="2" required maxlength="600"></textarea>
+        <small>{t("OpenAI processes the topic and your messages when you send them. By sending, you consent to this processing. You choose which notes to share.","Beim Senden verarbeitet OpenAI das Thema und Ihre Nachrichten. Mit dem Senden willigen Sie darin ein. Sie wählen, welche Notizen Sie teilen.")} <a href={de ? "/de/datenschutz/#ki" : "/privacy/#ai"} target="_blank" rel="noopener">{t("Privacy and withdrawal", "Datenschutz und Widerruf")}</a></small>
+        <button type="submit">{t("Send","Senden")}</button>
+      </form>
+      <p role="status" id="prep-status"></p>
+      <div class="note-actions">
+        <button class="text-action" id="review-notes" type="button" aria-controls="share-form" aria-expanded="false" hidden>{t("Finish and summarise","Chat abschließen und zusammenfassen")}</button>
+        <button class="text-action" id="notes" type="button" hidden>{t("Download chat","Chat herunterladen")}</button>
+      </div>
+      <form id="share-form" hidden>
+        <label for="shared-notes">{t("Review and edit your summary","Zusammenfassung prüfen und bearbeiten")}</label>
+        <p id="draft-notice" role="status"></p>
+        <small id="share-info"></small>
+        <textarea id="shared-notes" rows="8" required aria-describedby="share-info note-count"></textarea>
+        <small id="note-count"></small>
+        <div class="note-actions">
+          <button type="submit" id="share-submit">{t("Share notes","Notizen teilen")}</button>
+          <button class="text-action" type="button" id="dismiss-notes">{t("Back to chat","Zurück zum Chat")}</button>
+        </div>
+      </form>
+      <p role="status" id="share-status"></p>
+    </div>
+  </div>
+  <div class="changes">
+    <button class="text-action" id="move">{t("Reschedule","Termin verschieben")}</button>
+    <button class="text-action" id="cancel">{t("Cancel appointment","Termin absagen")}</button>
+  </div>
+</section>
+<style>
+  #manage {max-width:880px;margin:clamp(28px,5vw,64px) auto 32px;overflow-wrap:anywhere}
+  [hidden],p:empty {display:none}
+  .success,.host,.changes {display:flex;align-items:center;gap:18px}
+  svg {flex:none}
+  h1 {font-size:clamp(32px,4vw,54px);outline:none}
+  .host {margin:28px 0;--portrait-size:86px}
+  p {margin:0}
+  #welcome {font-size:clamp(20px,2.1vw,26px);font-weight:500;line-height:1.28;margin-bottom:4px}
+  .appointment {display:grid;grid-template-columns:1.1fr 1fr;gap:32px;padding:26px 0;border-block:1px solid #e8eaed}
+  h2,strong {display:block;font:600 1em/1.4 "DM Sans",sans-serif;letter-spacing:normal;margin-bottom:8px}
+  time,#appointment-time {display:block;color:var(--blue);font-size:clamp(20px,2vw,25px);font-weight:600;line-height:1.35}
+  #appointment-time {font-size:1.05em}
+  #prep-form small a {color:var(--blue);text-decoration:underline}
+  #prepare {margin:26px 0}
+  #prepare>p,small {display:block;font-size:.9em;margin:10px 0}
+  button,textarea {font:inherit;border-radius:5px;padding:11px 18px;max-width:100%;border:1px solid var(--blue)}
+  button {background:var(--blue);color:white;cursor:pointer;font-weight:500;min-height:44px}
+  button:disabled {opacity:.65;cursor:wait}
+  .changes {margin-top:22px;gap:0 24px;flex-wrap:wrap}
+  .text-action {padding:0;background:white;color:var(--blue);text-decoration:underline;text-underline-offset:4px;border:none;font-size:.92em;font-weight:400}
+  #prep-chat {margin-top:20px;max-width:660px}
+  #prep-log :global(p) {margin:12px 0;white-space:pre-wrap}
+  #prep-log :global(.mine) {margin-left:auto;width:fit-content;border-radius:14px 14px 2px 14px;padding:10px 14px;color:white;background:var(--blue)}
+  textarea {display:block;width:100%;margin-top:6px;border-color:var(--ink);padding:10px}
+  #prep-status,#share-status {margin-top:12px}
+  .note-actions {display:flex;align-items:center;gap:4px 20px;flex-wrap:wrap}
+  #share-form {border-top:1px solid #e8eaed;margin-top:12px;padding-top:20px}
+  #share-form label {font-weight:600}
+  #shared-notes {resize:vertical}
+  #note-count {text-align:right}
+  #review-notes {font-weight:600}
+  @media(max-width:680px){
+    .success,.host {gap:12px}
+    .host {--portrait-size:70px;margin:22px 0}
+    svg {width:38px;height:38px}
+    .appointment {grid-template-columns:1fr;gap:16px;padding:20px 0}
+    #prep-form small a {color:var(--blue);text-decoration:underline}
+  #prepare {margin:20px 0 12px}
+    .changes {margin-top:12px}
+  }
+</style>

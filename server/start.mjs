@@ -1,3 +1,6 @@
+import { analytics } from "./analytics.mjs";
+import { advisor } from "./advisor.mjs";
+import { bookingWriter } from "./booking-writer.mjs";
 import { readFileSync } from "node:fs";
 import { turnstile } from "./turnstile.mjs";
 import { bookings } from "./bookings.mjs";
@@ -49,7 +52,16 @@ for (const { id, owner } of JSON.parse(env.BOOKING_TEAM || "[]"))
         : google({ ...env, CALENDAR_OWNER: owner }),
     );
 
+let apiKey = env.SECRETS_DIR ? undefined : env.OPENAI_API_KEY;
+if (env.SECRETS_DIR && env.ADVISOR_ENABLED === "1") {
+  apiKey = readFileSync(env.SECRETS_DIR + "/OPENAI_API_KEY", "utf8").trim();
+}
+const model = env.ADVISOR_MODEL || "gpt-5.4";
+const stats = analytics(env.UMAMI_WEBSITE_ID);
 const service = bookings({
+  stats,
+  advise: advisor(apiKey, fetch, model),
+  writeBooking: bookingWriter(apiKey, fetch, model),
   hosts,
   captcha: turnstile(env),
   dailyMailLimit: Number(env.MAIL_DAILY_LIMIT ?? 100),
@@ -66,4 +78,4 @@ setInterval(
   () => service.maintain().catch(() => console.error("Maintenance failed")),
   60000,
 );
-website(service, origin, proxy).listen(8080);
+website(service, origin, proxy, "dist", stats).listen(8080);

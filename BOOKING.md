@@ -1,10 +1,10 @@
 # Booking on progwise.net
 
-The Docker build serves the static Astro output and a same-origin Node API. Both languages use the same calendar and SQLite database. Production serves direct booking on Swarm. The separate GitHub Pages fallback keeps the public Google booking links. Workshops always link to Luma.
+The Docker build serves the static Astro output and a same-origin Node API. Both languages use the same calendar and SQLite database. Production serves direct booking on Swarm. The separate GitHub Pages fallback links to the production booking form. Workshops always link to Luma.
 
 ## From the homepage to an appointment
 
-With PUBLIC_DIRECT_BOOKING=true, the two homepage links open /book/ or /de/book/ for the selected audience. The visitor picks a time, fills in a short form and confirms the email address with a six-digit code. Workshops keep Luma registration.
+All homepage and landing page buttons open /book/ or /de/book/ directly with an audience and source. Visitors select a time and confirm via a single-use email link. A different browser asks for an explicit click. The legacy six-digit verification API remains available for earlier clients. Workshops keep Luma registration.
 
 The server redirects /project/ and /de/project/ to the booking page for the same audience and drops the chat token from the link. They belonged to an AI chat that prepared the call before any times were shown. It was removed in December 2026 because it put too many steps before an appointment.
 
@@ -31,10 +31,10 @@ On startup the service deletes the tables the chat used for verified contacts, s
 ## Rules and ownership
 
 - The company and developer calls share 16:30 and 18:30 in Asia/Nicosia every day. The browser displays the visitor's time zone. Minimum notice is four hours and the rolling window is 14 days.
-- Each 20-minute Meet call needs an uninterrupted 110 minutes. Check Google FreeBusy and local reservations when showing times, sending a code and confirming. Busy intervals that just touch a boundary are allowed. A calendar error hides availability.
+- Each 20-minute Meet call needs an uninterrupted 110 minutes. Check Google FreeBusy and local reservations when showing times, sending a link and confirming. Busy intervals that just touch a boundary are allowed. A calendar error hides availability.
 - Guests choose English or German for the conversation. The form language sets the default and controls the verification email. The chosen language controls the event title, agenda, management link destination and reminder text. Google controls its own interface labels.
-- Both audiences choose existing software or a new project. The intake question and invitation agenda depend on that choice and the audience. Moving a booking preserves both choices. Older bookings without a project selection retain a neutral description.
-- Each verification code lasts ten minutes and permits five attempts. No temporary reservation is made. The server requires name, email, company, professional URL and goal. The organizer and guest see the intake details in their calendar invitation.
+- Direct links without attribution ask for the project, URL and goal. WordPress bookings require the URL. Other attributed links offer an optional initial answer without requiring a project selection or URL. Name, email and company are required.
+- The verification window lasts ten minutes with a maximum of five attempts. A slot remains available until confirmation. The customer invitation includes the submitted URL for website checks. Attribution, check answers, job title and shared notes stay in private preparation and follow-up events.
 - A single process serializes final checks and writes. SQLite enforces one reservation per start time. Google does not offer a conditional multi-event transaction. A concurrent direct edit in Calendar can race the last check.
 - Save the two private busy events before inviting the guest. The meeting uses a separate title from the legacy Apps Script schedules. Failures trigger compensating deletes. A pending or partially removed reservation is cleaned up on restart or at the next minute tick.
 - Google Calendar sends the only booking confirmation. Its description includes a short audience-specific agenda and a private management link. Later reminders include the same link. It uses a URL fragment and is submitted in a POST body. Anyone holding it can move or cancel the appointment, including recipients of a forwarded invitation. Opening the link alone changes nothing. A move creates a replacement before withdrawing the old booking. Reminders run at 24 hours and one hour when booked far enough in advance.
@@ -52,7 +52,7 @@ PUBLIC_DIRECT_BOOKING=true npm run build
 node test/preview.mjs
 ```
 
-Open http://127.0.0.1:4387/ with a test address ending in @example.org. Only this local simulator prints its test codes. It uses memory and sends nothing. Check both languages, mobile navigation, email verification, rescheduling, cancellation and Luma. Run npm run build without the flag to check the static fallback.
+Open http://127.0.0.1:4387/ with a test address ending in @example.org. Only this local simulator prints its test links. It uses memory and simulates calendar and mail. AI is simulated unless SYNTHETIC_AI=1 with a configured API key. Check both languages, mobile navigation, email verification, rescheduling, cancellation and Luma. Run npm run build without the flag to check the static fallback.
 
 ## Google account setup
 
@@ -71,7 +71,7 @@ Use a verified Mailjet sender. Set MAILJET_FROM to its address and provide MAILJ
 
 Create a Managed Cloudflare Turnstile widget for the exact hostname of ORIGIN. Use separate widgets for private loopback staging and production. Keep local hostnames off the production widget. Supply TURNSTILE_SITE_KEY at runtime and mount TURNSTILE_SECRET_KEY with the other server secrets. Live startup rejects missing or test keys. The loopback preview uses a dummy widget and simulated email.
 
-The booking form loads Turnstile when the visitor requests a code. Both initial sends and resends require a fresh token. Siteverify must confirm success, the configured hostname and the action `code`. A token digest is consumed once locally for five minutes. When verification is unavailable the request fails before mail is sent.
+The booking form loads Turnstile when the visitor requests a link. Both initial sends and resends require a fresh token. Siteverify must confirm success, the configured hostname and the action `code`. A token digest is consumed once locally for five minutes. When verification is unavailable the request fails before mail is sent.
 
 Verification limits are three per address and twelve per client IP in 15 minutes, plus six per address and 48 per IP in 24 hours. Windows start with the first attempt.
 
@@ -93,3 +93,11 @@ The default static build omits the booking pages. The Docker build enables PUBLI
 For loopback HTTP, use TRUST_PROXY=0. The socket address controls limits and forwarded addresses are ignored. For HTTPS set TRUST_PROXY=1. Use TRUSTED_PROXY_IP for a stable immediate proxy address. On Swarm use TRUSTED_PROXY=tasks.gateway and follow the [gateway setup](ops/README.md#swarm-gateway-at-cutover). Configure only one trust source. Restrict ingress to that proxy and have it overwrite X-Real-IP with a single client IP on every request. Never pass through a client-provided header. Verify the peer address after container networking or NAT. Missing configuration prevents startup and unexpected peers or invalid headers get 403 on API requests. Test from two client addresses before cutover.
 
 Homepage health is independent of Google availability. Monitor Calendar API failures separately. Follow the [production checks and rollback procedure](ops/DEPLOY.md) before routing traffic to a replacement service.
+
+## Optional preparation after confirmation
+
+The preparation chat and summary require the management secret of an active future booking. Opening the page does not send a chat message. The visitor starts the chat, reviews the draft and explicitly shares it. Only the approved text is saved to both private calendar descriptions and the booking payload. Treat management links as confidential. Rescheduling retains shared notes and invalidates the previous secret.
+
+A configured OpenAI Responses API key also enables personalized confirmation and invitation paragraphs from the booking goal. No chat or company lookup is required for this. The form explains the use of free text. Choosing standard messages sends skipAI=yes and bypasses the writer for both messages, including resends. This choice is independent of the voluntary chat. No key means fixed templates and no chat option. Provider failure leaves booking available. Requests use store=false and default to gpt-5.4. No vector store is needed.
+
+For local operation set OPENAI_API_KEY in the service environment. In Swarm the optional ops/appointment-ai.yml overlay mounts the external secret referenced by SECRET_OPENAI_API_KEY. Set ADVISOR_ENABLED=1 and this secret reference for both ops/provision.sh secrets and private/live stack provisioning. Keep these settings on subsequent stack updates. The private source file is OPENAI_API_KEY in SECRET_DIR. An image-only release does not add the secret mount. The base stack still works independently.

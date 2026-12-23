@@ -1,4 +1,10 @@
-import { invitation } from "./invitation.mjs";
+import { isWebsiteCheck, sources } from "./booking-context.mjs";
+import {
+  invitation,
+  preparation,
+  followUp,
+  sharedNotes,
+} from "./invitation.mjs";
 import { DateTime } from "luxon";
 import { randomUUID } from "node:crypto";
 
@@ -39,6 +45,39 @@ export function languageNote(lang) {
   return lang === "de" ? "Gespräch auf Deutsch" : "Call in English";
 }
 
+const topics = {
+  wp: [
+    "Moving off WordPress and managing your website",
+    "WordPress ablösen und die Website selbst pflegen",
+  ],
+  pforte: [
+    "Improving your software with AI",
+    "Eigene Software mit KI weiterentwickeln",
+  ],
+  choice: ["AI tool or custom software?", "KI-Tool oder eigene Software?"],
+  home: ["Your software project", "Ihr Softwareprojekt"],
+  developer: [
+    "Your development process with AI",
+    "Ihr Entwicklungsprozess mit KI",
+  ],
+};
+
+export function meetingTitle(data) {
+  const de = (data.callLanguage ?? data.lang) === "de";
+  const prefix = data.company + " × Progwise | ";
+  if (isWebsiteCheck(data.source))
+    return prefix + (de ? "Kostenloser Website-Check" : "Free website review");
+  if (!Object.hasOwn(sources, data.source))
+    return prefix + types[data.type][Number(de)];
+  const page =
+    data.source === "home-developer" ? "developer" : data.source.split("-")[0];
+  return (
+    prefix +
+    topics[page][Number(de)] +
+    (de ? " – Kostenloses Erstgespräch" : " – Free initial consultation")
+  );
+}
+
 export function events({ id, start, data, link }) {
   const lang = data.callLanguage ?? data.lang;
   const time = (offset) => ({
@@ -47,6 +86,7 @@ export function events({ id, start, data, link }) {
   });
   const block = (suffix, summary, a, b) => ({
     id: id + suffix,
+    description: suffix === "a" ? preparation(data) : followUp(data),
     summary,
     start: time(a),
     end: time(b),
@@ -56,11 +96,11 @@ export function events({ id, start, data, link }) {
   });
   // Invite the guest only after both private blocks have been reserved.
   return [
-    block("a", "Progwise · Preparation", -30, 0),
-    block("b", "Progwise · Follow-up", 20, 80),
+    block("a", data.company + " · Vorbereitung", -30, 0),
+    block("b", data.company + " · Nachbereitung", 20, 80),
     {
       id: id + "c",
-      summary: "Progwise | " + types[data.type][Number(lang === "de")],
+      summary: data.meetingTitle ?? meetingTitle(data),
       start: time(0),
       end: time(20),
       visibility: "private",
@@ -76,6 +116,26 @@ export function events({ id, start, data, link }) {
       description: invitation(data, languageNote(lang), link),
     },
   ];
+}
+
+export function updatedNotes(current, previous, notes) {
+  const newBlock = sharedNotes(notes);
+  // Older entries used one newline and a closing label, with or without bold headings.
+  const legacy = (bold) =>
+    sharedNotes(previous, bold).replace("\n\n", "\n") +
+    "\n<i>Ende der geteilten Notizen</i>";
+  // Prefer the longest match when a retry extends or shortens the old text.
+  const candidates = previous
+    ? [newBlock, sharedNotes(previous), legacy(true), legacy(false)]
+    : [newBlock];
+  const oldBlock = candidates
+    .sort((a, b) => b.length - a.length)
+    .find((block) => current.includes(block));
+  if (oldBlock === newBlock) return current;
+  if (previous && !oldBlock) throw Error("Preparation notes changed");
+  return oldBlock
+    ? current.replace(oldBlock, () => newBlock)
+    : [current, newBlock].filter(Boolean).join("\n\n");
 }
 
 export function google(env, request = fetch) {
@@ -151,6 +211,40 @@ export function google(env, request = fetch) {
             Date.parse(event.start.dateTime)
         )
           throw error;
+      }
+    },
+    async shareNotes(id, start, previous, notes, data) {
+      // Validate both private events before touching either description.
+      const updates = await Promise.all(
+        [
+          ["a", -30, 0],
+          ["b", 20, 80],
+        ].map(async ([suffix, from, to]) => {
+          const url = collection + "/" + id + suffix;
+          const event = await api(url);
+          if (
+            !event.etag ||
+            event.status !== "confirmed" ||
+            event.visibility !== "private" ||
+            event.attendeesOmitted ||
+            event.attendees?.length ||
+            event.recurringEventId ||
+            Date.parse(event.start?.dateTime) !== start + from * minute ||
+            Date.parse(event.end?.dateTime) !== start + to * minute
+          )
+            throw Error("Private calendar event unavailable");
+          const current = event.description ?? "";
+          // Follow-up blocks created before this feature had no description.
+          const description =
+            suffix === "b" && !current && data
+              ? followUp({ ...data, sharedNotes: notes })
+              : updatedNotes(current, previous, notes);
+          return { url, etag: event.etag, current, description };
+        }),
+      );
+      for (const { url, etag, current, description } of updates) {
+        if (description !== current)
+          await api(url + "?sendUpdates=none", "PATCH", { description }, etag);
       }
     },
     async declined(id, email) {

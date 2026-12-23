@@ -26,3 +26,12 @@ if SSH_ORIGINAL_COMMAND='deploy latest' ./release.sh; then exit 1; else test "$?
 echo 'Stack rendering, gateway subnet and command restrictions passed'
 docker stack config -c production.yml -c staging.yml > "$tmp/stage"
 grep -q 'ORIGIN: http://127.0.0.1:4388' "$tmp/stage"
+export SECRET_OPENAI_API_KEY=fixture_OPENAI_API_KEY
+docker stack config -c production.yml -c appointment-ai.yml > "$tmp/ai"
+grep -q 'target: OPENAI_API_KEY' "$tmp/ai"
+grep -q 'target: GOOGLE_REFRESH_TOKEN' "$tmp/ai"
+export UMAMI_WEBSITE_ID=test
+docker stack config -c production.yml -c umami/web.yml > "$tmp/stats"
+grep -q 'name: progwise-stats' "$tmp/stats"
+grep -q 'UMAMI_WEBSITE_ID: test' "$tmp/stats"
+DB_PASSWORD=test APP_SECRET=test docker compose -f umami/compose.yaml config -q

@@ -1,0 +1,146 @@
+---
+import LegalFooter from "./LegalFooter.astro";
+import { bookingActions } from "../../server/booking-context.mjs";
+import BookingHost from "./BookingHost.astro";
+import { bookingLink } from "./bookingLink";
+import Header from "./Header.astro";
+import LemoniComparison from "./LemoniComparison.astro";
+import Lemoni from "./Lemoni.astro";
+interface Props { lang: "de" | "en" }
+const { lang } = Astro.props;
+const de = lang === "de";
+const t = (en: string, german: string) => de ? german : en;
+const url = new URL(Astro.url.pathname, Astro.site);
+const title = t("Moving off WordPress", "WordPress ablösen") + " | Progwise";
+const description = t(
+  "Professional software engineering. You’re in control. Try the Lemoni café demo and explore moving from WordPress and Elementor to Astro with your own team.",
+  "Professionelle Softwareentwicklung. In Ihrer Hand. Am Café Lemoni ausprobieren, wie Ihr Team nach dem Wechsel von WordPress und Elementor zu Astro selbst Änderungen umsetzt."
+);
+const steps = [
+  [t("Show us your last change", "Sie zeigen uns die letzte Änderung"),
+   t("On a free 20-minute call, we look at what took time and whether your existing tools could solve it. Bring a URL and one example. You don’t need to give us a login.",
+   "In 20 Minuten klären wir, was Sie Zeit gekostet hat und ob Ihre vorhandenen Werkzeuge dafür ausreichen. Eine Webadresse und ein Beispiel genügen. Zugangsdaten brauchen wir dafür keine.")],
+  [t("Try one page with your team", "Ihr Team probiert es an einer Seite aus"),
+   t("If you commission a trial, we rebuild a representative page in Astro. Your team repeats the change. Together we compare editing time, review effort and the cost of migration, hosting and maintenance.",
+   "Wenn Sie uns mit einem Probelauf beauftragen, bauen wir eine typische Seite in Astro nach. Ihr Team wiederholt die Änderung. Wir vergleichen die Zeit für Bearbeitung und Prüfung und kalkulieren Umstellung, Betrieb und Pflege.")],
+  [t("Decide before you switch", "Sie entscheiden über den Wechsel"),
+   t("We agree what stays, what replaces each plugin and where interactive features call for React. We test redirects, forms and key journeys. You accept the result and separately approve the switch. Until then your existing site stays online.",
+   "Wir vereinbaren, welche Funktionen bleiben, was jedes Plugin ersetzt und wo wir React für interaktive Elemente einsetzen. Wir testen Weiterleitungen, Formulare und wichtige Abläufe. Sie nehmen das Ergebnis ab und geben die Umschaltung separat frei. Bis dahin bleibt Ihre Website online.")]
+];
+const questions = [
+  [t("Can our web designer keep working on the site?", "Kann unser Webdesigner die Seite weiter betreuen?"),
+   t("Yes. We practise real changes with your team, from the first request to publishing. We review early changes together. You decide who can publish independently and when an engineer needs to take a look.",
+   "Ja. Wir üben mit Ihrem Team an echten Aufgaben, vom ersten Änderungswunsch bis zur Veröffentlichung. Anfangs prüfen wir die Änderungen gemeinsam. Sie legen fest, wer selbst veröffentlichen darf und wann ein Entwickler mitprüft.")],
+  [t("What happens to our Google links and plugins?", "Was passiert mit Google-Treffern und Plugins?"),
+   t("We inventory URLs, metadata and plugin features. We keep addresses wherever possible and test redirects for changed ones. Rankings can change. Shops, bookings and member areas need their own assessment before we quote.",
+   "Wir erfassen Seitenadressen, Metadaten und Plugin-Funktionen. Adressen behalten wir möglichst bei und testen Weiterleitungen für geänderte URLs. Platzierungen können sich ändern. Shops, Buchungssysteme und Mitgliederbereiche prüfen wir vor einem Angebot gesondert.")],
+  [t("Will we depend on Progwise or verQ?", "Brauchen wir dauerhaft Progwise oder verQ?"),
+   t("No. From day one you control hosting, accounts and the Git repository with source code, history, tests, documentation and AI instructions. You can export your data and work with your tools or another team. The process works without verQ. No Progwise subscription or switching fee applies. Agreed payments and notice periods still apply.",
+   "Nein. Sie kontrollieren von Anfang an Hosting, Konten und das Git-Repository mit Quellcode, Historie, Tests, Dokumentation und KI-Anweisungen. Sie können Daten exportieren und mit eigenen Werkzeugen oder anderen Fachleuten weiterarbeiten. Das geht ohne verQ und ohne Progwise-Abo. Wir berechnen keine Wechselgebühr. Vereinbarte Zahlungen und Kündigungsfristen gelten weiter.")],
+  [t("When do we pay?", "Wann entstehen Kosten?"),
+   t("The call is free. Adding a task to your list costs nothing. We charge only for work you commission and agree on additions in advance. The proposal identifies every AI model we use, recurring costs and restrictions.",
+   "Das Erstgespräch ist kostenlos. Sie können selbst Aufgaben eintragen. Erst Ihr Auftrag löst Kosten aus. Ergänzungen stimmen wir vorab mit Ihnen ab. Im Angebot nennen wir alle eingesetzten KI-Modelle, laufende Kosten und Einschränkungen.")]
+];
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={url} />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content={new URL("/progwise.png", Astro.site)} />
+  <link rel="canonical" href={url} />
+  <link rel="alternate" hreflang="en" href={new URL("/wordpress/", Astro.site)} />
+  <link rel="alternate" hreflang="de" href={new URL("/de/wordpress/", Astro.site)} />
+  <link rel="icon" href="/favicon.svg" />
+</head>
+<body>
+  <Header lang={lang} />
+  <main id="main">
+    <LemoniComparison lang={lang} booking={bookingLink(lang, "wp-demo")} />
+    <section class="lead">
+      <div>
+        <div class="eyebrow">{t("Professional software engineering. You’re in control.", "Professionelle Softwareentwicklung. In Ihrer Hand.")}</div>
+        <h2>{t("Leave WordPress.", "WordPress ablösen.")} <em>{t("Keep control of your site.", "Ihre Website selbst pflegen.")}</em></h2>
+        <p>{t("We move your site from WordPress and Elementor to Astro. Your team describes a change in plain language, checks the AI’s draft and decides when it goes live.",
+          "Wir übertragen Ihre Website von WordPress und Elementor auf Astro. Ihr Team beschreibt die Änderung in eigenen Worten, prüft den Entwurf der KI und entscheidet, wann er online geht.")}</p>
+        <BookingHost portrait="explaining" lang={lang}>
+          <a class="cta" data-booking href={bookingLink(lang, "wp-intro")}>{bookingActions["wp-intro"][lang]}</a>
+        </BookingHost>
+      </div>
+      <Lemoni lang={lang} />
+    </section>
+    <section class="story">
+      <h2>{t("Would switching pay off for you?", "Lohnt sich der Wechsel für Sie?")}</h2>
+      <div>
+        <p>{t("For a single notice, scheduling in WordPress may be enough. If each change involves several plugins, manual fixes and another invoice, let’s compare both options on your own site.",
+          "Für einen einzelnen Hinweis reicht vielleicht eine Zeitsteuerung in WordPress. Wenn bei jeder Änderung mehrere Plugins, Nacharbeit und eine neue Rechnung dazukommen, lohnt sich ein Vergleich an Ihrer eigenen Website.")}</p>
+        <ol>{steps.map(([heading, copy]) => <li><h3>{heading}</h3><p>{copy}</p></li>)}</ol>
+        <BookingHost portrait="portrait" lang={lang}>
+          <a class="cta" data-booking href={bookingLink(lang, "wp-cost")}>{bookingActions["wp-cost"][lang]}</a>
+        </BookingHost>
+      </div>
+    </section>
+    <section class="story">
+      <h2>{t("Do you look after several WordPress sites?", "Betreuen Sie mehrere WordPress-Websites?")}</h2>
+      <div>
+        <p>{t("Start with the client site that takes the most work. Pick a change your designers often repeat, like adding a new section with a photo and text that also works on a phone.",
+          "Beginnen Sie mit der Kundenwebsite, die Ihrem Team am meisten Arbeit macht. Wählen Sie eine Aufgabe, die Ihre Webdesigner oft wiederholen. Zum Beispiel einen neuen Abschnitt mit Bild und Text einfügen, der auch auf dem Handy gut aussieht.")}</p>
+        <p>{t("During the trial, your designer makes the change using a section already on the page as a guide. Together we record the design rules and build reusable checks for links, page layouts and publishing. Your agency keeps the client relationship and decides which site to tackle next.",
+          "Im Probelauf setzt Ihr Webdesigner die Änderung anhand eines vorhandenen Abschnitts selbst mit KI um. Gemeinsam halten wir die Gestaltungsregeln fest und richten wiederverwendbare Prüfungen für Links, Layout und Veröffentlichung ein. Sie betreuen Ihre Kunden weiter und entscheiden, welche Website als Nächstes folgt.")}</p>
+      </div>
+    </section>
+    <section class="story">
+      <h2>{t("What stays in your hands?", "Was bleibt in Ihrer Hand?")}</h2>
+      <div>
+        <p>{t("Your team can edit the site without programming experience. We document design rules and business decisions so a new colleague can pick up where you left off.",
+        "Ihr Team kann die Website auch ohne Programmiererfahrung weiterentwickeln. Wir dokumentieren Gestaltungsregeln und fachliche Entscheidungen, damit neue Kollegen direkt einsteigen können.")}</p>
+        {questions.map(([question, answer]) => <details><summary>{question}</summary><p>{answer}</p></details>)}
+      </div>
+    </section>
+  </main>
+  <footer>
+    <p>{t("What did your last small change cost?", "Was hat Sie die letzte kleine Änderung gekostet?")}</p>
+    <div>{t("Bring your website address and one example. We’ll discuss your options with you.", "Bringen Sie Ihre Webadresse und ein Beispiel mit. Wir klären gemeinsam, welcher nächste Schritt sich lohnt.")}</div>
+    <BookingHost portrait="relaxed" lang={lang}>
+      <a class="cta" data-booking href={bookingLink(lang, "wp-footer")}>{bookingActions["wp-footer"][lang]}</a>
+    </BookingHost>
+    <a class="language" href={t("/de/wordpress/", "/wordpress/")} lang={t("de","en")}>{t("Deutsch","English")}</a>
+    <LegalFooter lang={lang} />
+  </footer>
+</body>
+</html>
+<style>
+  @media(min-width:901px) and (max-height:800px) {
+    body > :global(header) {padding-block:16px}
+  }
+  @media(max-width:900px) {
+    body > :global(header) {padding-block:2px;row-gap:0}
+    body > :global(header nav) {width:auto;gap:12px}
+  }
+  .lead {border-top:1px solid;display:grid;grid-template-columns:1.04fr 1fr;gap:6%;align-items:center;padding:clamp(44px,6vw,86px) 0}
+  .lead > div {min-width:0}
+  .eyebrow {font-size:16px;font-weight:500;margin-bottom:22px;text-wrap:pretty}
+  .lead h2 {font-size:clamp(42px,4.4vw,60px);text-wrap:pretty}
+  .lead p {font-size:clamp(19px,1.58vw,22px);line-height:1.45;max-width:45ch;text-wrap:pretty;margin:24px 0 0}
+  .lead :global(.host),.story :global(.host) {margin-top:24px}
+  .cta,.story .cta {display:inline-flex;align-items:center;gap:14px;background:var(--blue);color:white;padding:15px 22px;min-height:48px;font-weight:600;line-height:1.35;border-radius:8px;text-decoration:none}
+  .cta:hover,.story .cta:hover {text-decoration:underline;text-underline-offset:4px}
+  ol {margin-top:32px}
+  summary {min-height:44px;padding:8px 0}
+  details {margin-top:12px;border-top:1px solid #e8eaed;padding-top:8px}
+  details p {padding-block:10px}
+  .story h2 {hyphens:auto}
+  @media(max-width:900px){
+    .lead {grid-template-columns:1fr;gap:30px}
+    .lead figure {width:min(100%,570px)}
+    .lead h2 {font-size:clamp(30px,8.5vw,56px)}
+    .eyebrow {font-size:14px;margin-bottom:16px}
+    .cta,.story .cta {padding:14px 16px;gap:9px}
+  }
+</style>

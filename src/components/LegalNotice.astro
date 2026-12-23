@@ -1,0 +1,46 @@
+---
+import LegalFooter from "./LegalFooter.astro";
+import Header from "./Header.astro";
+
+interface Props { lang: "de" | "en" }
+const { lang } = Astro.props;
+const de = lang === "de";
+const title = de ? "Impressum" : "Legal notice";
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | Progwise</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="alternate" hreflang="de" href={new URL("/de/impressum/", Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL("/legal-notice/", Astro.site)} />
+  </head>
+  <body>
+    <Header lang={lang} />
+    <main id="main">
+      <div class="intro"><h1>{title}</h1></div>
+      <section class="story">
+        <h2>Progwise Ltd</h2>
+        <div>
+          <p>Georgiou Nikolaou 9<br />8021 Paphos<br />{de ? "Zypern" : "Cyprus"}</p>
+          <p>Director Michael Vogt</p>
+          <p>Registrar of Companies, Republic of Cyprus<br />
+            {de ? "Registernummer" : "Registration number"} HE 502381</p>
+        </div>
+      </section>
+      <section class="story">
+        <h2>{de ? "Kontakt" : "Contact"}</h2>
+        <div>
+          <p><a href="mailto:info@progwise.net">info@progwise.net</a></p>
+          <p><a href="tel:+4916092730449">+49 (0) 160 92730 449</a></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="language" lang={de ? "en" : "de"} href={de ? "/legal-notice/" : "/de/impressum/"}>{de ? "English" : "Deutsch"}</a>
+      <LegalFooter lang={lang} />
+    </footer>
+  </body>
+</html>

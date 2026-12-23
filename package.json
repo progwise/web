@@ -11,12 +11,14 @@
     "start": "node server/start.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource/outfit": "5.3.1",
     "luxon": "^3.7.2",
     "sirv": "^3.0.2"
   },
   "devDependencies": {
-    "astro": "^5.1.10",
     "@types/node": "^22.13.0",
+    "astro": "^5.1.10",
     "prettier": "^3.10.3"
   }
 }

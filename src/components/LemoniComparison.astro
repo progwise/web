@@ -1,0 +1,511 @@
+---
+import { bookingActions } from "../../server/booking-context.mjs";
+import BookingHost from "./BookingHost.astro";
+import { linkAttributes } from "./linkAttributes.mjs";
+import { editorMinutes, promptMinutes, approvalMinutes, deploymentMinutes, aiMinutes } from "./lemoniTime";
+const total = editorMinutes.at(-1)!;
+import LemoniHours from "./LemoniHours.astro";
+interface Props { lang: "de" | "en"; booking: string }
+const { lang, booking } = Astro.props;
+const t = (en: string, german: string) => lang === "de" ? german : en;
+const edits = [
+  [t("Edit with Elementor", "Mit Elementor bearbeiten"), t("Open the homepage in the editor.", "Öffnen Sie die Startseite im Editor.")],
+  [t("+ Add container", "+ Container einfügen"), t("Make room for the notice.", "Legen Sie Platz für den Hinweis an.")],
+  [t("Text Editor", "Texteditor"), t("Choose a widget for the hours.", "Wählen Sie ein Widget für die Zeiten.")],
+  [t("Paste hours", "Zeiten einfügen"), t("Enter the four dates and hours.", "Fügen Sie die vier Termine ins Textfeld ein.")],
+  [t("Apply café colours", "Café-Farben anwenden"), t("Match the text and background to the site.", "Passen Sie Text und Hintergrund an die Website an.")],
+  [t("Insert tree icon", "Tannenbaum einfügen"), t("Find a Christmas tree icon and add it to the heading.", "Suchen Sie ein Tannenbaum-Symbol für die Überschrift und fügen Sie es ein.")],
+  [t("Mobile preview", "Handy-Vorschau"), t("Check how the notice fits on a phone.", "Prüfen Sie, wie der Hinweis auf dem Handy aussieht.")],
+  [t("Reduce padding", "Abstände verkleinern"), t("The hours wrap onto extra lines. Adjust the spacing.", "Die Uhrzeiten rutschen in die nächste Zeile. Passen Sie die Abstände an.")],
+  [t("Update", "Aktualisieren"), t("Check the hours and publish on 10 December.", "Prüfen Sie die Zeiten und veröffentlichen Sie am 10. Dezember.")],
+  [t("Remove Christmas dates", "Weihnachtstage entfernen"), t("27 December. Reopen the page and remove old dates.", "27. Dezember. Öffnen Sie die Seite erneut und löschen Sie die vergangenen Tage.")],
+  [t("Remove notice", "Hinweis entfernen"), t("2 January. Take down the remaining notice.", "2. Januar. Entfernen Sie den restlichen Hinweis.")],
+  [t("Start over", "Von vorn beginnen"), t("Done. Regular hours are back.", "Fertig. Es gelten wieder die normalen Zeiten.")]
+];
+const tasks = [
+  { title: "WordPress + Elementor", minutes: editorMinutes.slice(1).map((end,i) => end - editorMinutes[i]), items: [
+    t("Open the homepage in Elementor", "Startseite in Elementor öffnen"),
+    t("Add a container", "Container einfügen"),
+    t("Select the text widget", "Texteditor auswählen"),
+    t("Enter holiday hours", "Feiertagszeiten eintragen"),
+    t("Match the café colours", "Café-Farben anwenden"),
+    t("Find and insert a Christmas tree icon", "Tannenbaum suchen und einfügen"),
+    t("Check the mobile preview", "Handy-Vorschau prüfen"),
+    t("Fix the spacing on mobile", "Abstände auf dem Handy anpassen"),
+    t("Check the hours and publish", "Zeiten prüfen und veröffentlichen"),
+    t("Remove Christmas dates", "Weihnachtstermine entfernen"),
+    t("Remove the notice after New Year", "Hinweis nach Neujahr löschen"),
+  ] },
+  { title: t("AI + verQ", "KI + verQ"), minutes: [promptMinutes, 0, approvalMinutes, deploymentMinutes], items: [
+    t("Describe and send the request", "Auftrag schreiben und senden"),
+    t("Check the site", "Website prüfen lassen"),
+    t("Check and approve the preview", "Vorschau prüfen und freigeben"),
+    t("Publish with one click", "Mit einem Klick veröffentlichen"),
+  ] },
+];
+const previewDays = [
+  ["dec24", t("24 Dec","24. Dez.")],
+  ["dec28", t("28 Dec","28. Dez.")],
+  ["jan2", t("2 Jan","2. Jan.")],
+] as const;
+---
+<section aria-labelledby="compare-title">
+  <div class="opening">
+    <h1 id="compare-title">{t("Can you write an email?", "Sie können eine E-Mail schreiben?")} <em>{t("Then you can update your website, too.", "Dann können Sie auch Ihre Website ändern.")}</em></h1>
+    <p class="lead">{t("Tell AI what you want to change. Check the preview and publish with one click. No WordPress skills needed. No waiting for your agency.",
+      "Beschreiben Sie der KI, was Sie ändern möchten. Prüfen Sie die Vorschau und veröffentlichen Sie mit einem Klick. Ohne WordPress-Kenntnisse. Ohne auf Ihre Agentur zu warten.")}</p>
+  </div>
+  <div id="lemoni">
+  <p class="task">{t(
+    "Café Lemoni holiday hours · Estimated work time",
+    "Café Lemoni · Feiertagszeiten ändern (Schätzung)"
+  )}</p>
+  <div class="playback" hidden>
+    <button id="toggle-demo" type="button" data-done={t("Done","Fertig")} data-play={t("Play","Abspielen")} data-resume={t("Resume","Fortsetzen")} data-pause={t("Pause","Pause")}></button>
+    <progress max="1" value="0" aria-label={t("Demo progress","Fortschritt der Demo")}></progress>
+    <button id="replay-demo" type="button">↻ {t("Replay","Wiederholen")}</button>
+  </div>
+  <div class="comparison">
+    <div>
+      <div class="heading">
+        <h2>WordPress + Elementor</h2>
+        <p class="mode">{t("Manual edit", "Manuell")}</p>
+        <span class="clock" hidden><span id="editor-time">00:00</span> min</span>
+      </div>
+      <div id="editor" class="window" data-step="0">
+        <div class="pointer" aria-hidden="true" hidden>
+          <svg width="26" height="32" viewBox="0 0 26 32">
+            <path d="M2 2L23 18L13 19L19 29L14 31L9 21L3 27Z" fill="#24292f" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="toolbar">
+          <span class="tools">☰　 {t("Homepage", "Startseite")}</span>
+          <span class="device">Desktop</span>
+          <button type="button" disabled data-at="6" class="device-button">{edits[6][0]}</button>
+          <button type="button" disabled data-at="8" class="publish">{edits[8][0]}</button>
+          <span class="phone">{t("Mobile", "Mobil")}</span>
+        </div>
+        <div class="workspace">
+          <div class="panel">
+            <strong>Widgets</strong>
+            <button type="button" class="widget" data-at="1" disabled><b>⊞</b>Container</button>
+            <button type="button" class="widget" data-at="2" disabled><b>¶</b>{t("Text Editor","Texteditor")}</button>
+            <div class="widget"><b>◩</b>{t("Image","Bild")}</div>
+            <button type="button" class="swatches" data-at="4" disabled aria-label={edits[4][0]}><i></i><i></i><i></i></button>
+          </div>
+          <div class="canvas">
+            <div class="mini-title">Kafeneio Lemoni</div>
+            <button type="button" class="placeholder" disabled data-at="2" aria-label={edits[2][0]}>＋</button>
+            <button type="button" class="empty" disabled data-at="3">{t("Paste text …","Text einfügen …")}</button>
+            <div class="hours">
+              <button type="button" class="inline-tool" disabled data-at="5">⌕ {t("Tree icon","Tannenbaum")} ＋</button>
+              <button type="button" class="inline-tool" disabled data-at="7">{t("Padding","Abstand")}　22 → 10 px</button>
+              <button type="button" class="inline-tool" disabled data-at="9">{edits[9][0]} ×</button>
+              <button type="button" class="inline-tool" disabled data-at="10">{edits[10][0]} ×</button>
+              <LemoniHours lang={lang} date="dec24" />
+              <LemoniHours lang={lang} date="dec28" />
+            </div>
+            <div class="menu">{t("Our menu", "Speisekarte")}</div>
+          </div>
+        </div>
+        <div class="controls">
+          <div aria-live="polite" aria-atomic="true">
+            {edits.map(([,step],i) => <p hidden={i!==0}><b>{i===edits.length-1 ? "✓" : (i+1)+" / "+(edits.length-1)}</b> {step}</p>)}
+          </div>
+          <div class="buttons">
+            <button type="button" class="action" id="next-edit" data-labels={JSON.stringify(edits.map(([label]) => label))}>{edits[0][0]}</button>
+            <button type="button" class="back" disabled>{t("Back","Zurück")}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="heading">
+        <h2>{t("AI + verQ", "KI + verQ")}</h2>
+        <p class="mode">{t("Planned workflow", "Geplanter Ablauf")}</p>
+        <span class="clock" hidden><span id="ai-time">00:00</span> min</span>
+      </div>
+      <div class="window chat">
+        <div class="toolbar"><span>Kafeneio Lemoni</span><span>{t("Website change","Website ändern")}</span></div>
+        <div class="messages">
+          <blockquote><span class="prompt">{t(
+            "From 10 Dec, show our hours in café colours with a tree icon. Dec 24, 7 am–1 pm. Dec 31, 7 am–3 pm. Closed Dec 25–26 and Jan 1. Hide past dates.",
+            "Zeig ab 10.12. in Café-Farben mit Tannenbaum unsere Zeiten. 24.12. 7–13 Uhr, 31.12. 7–15 Uhr, 25.–26.12. und 1.1. geschlossen. Blende vergangene Termine aus."
+          )}</span><span class="typed" aria-hidden="true" hidden></span></blockquote>
+          <button type="button" class="action" id="send-example" aria-controls="reply" aria-expanded="false">
+            {t("Send","Senden")} <span aria-hidden="true">↑</span>
+          </button>
+          <div id="reply" hidden>
+            <div class="status" role="status">
+              <p>{t("Automated tests and review…", "Automatische Tests und Review …")}</p>
+              <p hidden>{t("Checks passed. Hours correct?", "Geprüft. Stimmen die Zeiten?")}</p>
+              <p hidden>{t("Approved. Ready to publish.", "Freigegeben. Jetzt veröffentlichen?")}</p>
+            <p id="ai-finished" hidden><b>✓ {t("Done.", "Fertig.")}</b> {t("Past dates hide automatically.", "Alte Termine verschwinden automatisch.")}</p>
+            </div>
+            <fieldset>
+              <legend>{t("Preview on","Vorschau am")}</legend>
+              {previewDays.map(([date,label]) => <label><input type="radio" name="reply-date" value={date} checked={date==="dec28"} /><span>{label}</span></label>)}
+            </fieldset>
+            <div class="preview" aria-live="polite">
+              {previewDays.map(([date]) => <LemoniHours lang={lang} date={date} />)}
+            </div>
+            <div class="release">
+              <button type="button" class="action" id="approve" hidden>{t("Approve", "Freigeben")}</button>
+              <button type="button" class="action" id="deploy" hidden>{t("Publish", "Veröffentlichen")}</button>
+              <button type="button" class="reset">{t("Reset demo","Demo zurücksetzen")}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="checklists">
+    {tasks.map(({title,items,minutes}, index) => <div>
+      <h3>
+        {index === 0 ? t("Expert", "Experte") : t("Any team member", "Jeder Mitarbeiter")}
+        <span>0 / {items.length}</span>
+        <button type="button" class="expand" aria-controls={`tasks-${index}`} aria-expanded="false" data-less={t("Less","Weniger")} data-all={t("All","Alle")}>{t("All","Alle")}</button>
+      </h3>
+      <ol id={`tasks-${index}`} aria-label={title}>
+        {items.map((item,i) => <li>
+          <label><input type="checkbox" disabled />{item}</label>
+          <span>{minutes[i] ? minutes[i] + t(" min", " Min.") : t("Automatic", "automatisch")}</span>
+        </li>)}
+      </ol>
+      {index === 1 && <aside class="booking">
+        <strong>{t("What would you like to change yourself?", "Was möchten Sie selbst ändern?")}</strong>
+        <p>{t(
+          "Bring one example from your website. In 20 minutes, we’ll explore how your team could make that change independently.",
+          "Zeigen Sie uns eine Änderung, für die Sie heute Hilfe brauchen. In 20 Minuten klären wir, wie Ihr Team sie selbst umsetzen kann."
+        )}</p>
+        <BookingHost portrait="listening" lang={lang} compact>
+          <a data-booking href={booking} {...linkAttributes(booking, Astro.site)}>{bookingActions["wp-demo"][lang]}</a>
+        </BookingHost>
+      </aside>}
+    </div>)}
+  </div>
+  </div>
+  <noscript>{t("Enable JavaScript to try the two simulations.", "Aktivieren Sie JavaScript, um die beiden Simulationen auszuprobieren.")}</noscript>
+  <div class="result">
+    <h2>{t(`In this example, you save ${total - aiMinutes} minutes.`, `In diesem Beispiel sparen Sie ${total - aiMinutes} Minuten.`)}</h2>
+    <p class="estimate">{t(
+      `We assume ${editorMinutes[9]} minutes to create, check and publish the notice in Elementor, plus two 5-minute updates. With AI, we allow ${promptMinutes} minutes to describe the change and ${approvalMinutes} minutes to check the preview and approve it, plus ${deploymentMinutes} minute for deployment. Expired dates disappear automatically.`,
+      `Für das Erstellen, Prüfen und Veröffentlichen in Elementor nehmen wir ${editorMinutes[9]} Minuten an. Nach Weihnachten und Neujahr kommen je 5 Minuten hinzu. Mit KI rechnen wir mit ${promptMinutes} Minuten für den Auftrag und ${approvalMinutes} Minuten für Vorschau und Freigabe sowie ${deploymentMinutes} Minute für die Veröffentlichung. Vergangene Termine verschwinden automatisch.`
+    )}</p>
+    <p class="estimate">{t(
+        "The 30-minute estimate assumes you know Elementor. Once verQ is set up, you can check the hours and see how they look on a phone without any experience with widgets or page layouts.",
+        "Die 30 Minuten setzen Routine in Elementor voraus. Ist verQ eingerichtet, prüfen Sie selbst, ob die Zeiten stimmen und auf dem Handy gut lesbar sind. Dafür brauchen Sie keine Erfahrung mit Widgets oder Seitenlayouts."
+      )}</p>
+    <small>{t("These figures are assumptions. They exclude setup, waiting time and work by other reviewers.", "Die Zeiten sind geschätzt. Einrichtung, Wartezeiten und der Aufwand weiterer Prüfer sind nicht eingerechnet.")}</small>
+    <p>{t(
+      "In the planned verQ workflow, tests and independent review run automatically. You approve the preview and publish it in a separate step.",
+      "Im geplanten verQ-Ablauf laufen Tests und unabhängiges Review automatisch. Sie geben die Änderung frei und veröffentlichen sie in einem eigenen Schritt."
+    )}</p>
+  </div>
+  <details>
+    <summary>{t("How does this compare to the original demo?", "Wie unterscheidet sich das von der Originaldemo?")}</summary>
+    <p>{t(
+      "These are simplified walkthroughs, not a live editor or a connected AI. Nothing is sent or published. WordPress can also be configured for scheduling. We haven’t measured time savings or included migration work.",
+      "Beide Wege sind vereinfacht nachgestellt. Es wird nichts an eine KI gesendet oder veröffentlicht. Auch in WordPress lässt sich eine Zeitsteuerung einrichten. Die Umstellung selbst ist im Vergleich nicht enthalten. Eine Zeitersparnis haben wir noch nicht gemessen."
+    )}</p>
+    <p>{t(
+      "Claude Code created the original holiday draft without verQ. It was never published. That version kept all dates until the first build on or after 2 January. Here the preview hides expired dates individually.",
+      "Den ursprünglichen Feiertagsentwurf hat Claude Code ohne verQ erstellt. Er wurde nicht veröffentlicht. Dort blieben alle Termine bis zum ersten Erstellen der Website ab dem 2. Januar sichtbar. Hier blendet die Vorschau vergangene Termine einzeln aus."
+    )}</p>
+    <div class="links">
+      <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/moncapitaine/lemoni-cafe/main/wordpress/blueprint.json" target="_blank" rel="noopener">WordPress Playground</a>
+      <a href="https://moncapitaine.github.io/lemoni-cafe/" target="_blank" rel="noopener">{t("Café on Astro", "Café mit Astro")}</a>
+      <a href="https://github.com/moncapitaine/lemoni-cafe/pull/2" target="_blank" rel="noopener">{t("Holiday draft", "Feiertagsentwurf")}</a>
+    </div>
+  </details>
+</section>
+<script>
+  import "./lemoniDemo";
+</script>
+<style>
+  section {padding:clamp(16px,3.2vh,38px) 0 42px}
+  .lead {margin:10px 0 14px;max-width:96ch;line-height:1.4}
+  .task {margin-top:10px}
+  p { margin: 0; text-wrap: pretty }
+  .comparison { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 3%;margin:12px 0 20px }
+  h2 {display:inline;font-size:clamp(20px,1.8vw,26px)}
+  .comparison > div:last-child h2 {color:var(--blue)}
+  .heading {display:flex;align-items:baseline;gap:0 6px;flex-wrap:wrap}
+  .clock {margin-left:auto;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
+  .clock span {font-weight:600;font-size:clamp(16px,1.65vw,23px)}
+  .clock span {display:inline-block;width:5ch;font-family:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;letter-spacing:0}
+  .comparison > div:last-child .clock,.result h2 {color:var(--blue)}
+  .result h2,.result small {display:block;margin-bottom:12px}
+  .result .estimate {font-size:1em;font-weight:400;margin-bottom:6px}
+  @media(max-width:1000px) {
+    .comparison > div:first-child .mode {display:none}
+    .heading .mode {font-size:12px;margin-left:0}
+    .heading .clock {font-size:12px}
+  }
+  .mode {display:inline;margin-left:10px;font-size:14px}
+  .window {margin-top:8px;border:1px solid #d5dae0;border-radius:14px;overflow:hidden;font-size:16px;container-type:inline-size}
+  .toolbar,.buttons,.swatches {display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .toolbar {padding:12px 16px;font-weight:500;font-size:14px;background:var(--ink);color:white}
+  .workspace {display:flex;background:#f4f5f7}
+  .panel {flex:0 0 28%;padding:8px;text-align:center;background:white;font-size:13px}
+  strong,b {font-weight:600}
+  .panel .widget {display:block;margin:5px auto;padding:2px;border:1px solid #d5dae0;border-radius:5px}
+  .panel button {color:var(--ink);font:inherit;width:100%}
+  .panel button:disabled {opacity:1}
+  .panel button:enabled {color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+  .canvas button {color:inherit;background:transparent}
+  .widget b {display:block;font-size:20px}
+  .swatches {justify-content:center;margin-top:6px}
+  i {width:17px;height:17px;border-radius:50%;background:#4b5a2a}
+  i+i {background:#f2c230}
+  .swatches i:last-child {background:#c0663a}
+  .canvas {flex:1;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fbf6ec;background:#4b5a2a;padding:8px;min-width:0;container-type:inline-size}
+  .mini-title {font:bold clamp(21px,8cqw,38px) Georgia,serif;text-align:center}
+  .menu {background:#f2c230;border-radius:30px;padding:7px 18px;color:#2b2b2b;font-size:13px;font-weight:600}
+  .empty,.placeholder {border:2px dashed #fbf6ec;width:100%;text-align:center;padding:10px 0}
+  .canvas .placeholder {font-size:24px}
+  .hours {width:100%}
+  #editor:not([data-step="2"]) .placeholder,
+  #editor:not([data-step="3"]) .empty,
+  #editor:is([data-step="0"],[data-step="1"],[data-step="2"],[data-step="3"],[data-step="11"]) .hours,
+  #editor:is([data-step="0"],[data-step="11"]) .panel,
+  #editor:not([data-step="10"]) :global([data-date="dec28"]),
+  #editor[data-step="10"] :global([data-date="dec24"]),
+  #editor:not(:is([data-step="7"],[data-step="8"])) .phone,
+  #editor:is([data-step="7"],[data-step="8"]) .device {display:none}
+  #editor[data-step="4"] .hours :global(.schedule) {background:white;border:none;border-radius:0}
+  #editor[data-step="4"] .hours :global(.caption) {display:none}
+  #editor:is([data-step="7"],[data-step="8"]) .canvas {max-width:250px;margin:auto;border:5px solid var(--ink);border-radius:16px;padding:10px}
+  #editor[data-step="7"] .hours :global(.row) {flex-direction:column;line-height:1.35}
+  #editor[data-step="7"] .hours :global(.schedule) {padding-inline:22px}
+  .controls,.messages {padding:12px 16px}
+  .controls p {min-height:3em;font-size:15px}
+  .controls b {color:var(--blue);margin-right:6px;white-space:nowrap}
+  button {font:inherit;min-height:44px;background:white;border:0;cursor:pointer;color:var(--blue);padding:6px 0}
+  button:disabled {color:var(--ink);opacity:.5;cursor:default}
+  .buttons {margin-top:4px}
+  .action {background:var(--blue);border-radius:8px;color:white;font-weight:600;padding:11px 16px}
+  .action:hover, .back:enabled:hover,.reset:hover {text-decoration:underline;text-underline-offset:3px}
+  .chat .toolbar {background:var(--blue)}
+  .messages:has(#reply[hidden]) {justify-content:center}
+  .messages {display:flex;flex-direction:column;gap:8px}
+  blockquote {margin:0 0 0 4%;background:#084aca0b;padding:12px 16px;border-radius:18px 18px 2px 18px;font-size:16px;line-height:1.45;display:grid}
+  #send-example,.reset {align-self:flex-end}
+  #send-example span {margin-left:10px}
+  #reply b {color:var(--blue);margin-right:6px}
+  fieldset {border:0;display:flex;gap:6px;padding:0;min-width:0;margin:6px 0}
+  legend {font-size:14px;margin-bottom:6px}
+  label {flex:1;position:relative}
+  fieldset input {position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  label span {display:grid;place-items:center;min-height:44px;border-radius:6px;border:1px solid #d5dae0}
+  input:checked + span {background:var(--blue);color:white}
+  input:focus-visible + span {outline:3px solid var(--blue);outline-offset:2px}
+  .preview {background:#4b5a2a;padding:14px;border-radius:8px}
+  #reply:not(:has([value="dec24"]:checked)) :global([data-date="dec24"]),
+  #reply:not(:has([value="dec28"]:checked)) :global([data-date="dec28"]),
+  #reply:not(:has([value="jan2"]:checked)) :global([data-date="jan2"]) {display:none}
+  .result {border-top:1px solid #e8eaed;padding-top:24px}
+  .result p {font-size:1.12em;font-weight:500;max-width:68ch;letter-spacing:-.02em}
+  details { margin-top: 20px }
+  summary { min-height: 44px; padding-block:8px }
+  details p { max-width:72ch;margin-block:12px }
+  .links {display:flex;flex-wrap:wrap;gap:0 20px}
+  a {color:var(--blue);text-decoration:underline;text-underline-offset:4px;min-height:44px;padding:8px 0}
+
+  @container (max-width:480px) {
+    .messages,.controls {padding:14px}
+    blockquote {font-size:16px;padding:14px;margin-left:0}
+    .panel {flex-basis:26%;padding:10px 4px;font-size:12px}
+    .canvas {padding:9px}
+    .action {font-size:15px;padding:10px}
+    .toolbar {font-size:13px}
+  }
+  @container (max-width:360px) {
+    .panel {display:none}
+    #editor:is([data-step="1"],[data-step="2"]) .panel {display:block;flex-basis:31%}
+    .buttons {flex-wrap:wrap}
+    .swatches {gap:3px}
+    .panel .widget {padding:4px 0}
+    .mini-title {font-size:20px}
+    label span {font-size:14px}
+  }
+  #lemoni {overflow-anchor:none}
+  .playback:not([hidden]) {display:flex;align-items:center;gap:16px;position:sticky;top:0;background:white;z-index:2;padding:0;margin-top:4px;border-bottom:1px solid #e8eaed}
+  .playback button {font-size:16px;font-weight:600;white-space:nowrap}
+  #toggle-demo {min-width:5.5em;text-align:left}
+  #toggle-demo:disabled {cursor:default;opacity:1}
+  progress {width:100%;min-width:12px;flex:1;height:5px;border:none;border-radius:4px;overflow:hidden;accent-color:var(--blue);background:#e8eaed}
+  progress::-webkit-progress-bar {background:#e8eaed}
+  progress::-webkit-progress-value {background:var(--blue)}
+  progress::-moz-progress-bar {background:var(--blue)}
+  .window {position:relative;scroll-margin-top:70px}
+  .window button {scroll-margin-top:70px}
+  .pointer {position:absolute;left:0;top:0;z-index:1;pointer-events:none;filter:drop-shadow(0 2px 3px #0005)}
+  .pointer::before {content:"";position:absolute;left:-22px;top:-22px;width:40px;height:40px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 3px var(--blue);transform:scale(var(--ring,0));opacity:calc(1 - var(--ring,0))}
+  .pointer.press svg {transform-origin:top left;transform:scale(.76)}
+  .toolbar {min-height:40px;padding-block:2px}
+  .toolbar button {background:white;color:var(--ink);border-radius:5px;font-size:13px;font-weight:600;padding:6px 10px}
+  #editor .toolbar button:disabled,#editor .inline-tool:disabled,
+  #editor:is([data-step="6"],[data-step="8"]) .device,
+  #editor[data-step="8"] .phone {display:none}
+  .canvas .inline-tool {display:block;padding:6px 8px;line-height:1.2;font-size:14px;color:var(--ink);background:white;box-shadow:0 0 0 2px var(--blue);border-radius:6px;margin:0 auto 10px}
+  .prompt,.typed {grid-area:1/1}
+  .prompt:has(+ .typed:not([hidden])) {opacity:0}
+  .typed::after {content:"";border-right:2px solid var(--blue)}
+  #send-example.press {transform:scale(.96);box-shadow:0 0 0 5px #084aca22}
+  #reply .preview {min-height:158px;display:grid;align-items:center}
+  #reply p {font-size:15px}
+  .hours :global(.schedule), .preview :global(.schedule) {font-size:14px;padding:8px 12px}
+  .hours :global(.caption), .preview :global(.caption) {margin-bottom:4px}
+  .hours :global(.row), .preview :global(.row) {line-height:1.48}
+  #reply legend {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #reply .preview {padding:6px}
+  .checklists {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 3%;margin-bottom:24px}
+  .checklists h3 {display:flex;justify-content:space-between;font-size:18px;margin:0 0 8px}
+  .checklists h3 span {font-variant-numeric:tabular-nums;color:var(--blue)}
+  .checklists ol {list-style:none;padding:0;margin:0}
+  .checklists label {display:flex;align-items:baseline;gap:10px;font-size:16px;line-height:1.4;padding:4px 0}
+  .checklists input {width:17px;height:17px;flex:none;margin:0;align-self:center;appearance:none;border:1.5px solid #87909a;border-radius:4px;opacity:1}
+  .checklists input:checked {background:#08743c;border-color:#08743c}
+  .checklists input:checked::after {content:"";display:block;width:5px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:translate(4px,1px) rotate(45deg)}
+  .checklists li[aria-current] {color:var(--blue)}
+  .checklists li[aria-current] input {border:2px solid currentColor;color:inherit}
+  .messages:has(#reply:not([hidden])) blockquote {display:none}
+  .messages:has(#reply:not([hidden])) {justify-content:center}
+  #editor[data-step="5"] .hours :global(svg) {display:none}
+  #editor[data-step="5"] :is(.menu,.mini-title) {display:none}
+  .checklists li::before,.checklists li::after {display:none}
+  .checklists li {padding:0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .checklists li span {font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+  .checklists li:has(:checked) span {color:#08743c}
+  .booking {margin-top:10px;padding:12px 16px;background:#084aca0b;border-radius:12px;font-size:15px;line-height:1.35}
+  .booking strong {font-size:clamp(18px,1.55vw,22px);letter-spacing:-.02em}
+  .booking p {margin:3px 0 10px}
+  .booking a {display:inline-flex;align-items:center;justify-content:center;gap:14px;background:var(--blue);color:white;padding:9px 16px;border-radius:8px;font-size:16px;font-weight:600;text-decoration:none}
+  .booking a:hover {text-decoration:underline;text-underline-offset:4px}
+  .expand {display:none}
+  .checklists li:has(:checked) label {color:#08743c}
+  .checklists h3 {align-items:center;gap:6px;line-height:1.3;font-size:16px;margin-bottom:4px}
+  .checklists h3 span {margin-left:auto;white-space:nowrap}
+  .checklists label {font-size:15px;line-height:1.3;padding:2px 0}
+  .checklists {margin-bottom:20px}
+  .comparison {margin:5px 0 10px}
+  section {padding-top:clamp(10px,1.5vh,20px)}
+  h1 {font-size:clamp(28px,min(3.12vw,5.1vh),43px)}
+  .task {font-size:16px;margin-top:4px}
+  .window {display:flex;flex-direction:column;height:clamp(240px,32vh,292px);margin-top:4px}
+  .workspace,.messages {min-height:0;flex:1}
+  .window .toolbar {min-height:34px;flex:0 0 34px}
+  .window button {min-height:30px;font-size:14px;padding-block:4px}
+  .toolbar button {font-size:13px;padding-block:2px}
+  .controls {padding:4px 10px}
+  .controls > div:first-child {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .buttons {margin:0;flex-wrap:nowrap}
+  .panel {padding:4px 6px;align-content:center}
+  .panel .widget {margin:4px auto;padding:0}
+  .panel .widget b,.panel div.widget,.panel strong {display:none}
+  .panel .swatches:disabled {display:none}
+  .canvas {gap:4px;padding:4px}
+  .canvas .inline-tool {margin-bottom:4px;padding:3px 6px}
+  #editor .mini-title {font-size:clamp(20px,7cqw,31px)}
+  #editor:not(:is([data-step="0"],[data-step="1"],[data-step="2"],[data-step="3"],[data-step="11"])) :is(.mini-title,.menu) {display:none}
+  #editor:not(:is([data-step="1"],[data-step="2"],[data-step="4"])) .panel {display:none}
+  #editor:is([data-step="7"],[data-step="8"]) .canvas {max-width:260px;padding:3px;border-width:3px}
+  #editor .hours :global(.schedule),#reply .preview :global(.schedule) {padding:3px 8px;font-size:14px}
+  #editor .hours :global(.row),#reply .preview :global(.row) {line-height:1.27}
+  #editor .hours :global(.caption),#reply .preview :global(.caption) {font-size:16px;margin-bottom:2px}
+  #editor .hours :global(svg),#reply .preview :global(svg) {width:17px}
+  #editor[data-step="7"] .hours :global(.caption) {display:none}
+  #editor[data-step="7"] .hours :global(.schedule) {padding-inline:34px}
+  #editor[data-step="7"] .hours :global(.row) {flex-direction:row;line-height:1.1}
+  #editor[data-step="9"] .hours :global(.caption) {display:none}
+  .messages {padding:4px 10px;gap:6px}
+  .chat:has(#reply:not([hidden])) .toolbar {display:none}
+  #reply .preview {min-height:116px;padding:3px}
+  #reply fieldset {margin:3px 0}
+  #reply label span {min-height:30px;font-size:14px}
+  .release {display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+  .release .reset {margin-left:auto}
+  .status {min-height:24px;line-height:1.25}
+  .action.press {transform:scale(.96);box-shadow:0 0 0 5px #084aca22}
+  @media(min-width:951px) {
+    #lemoni {display:grid;grid-template-columns:1fr 1fr;column-gap:3%;align-items:center}
+    .comparison,.checklists {grid-column:1/-1}
+    .playback:not([hidden]) {margin-top:0;border-bottom:0}
+  }
+  @media(min-width:1050px) and (max-height:960px) {
+    .opening {display:grid;grid-template-columns:55% 1fr;gap:3%;align-items:center;margin-bottom:8px}
+    .opening h1 {font-size:clamp(26px,2.44vw,33px)}
+    .opening .lead {font-size:17px;margin:0}
+    .booking p {display:none}
+    .booking strong {display:block;margin-bottom:6px}
+  }
+  @media(min-width:751px) and (max-height:800px) {
+    .checklists label {font-size:14px;padding:1px 0}
+    .checklists h3 {margin-bottom:2px}
+    .comparison {margin-block:2px 6px}
+    .playback button {min-height:34px}
+    section {padding-top:7px}
+    h1 {font-size:clamp(26px,2.4vw,34px)}
+  }
+  @media(max-width:1000px) {
+    .checklists h3 {font-size:15px}
+    .messages {padding:4px 6px}
+    blockquote {padding:6px 10px;margin:0;font-size:15px;line-height:1.3}
+    .panel {flex-basis:31%}
+    #editor[data-step="4"] .panel {display:none}
+  }
+  @media(max-width:750px) {
+    #lemoni {display:grid;grid-template-columns:minmax(0,1fr)}
+    .comparison,.checklists {display:contents}
+    .comparison > div:last-child {order:2}
+    .checklists > div:first-child {order:1}
+    .checklists > div:last-child {display:contents}
+    .checklists > div:last-child :is(h3,ol) {order:3}
+    .booking {order:-1;background:transparent;padding:0;margin:6px 0 2px}
+    .booking p,.booking strong {display:none}
+    .booking a {width:100%;font-size:15px;padding-inline:6px;gap:6px}
+    .playback:not([hidden]) {gap:8px;margin:0;border:0}
+    .playback button {font-size:14px;min-height:32px}
+    h1 {font-size:clamp(19px,6vw,32px);text-wrap:balance}
+    .checklists div:has([aria-expanded="false"]) ol {height:60px}
+
+    .lead {margin:8px 0;font-size:16px}
+    section {padding-top:7px}
+    .task {font-size:14px;line-height:1.2}
+    .comparison h2 {font-size:clamp(16px,5vw,18px)}
+    .chat .toolbar,.menu {display:none}
+    .window {height:214px;margin-top:2px}
+    .window .toolbar {flex-basis:30px;min-height:30px;padding:0 8px;font-size:13px}
+    .toolbar button {min-height:26px}
+    .controls {padding:2px 6px}
+    .window button {font-size:13px}
+    .window .action {padding-inline:8px}
+    .canvas .inline-tool {min-height:26px}
+    #editor .hours :global(.schedule),#reply .preview :global(.schedule) {font-size:13px}
+    #editor .hours :global(.row),#reply .preview :global(.row) {line-height:1.2}
+    #editor[data-step="7"] .hours :global(.row) {line-height:1.07}
+    #editor[data-step="7"] .hours :global(.schedule) {padding-inline:40px}
+    #reply p {font-size:13px}
+    #reply .preview {min-height:105px}
+    .checklists h3 {font-size:14px;margin:0}
+    .checklists label {font-size:14px;padding:1px 0}
+    .checklists li span {font-size:13px}
+    .expand {display:block;font-size:14px;padding:0 4px;min-height:28px}
+
+    .checklists div:has([aria-expanded="false"]) li {gap:6px}
+    .checklists label {gap:6px}
+    .checklists > div {margin:2px 0 4px}
+    .checklists div:has([aria-expanded="false"]) li:not([data-visible]) {display:none}
+  }
+  @media(min-width:375px) and (max-width:750px) {
+    .window {height:199px}
+    #reply .preview {min-height:0}
+    #reply .preview :global(.row) {line-height:1.1}
+    .status {min-height:18px}
+    #editor[data-step="7"] .hours :global(.schedule) {padding-inline:29px}
+    #editor .hours :global(.row) {line-height:1.1}
+    .checklists div:has([aria-expanded="false"]) ol {height:44px}
+    .checklists label {font-size:14px;line-height:1.25}
+  }
+</style>

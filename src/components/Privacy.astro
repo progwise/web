@@ -1,0 +1,138 @@
+---
+import Header from "./Header.astro";
+import LegalFooter from "./LegalFooter.astro";
+interface Props { lang: "de" | "en" }
+const { lang } = Astro.props;
+const de = lang === "de";
+const t = (german: string, english: string) => de ? german : english;
+const title = t("Datenschutzerklärung", "Privacy notice");
+const email = "info@progwise.net";
+const sections = [
+  {
+    id: t("besuch", "visits"),
+    title: t("Besuch der Website", "Visiting the site"),
+    paragraphs: [
+      t("Unsere Website und die Buchungsdatenbank laufen bei Hetzner in Falkenstein, Deutschland. Cloudflare leitet Anfragen weiter und schützt die Website vor Angriffen. Dabei werden IP-Adresse, Zeitpunkt, angeforderte Adresse, Browserdaten und technische Fehlermeldungen verarbeitet. Die Schriftarten liefern wir selbst aus.",
+        "Hetzner hosts our site and booking database in Falkenstein, Germany. Cloudflare routes requests and protects the site against attacks. This involves processing your IP address, the time, the requested address, browser information and technical errors. We serve the fonts ourselves."),
+      t("Falls wir bei einem Ausfall auf die statische Kopie bei GitHub Pages umschalten, protokolliert GitHub IP-Adressen zur Sicherheit. Die Kopie selbst verarbeitet keine Buchungen.",
+        "If we switch to the static backup site on GitHub Pages during an outage, GitHub logs IP addresses for security. The backup site itself does not process bookings."),
+      t("Wenn Sie eine Bestätigungsmail anfordern, prüft Cloudflare Turnstile technische Signale Ihres Browsers und Ihrer Verbindung auf automatisierte Anfragen. Cloudflare nutzt Signale auch in eigener Verantwortung, um die Erkennung von Bots zu verbessern.",
+        "When you request a confirmation email, Cloudflare Turnstile checks technical signals from your browser and connection for automated requests. Cloudflare also acts as a separate controller when using signals to improve bot detection."),
+      t("Unser berechtigtes Interesse ist ein zuverlässiger Betrieb ohne Spam und missbräuchliche Buchungen (Art. 6 Abs. 1 lit. f DSGVO). Wir nutzen technische Protokolle zur Fehlerbehebung und Gefahrenabwehr, solange dies für die Untersuchung erforderlich ist. Zur Begrenzung von Anfragen verwenden wir Prüfwerte aus IP- oder E-Mail-Adressen. Die Sperrfristen betragen höchstens 24 Stunden. Abgelaufene Einträge löschen wir bei der nächsten Anfrage.",
+        "We have a legitimate interest in reliable operation and preventing spam and abusive bookings (Art. 6(1)(f) GDPR). We use technical logs for as long as needed to investigate errors and security incidents. We use hashes of IP or email addresses to limit requests. Limits expire within 24 hours and we delete expired entries on the next request."),
+    ],
+  },
+  {
+    id: t("termin", "booking"),
+    title: t("Kontakt und Buchung", "Contact and booking"),
+    paragraphs: [
+      t("Wenn Sie uns schreiben oder einen Termin buchen, verwenden wir Ihre Angaben zur Beantwortung, Vorbereitung und Nachbereitung. Für die Buchung benötigen wir Name, E-Mail-Adresse, Unternehmen, Termin und Sprache. Je nach Anlass fragen wir auch nach Website, Projektart und Ziel. Ihre Position ist freiwillig. Ohne die Pflichtangaben ist die Onlinebuchung nicht möglich. Sie können uns auch per E-Mail kontaktieren.",
+        "We use your details to respond to enquiries and prepare for and follow up on meetings. Booking requires your name, email, company, a time and a language. Depending on the enquiry, we may also ask for your website, project type and goal. Your job title is optional. We cannot book online without the required details. You can also contact us by email."),
+      t("Wir berücksichtigen die Zeitzone Ihres Browsers, den gewählten Buchungsbutton und gegebenenfalls Ihre Auswahl aus dem KI-Tool-Check. Mailjet versendet Bestätigungslinks und Erinnerungen ohne Öffnungs- oder Klickmessung. Für E-Mails, die Prüfung freier Zeiten, Einladungen und Videogespräche nutzen wir Google Workspace mit Gmail, Calendar und Meet. Google verarbeitet dafür Kontakt-, Termin- und Verbindungsdaten sowie die im Gespräch übertragenen Inhalte.",
+        "We use your browser’s time zone, the booking button you chose and, where applicable, your AI tool assessment selections. Mailjet sends confirmation links and reminders without tracking opens or clicks. We use Google Workspace with Gmail, Calendar and Meet for email, availability, invitations and video calls. Google processes contact details, meeting and connection data and the content transmitted during calls."),
+      t("Bei eigenen Vertragsanfragen und Verträgen mit Ihnen gilt Art. 6 Abs. 1 lit. b DSGVO. Wenn Sie für ein Unternehmen handeln oder eine allgemeine Frage stellen, ist unser berechtigtes Interesse die Bearbeitung Ihrer Anfrage und die geschäftliche Kommunikation (Art. 6 Abs. 1 lit. f DSGVO).",
+        "For steps you request before entering a contract with us and for performing a contract with you, we rely on Art. 6(1)(b) GDPR. When you represent a company or make a general enquiry, our legitimate interest is handling your request and communicating with business contacts (Art. 6(1)(f) GDPR)."),
+    ],
+  },
+  {
+    id: t("ki", "ai"),
+    title: t("KI vor und nach der Buchung", "AI before and after booking"),
+    paragraphs: [
+      t("Vor der Bestätigung können wir Ihre Antwort im Freitextfeld, den Gesprächsanlass und die Sprache an die OpenAI-API senden. Damit formulieren wir eine passende Bestätigungsmail und Einladung. Unser berechtigtes Interesse ist eine verständliche, auf Ihre Anfrage zugeschnittene Kommunikation (Art. 6 Abs. 1 lit. f DSGVO). Wählen Sie vor dem Absenden „Standardtexte ohne KI verwenden“, um diese Übermittlung zu verhindern.",
+        "Before you confirm, we may send your free-text answer, the meeting topic and language to the OpenAI API to draft the confirmation email and invitation. Our legitimate interest is clear communication tailored to your enquiry (Art. 6(1)(f) GDPR). Select “Use standard messages without AI” before submitting to prevent this transfer."),
+      t("Nach der Buchung können Sie freiwillig einen KI-Chat starten. Mit dem Senden stimmen Sie der Verarbeitung des Themas und des bisherigen Dialogs durch OpenAI für Rückfragen und eine Zusammenfassung zu (Art. 6 Abs. 1 lit. a DSGVO). Der Termin bleibt auch ohne Chat bestehen. Wir speichern den Chatverlauf nicht in der Buchungsdatenbank. Nur die von Ihnen freigegebenen Notizen übernehmen wir in die Buchung und unsere internen Kalendereinträge zur Vor- und Nachbereitung.",
+        "After booking, you can choose to use an AI chat. By sending a message you consent to OpenAI processing the topic and conversation so far for follow-up questions and a summary (Art. 6(1)(a) GDPR). Your booking stands even if you skip the chat. We do not save the transcript in the booking database. Only notes you approve are added to the booking and our internal preparation and follow-up calendar entries."),
+      t("Bitte geben Sie keine vertraulichen Informationen, Gesundheitsdaten oder Daten anderer Personen ein. Automatische Filter erfassen nicht alles. Wir deaktivieren die Speicherung der API-Antworten über die API-Einstellung „store=false“. OpenAI kann Inhalte zur Missbrauchskontrolle standardmäßig bis zu 30 Tage aufbewahren, in rechtlich oder sicherheitsbedingt erforderlichen Fällen länger. Die KI entscheidet nicht über Ihre Buchung.",
+        "Please omit confidential information, health data and other people’s details. Automated filters may miss some information. We disable API response storage using “store=false”. By default, OpenAI may retain content in abuse monitoring logs for up to 30 days, or longer where required for legal or security reasons. AI does not decide whether you can book."),
+    ],
+  },
+  {
+    id: t("browser", "storage"),
+    title: t("Daten im Browser", "Browser storage"),
+    paragraphs: [
+      t("Damit ein Klick auf den Bestätigungslink im selben Browser genügt, legt die Website beim Anfordern der E-Mail eine zufällige Anfragekennung im lokalen Speicher ab. Sie gilt zehn Minuten. Ohne lokalen Speicher bestätigen Sie den Termin mit einem zusätzlichen Klick. Unser Interesse ist eine sichere, einfache Bestätigung (Art. 6 Abs. 1 lit. f DSGVO).",
+        "When you request the email, we save a random request ID in local storage for ten minutes so you can confirm with one click in the same browser. Without storage you confirm with an extra click. Our legitimate interest is a simple, secure confirmation process (Art. 6(1)(f) GDPR)."),
+      t("Nur mit Ihrer Einwilligung merken wir uns Name, Unternehmen, Position und E-Mail für 30 Tage in diesem Browser (Art. 6 Abs. 1 lit. a DSGVO). Sie können die Daten im Formular oder über die Website-Daten des Browsers löschen. Abgelaufene Einträge werden beim nächsten Auslesen entfernt.",
+        "Only with your consent do we remember your name, company, role and email in this browser for 30 days (Art. 6(1)(a) GDPR). You can delete these details in the form or clear site data in your browser. Expired entries are removed the next time they are read."),
+    ],
+  },
+  {
+    id: t("fristen", "retention"),
+    title: t("Speicherdauer", "How long we keep data"),
+    paragraphs: [
+      t("Unbestätigte Anfragen verfallen nach zehn Minuten. Wir entfernen sie bei der nächsten Bereinigung. Reguläre Buchungsdaten löschen wir einen Tag nach Terminbeginn aus der Buchungsdatenbank. Sicherungskopien laufen nach sieben Tagen ab. Externe Kopien liegen verschlüsselt in Cloudflare R2 in der EU.",
+        "Unconfirmed requests expire after ten minutes and are removed at the next cleanup. We delete routine booking records from the booking database one day after the meeting starts. Backups expire after seven days. Off-site copies are encrypted in Cloudflare R2 in the EU."),
+      t("Mailjet speichert Versandstatistiken je nach Tarif 90 Tage oder 13 Monate. Diese Fristen gelten unabhängig davon, wann wir einen Buchungseintrag löschen.",
+        "Mailjet retains delivery statistics for 90 days or 13 months depending on the plan. These periods are independent of when we delete a booking record."),
+      t("Für E-Mails, Kalender und Gesprächsnotizen gilt eine eigene Frist. Ohne Auftrag löschen wir diese Daten zwölf Monate nach dem letzten Kontakt. Bei einem Auftrag bewahren wir erforderliche Unterlagen für die Vertragsdauer und zur Wahrung von Rechtsansprüchen bis zum Ablauf einschlägiger Verjährungsfristen auf. Gesetzliche Aufbewahrungspflichten, etwa für Rechnungen, gehen vor (Art. 6 Abs. 1 lit. c und f DSGVO).",
+        "Email, calendar entries and meeting notes have a separate retention period. If no engagement results, we delete them twelve months after the last contact. For engagements we keep necessary records for the contract term and to protect legal claims until applicable limitation periods expire. Statutory retention duties, for instance for invoices, take precedence (Art. 6(1)(c) and (f) GDPR)."),
+    ],
+  },
+  {
+    id: t("statistik", "analytics"),
+    title: t("Statistik", "Analytics"),
+    paragraphs: [
+      t("Wenn unsere selbst gehostete Umami-Statistik aktiviert ist, zählen wir serverseitig Seitenaufrufe, Aufrufe des Buchungsformulars und bestätigte Buchungen nach Einstieg. Wir möchten erkennen, welche Angebote hilfreich sind (Art. 6 Abs. 1 lit. f DSGVO). Für diese Statistik setzen wir keine Tracking-Cookies. An Umami senden wir nur festgelegte Seitenpfade und Ereignisse, keine Besucher-IP, Kontaktangaben, persönlichen Links oder Freitexte. Die vorgesehene Speicherdauer beträgt 24 Monate.",
+        "When our self-hosted Umami analytics is enabled, we count page views, booking form visits and confirmed bookings by entry point on the server. Our legitimate interest is identifying useful offers (Art. 6(1)(f) GDPR). We use no tracking cookies for this. We send Umami only predefined page paths and events, excluding visitor IP addresses, contact details, personal links and free text. The planned retention period is 24 months."),
+    ],
+  },
+  {
+    id: t("weitergabe", "transfers"),
+    title: t("Weitergabe und Ausland", "Sharing and transfers"),
+    paragraphs: [
+      t("An Kooperationspartner wie AIvory geben wir Kontaktdaten erst weiter, wenn Sie im Gespräch der Weitergabe an den genannten Partner für den vereinbarten Zweck zugestimmt haben (Art. 6 Abs. 1 lit. a DSGVO). Für Workshops verlinken wir auf Luma. Erst beim Öffnen des Links erreichen Sie die Website des Anbieters. Wenn Sie sich anmelden, verarbeiten wir Name und Kontaktdaten zur Organisation des Workshops (Art. 6 Abs. 1 lit. b DSGVO oder bei Firmenanmeldungen lit. f).",
+        "We share your contact details with partners such as AIvory only if you agree during our call to the named partner and purpose (Art. 6(1)(a) GDPR). Workshop links take you to Luma only when you open them. We use your name and contact details to organise the workshop you register for (Art. 6(1)(b) GDPR or, for company registrations, Art. 6(1)(f))."),
+      t("Bei Cloudflare, GitHub, Google, Mailjet, OpenAI und Luma können Daten auch außerhalb des Europäischen Wirtschaftsraums verarbeitet werden, insbesondere in den USA. Je nach Empfänger kommen Angemessenheitsbeschlüsse der EU-Kommission, für zertifizierte US-Empfänger das EU-US Data Privacy Framework oder EU-Standardvertragsklauseln mit ergänzenden Schutzmaßnahmen in Betracht. Angaben zu den jeweils geltenden Garantien und eine Kopie erhalten Sie auf Anfrage bei uns.",
+        "Cloudflare, GitHub, Google, Mailjet, OpenAI and Luma may also process data outside the European Economic Area, particularly in the United States. Depending on the recipient, safeguards may include European Commission adequacy decisions, the EU-US Data Privacy Framework for certified US recipients or EU standard contractual clauses with supplementary measures. Contact us for details and a copy of the applicable safeguards."),
+    ],
+  },
+];
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | Progwise</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="alternate" hreflang="de" href={new URL("/de/datenschutz/", Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL("/privacy/", Astro.site)} />
+  </head>
+  <body>
+    <Header lang={lang} />
+    <main id="main">
+      <div class="intro">
+        <h1>{title}</h1>
+        <p>{t("Verantwortlich ist Progwise Ltd, Georgiou Nikolaou 9, 8021 Paphos, Zypern. Bei Datenschutzfragen erreichen Sie Michael Vogt unter", "The controller is Progwise Ltd, Georgiou Nikolaou 9, 8021 Paphos, Cyprus. For privacy questions, contact Michael Vogt at")} <a href={"mailto:" + email}>{email}</a>.</p>
+        <p>{t("Stand 23. Dezember 2026", "Last updated 23 December 2026")}</p>
+      </div>
+      {sections.map(({id, title, paragraphs}) => (
+        <section class="story" id={id}>
+          <h2>{title}</h2>
+          <div>
+            {paragraphs.map(text => <p>{text}</p>)}
+            {id === t("ki", "ai") && <p><a href="#rights-contact">{t("Einwilligung widerrufen oder widersprechen", "Withdraw consent or object")}</a></p>}
+          </div>
+        </section>
+      ))}
+      <section class="story" id={t("rechte", "rights")}>
+        <h2>{t("Ihre Rechte", "Your rights")}</h2>
+        <div>
+          <p id="rights-contact"><strong>{t("Sie können aus Gründen Ihrer besonderen Situation einer Verarbeitung aufgrund berechtigter Interessen jederzeit widersprechen.", "You may object at any time to processing based on legitimate interests on grounds relating to your particular situation.")}</strong></p>
+          <p>{t("Sie können Einwilligungen jederzeit für die Zukunft widerrufen. Die bisherige Verarbeitung bleibt rechtmäßig. Sie können Auskunft, Berichtigung, Löschung, Einschränkung und, soweit anwendbar, Datenübertragbarkeit verlangen. Schreiben Sie an", "You can withdraw consent at any time without affecting the lawfulness of earlier processing. You can request access, correction, erasure, restriction and, where applicable, data portability. Email")} <a href={"mailto:" + email}>{email}</a>.</p>
+          <p>{t("Sie können sich bei einer Datenschutzaufsichtsbehörde beschweren, etwa an Ihrem Wohnort, Arbeitsort oder am Ort des vermuteten Verstoßes. In Zypern erreichen Sie die Beauftragte für den Schutz personenbezogener Daten unter", "You may complain to a supervisory authority, including where you live, work or believe an infringement occurred. In Cyprus, contact the Commissioner for Personal Data Protection at")} <a href="mailto:commissioner@dataprotection.gov.cy">commissioner@dataprotection.gov.cy</a>.</p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="language" lang={de ? "en" : "de"} href={de ? "/privacy/" : "/de/datenschutz/"}>{de ? "English" : "Deutsch"}</a>
+      <LegalFooter lang={lang} />
+    </footer>
+  </body>
+</html>
+<style>
+  main { overflow-wrap:anywhere; hyphens:auto }
+  .story { padding-block:clamp(26px,4vw,48px) }
+  h2 { font-size:clamp(26px,3vw,38px) }
+  @media(max-width:600px) { h1 {font-size:clamp(24px,7.6vw,42px)} }
+</style>
