@@ -68,3 +68,20 @@ shows rolling event history. Use monthly.sh for the long-term CSV report.
 When updating a running service by image, preserve the stats network and
 UMAMI_WEBSITE_ID. For a full stack replacement include web.yml explicitly.
 See ops/DEPLOY.md for the rollback process. Recheck ingestion after deploying.
+
+### Sales report
+
+Open https://www.progwise.net/de/vertrieb/ using the existing Umami admin login.
+The page contains no metrics at build time. The web service exchanges the password
+with the private Umami login endpoint. Only an opaque cookie reaches the browser
+after login. Sessions live in one web process for up to eight hours and end on
+redeploy. Five login attempts per IP or 50 globally in ten minutes trigger throttling.
+Keep Umami itself private. No public admin proxy or share URL is needed.
+
+The report reads only event metrics for UMAMI_WEBSITE_ID, from Berlin midnight
+on the first selected day through now. Both languages share source IDs. Counts
+are events, not visitors or cohorts. Direct and legacy sources are separate.
+Confirmations can come from older visits or visits where tracking was declined.
+Check the deployed login, report, logout and denied access after logout without
+creating bookings. If unavailable, check the internal umami DNS name, configured
+site and access to /api/websites/{id}/metrics. Never log passwords, tokens or cookies.

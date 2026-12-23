@@ -1,0 +1,79 @@
+---
+import Header from "../../components/Header.astro";
+import LegalFooter from "../../components/LegalFooter.astro";
+---
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Vertriebsdashboard · Progwise</title>
+  <script is:inline defer src="/vertrieb.js"></script>
+</head>
+<body>
+  <Header lang="de" />
+  <main id="main">
+    <h1>Vertriebsdashboard</h1>
+    <p role="status" id="status">Dashboard wird geladen …</p>
+    <form hidden id="login" method="post">
+      <h2>Mit Umami anmelden</h2>
+      <label>Benutzername<input id="user" autocomplete="username" required /></label>
+      <label>Passwort<input id="password" type="password" autocomplete="current-password" required /></label>
+      <button>Anmelden</button>
+    </form>
+    <section hidden id="dashboard">
+      <div class="tools">
+        <select id="days" aria-label="Zeitraum">
+          <option value="1">Heute</option>
+          {[7,30,90,365].map(n=><option selected={n===30} value={n}>Letzte {n} Tage</option>)}
+        </select>
+        <button id="refresh">Aktualisieren</button>
+        <button id="logout">Abmelden</button>
+      </div>
+      <p id="period"></p>
+      <div id="summary"></div>
+      <p id="other"></p>
+      <h2>Landingpages und Buttons</h2>
+      <div id="results"></div>
+      <p>Die Quote teilt bestätigte Termine durch Formularaufrufe im selben Zeitraum. Beide Sprachversionen zählen zusammen. Wiederholte Aufrufe zählen einzeln, spätere Absagen bleiben enthalten.</p>
+      <p>Bestätigungen können zu früheren oder nicht erfassten Aufrufen gehören. Daher sind über 100 % möglich. Ohne erfassten Aufruf steht hier ein Strich.</p>
+    </section>
+  </main>
+  <footer><LegalFooter lang="de" /></footer>
+</body>
+</html>
+<style is:global>
+  #main { margin: 3rem auto; min-height:50vh; font-variant-numeric:tabular-nums }
+  #main h1 {font-size:clamp(1.55rem,5vw,2.7rem); margin:0 0 1.4rem}
+  #main h2 {font-size:1.3rem; margin:1.8rem 0 1rem}
+  #main p {color:#505962;font-size:.88rem;max-width:85ch}
+  #main #status:empty {display:none}
+  #main form {max-width:22rem}
+  #main :is(input,button,select) {font:inherit;border:1px solid #bec6d1;background:white;color:var(--ink);border-radius:8px;padding:.55rem .85rem}
+  #main input {display:block;width:100%;margin:.3rem 0 1rem}
+  #main :is(button,select) {cursor:pointer}
+  #main button {background:var(--blue);color:white;border-color:var(--blue)}
+  #main button:disabled {opacity:.55}
+  #main #logout {margin-left:auto;background:white;color:var(--blue);border-color:transparent}
+  #main .tools {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;font-size:.9rem}
+  #summary {display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+  #summary div {background:#f2f6ff;padding:1rem;border-radius:12px}
+  #summary strong {display:block;color:var(--blue);font-size:2rem}
+  #results table {width:100%;border-collapse:collapse; margin-bottom:1.6rem; font-size:.91rem}
+  #results :is(th,td) {text-align:right;padding:.7rem;border-bottom:1px solid #e8eaed;width:17%}
+  #results th:first-child {text-align:left;width:49%}
+  #results tbody th {font-weight:400}
+  #results small {display:block;color:#58626d;font-size:.8rem}
+  #results thead {background:#f5f7fa}
+  #results tfoot {font-weight:600;color:var(--blue)}
+  @media(max-width:720px) {
+    #summary {grid-template-columns:1fr;gap:.35rem}
+    #summary div {display:flex;align-items:center;justify-content:space-between;padding:.45rem .75rem;font-size:.9rem}
+    #summary strong {font-size:1.25rem}
+    #results tr {display:grid;grid-template-columns:repeat(3,1fr)}
+    #results :is(th,td):is(:first-child,:nth-child(n+2)) {width:auto;padding:.45rem;text-align:center;font-size:.8rem}
+    #results th:first-child {grid-column:1/-1;text-align:left;border:0;padding-bottom:0;font-size:.95rem}
+    #results table,#results thead,#results tbody,#results tfoot {display:block}
+  }
+</style>
