@@ -32,6 +32,7 @@ Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weigh
 ## Navigation and layout
 
 - Use the sticky shared header. The logo links home. Solutions lists the three problems, followed by Live Workshops, verQ in a new tab, the language switch and a contextual booking action. Workshops link to Luma for registration. Omit redundant booking actions during booking.
+- On solution pages underline the section in blue, check the current item in the menu and repeat its localized label above the main heading. Use the same labels on all screen sizes.
 - Keep the header on one row. On mobile, group the navigation links in the menu and keep the language switch and booking action visible. Keep the header stationary during short page transitions. Respect reduced motion.
 - Keep the skip link, visible keyboard focus and at least 44px of vertical tap area for mobile navigation links.
 - Stack section headings above their content on narrow screens. Allow for longer German words. Avoid clipping, horizontal scrolling and overlapping links.

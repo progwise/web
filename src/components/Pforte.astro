@@ -1,4 +1,5 @@
 ---
+import { solutionLabels } from "../data/solutions";
 import BookingClicks from "./BookingClicks.astro";
 import LegalFooter from "./LegalFooter.astro";
 import { bookingActions } from "../../server/booking-context.mjs";
@@ -48,6 +49,7 @@ const stages = [
   <Header lang={lang} />
   <main id="main">
     <section id="workflow">
+      <span class="solution-label">{solutionLabels.pforte[lang]}</span>
       <h1>{t("Your employee knows the solution.", "Ihr Mitarbeiter kennt die Lösung.")} <em>{t("Why are they still filing a ticket?", "Warum schreibt er noch ein Ticket?")}</em></h1>
       <p class="lead">{t("We set up your existing software so your employees can make changes themselves with AI. Every change goes through automated tests, independent review and clearly defined approvals.",
         "Wir richten Ihre bestehende Software so ein, dass Ihre Mitarbeiter Änderungen mit KI selbst umsetzen können. Mit automatisierten Tests, unabhängiger Prüfung und klaren Freigaben.")}</p>

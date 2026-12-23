@@ -1,4 +1,5 @@
 ---
+import { solutionLabels } from "../data/solutions";
 import BookingClicks from "./BookingClicks.astro";
 import LegalFooter from "./LegalFooter.astro";
 import { bookingActions } from "../../server/booking-context.mjs";
@@ -85,6 +86,7 @@ const examples = [
   <main id="main">
     <section class="hero">
       <div class="pitch">
+        <span class="solution-label">{solutionLabels.choice[lang]}</span>
         <h1>{t("We make a living building software.", "Wir verdienen Geld mit Softwareentwicklung.")} <em>{t("And sometimes we advise against it.", "Und raten Ihnen manchmal davon ab.")}</em></h1>
         <p>{t("With ChatGPT, Claude and other AI tools, your team can now automate tasks that used to require a developer. Answer five questions to see if custom software is worth the investment.",
           "Mit ChatGPT, Claude und anderen KI-Tools kann Ihr Team heute Aufgaben automatisieren, für die Sie früher Entwickler brauchten. Finden Sie mit fünf Fragen heraus, ob sich eigene Software für Sie lohnt.")}</p>

@@ -29,6 +29,25 @@ for (const [en, de, source] of pairs) {
     assert.ok(
       header.includes('href="https://verq.dev" target="_blank" rel="noopener"'),
     );
+    const solution = source && source !== "home";
+    assert.equal(header.includes("current-section"), !!solution, path);
+    assert.equal(
+      header.match(/class="solution-check"/g)?.length ?? 0,
+      solution ? 1 : 0,
+      path,
+    );
+    if (solution) {
+      const current = header.match(
+        /<a href="([^"]+)" aria-current="page">\s*([^<]+?)\s*<svg class="solution-check"/,
+      );
+      assert.equal(current?.[1], "/" + path, path);
+      const caption = html.match(
+        /<span class="solution-label"[^>]*>([^<]+)<\/span>\s*<h1/,
+      );
+      assert.equal(caption?.[1], current[2], path);
+    } else {
+      assert.doesNotMatch(html, /class="solution-label"/);
+    }
     if (source) {
       const id = source + "-header";
       assert.ok(header.includes("source=" + id), path);
