@@ -1,10 +1,6 @@
 ---
 import { solutionLabels } from "../data/solutions";
 import "../styles/global.css";
-import { bookingLink } from "./bookingLink";
-import { bookingActions } from "../../server/booking-context.mjs";
-import { series } from "../data/sessions";
-import { linkAttributes } from "./linkAttributes.mjs";
 interface Props { lang: "de" | "en" }
 const { lang } = Astro.props;
 const de = lang === "de";
@@ -25,11 +21,7 @@ const solutions = (["wp", "pforte", "choice"] as const).map(key => ({
   label: solutionLabels[key][lang],
 }));
 const activeSolution = solutions.some(({ pair }) => page === pair);
-const source = page === pages.home ? "home-header" : page === pages.wp ? "wp-header" :
-  page === pages.choice ? "choice-header" : page === pages.pforte ? "pforte-header" : undefined;
 const workshop = page === pages.workshops;
-const href = source ? bookingLink(lang,source) : workshop ? series.calendarUrl : pages.home[lang]+"#appointments";
-const action = source ? bookingActions[source][lang] : workshop ? (de ? "Termine auf Luma" : "Dates on Luma") : (de ? "Gespräch buchen" : "Let’s talk");
 ---
 <a class="skip" href="#main">{de ? "Zum Inhalt" : "Skip to content"}</a>
 <header class="site-header">
@@ -66,10 +58,6 @@ const action = source ? bookingActions[source][lang] : workshop ? (de ? "Termine
         ? <span aria-current="true" lang={code}>{code.toUpperCase()}</span>
         : <a id="language" lang={code} hreflang={code} aria-label={code === "de" ? "Deutsch" : "English"} href={page[code]}>{code.toUpperCase()}</a>)}
     </div>}
-    {page && page !== pages.book && <a class="nav-cta" href={href} data-booking={source ? "" : undefined} {...linkAttributes(href,Astro.site)}>
-      <span class="wide">{action}</span>
-      <span class="compact">{workshop ? "Luma" : de ? "Termin" : "Book"}</span>
-    </a>}
   </nav>
 </header>
 <script is:inline src="/navigation-v1.js" defer></script>

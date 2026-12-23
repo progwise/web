@@ -46,6 +46,9 @@ export function report(metrics, paths = []) {
     if (!pages.has(page)) pages.set(page, []);
     const opens = counts.get("booking-open-" + id) ?? 0;
     const confirmed = counts.get("booking-confirmed-" + id) ?? 0;
+    const clicks = counts.get("booking-click-" + id) ?? 0;
+    // Keep retired navigation buttons visible only for periods with activity.
+    if (id.endsWith("-header") && !clicks && !opens && !confirmed) continue;
     pages.get(page).push({
       id,
       button: bookingActions[id]?.de ?? home[id],
@@ -56,7 +59,7 @@ export function report(metrics, paths = []) {
           : id.startsWith("home-")
             ? "Unten"
             : position,
-      clicks: counts.get("booking-click-" + id) ?? 0,
+      clicks,
       opens,
       confirmed,
       rate: opens ? confirmed / opens : null,

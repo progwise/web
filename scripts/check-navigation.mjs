@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { bookingActions } from "../server/booking-context.mjs";
 
 const pairs = [
   ["", "de/", "home"],
@@ -48,15 +47,16 @@ for (const [en, de, source] of pairs) {
     } else {
       assert.doesNotMatch(html, /class="solution-label"/);
     }
+    assert.doesNotMatch(
+      header,
+      /data-booking|nav-cta|#appointments|luma\.com|\/book\/\?/,
+      path,
+    );
     if (source) {
-      const id = source + "-header";
-      assert.ok(header.includes("source=" + id), path);
-      assert.ok(header.includes(bookingActions[id][lang]), path);
-      assert.match(header, /data-booking/);
+      assert.match(html, /data-booking/, path);
+      assert.doesNotMatch(html, /source=[a-z]+-header/, path);
     }
-    if (en === "book/") assert.doesNotMatch(header, /data-booking/);
-    if (en === "workshops/")
-      assert.match(header, /https:\/\/luma.com\/progwise/);
+    if (en === "workshops/") assert.match(html, /https:\/\/luma.com\/progwise/);
   }
 }
 console.log("Verified navigation across", pairs.length * 2, "pages");
