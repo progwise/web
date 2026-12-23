@@ -1,0 +1,17 @@
+<script>
+  function recordBooking(event: MouseEvent) {
+    if (!event.isTrusted || event.defaultPrevented || event.button !== (event.type === "click" ? 0 : 1)) return;
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>("a[data-booking]");
+    if (!link) return;
+    const source = new URL(link.href).searchParams.get("source");
+    if (!source) return;
+    void fetch("/api/booking-click", {
+      method: "POST", keepalive: true, credentials: "omit", referrerPolicy: "origin",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({source, lang: document.documentElement.lang.split("-")[0]}),
+    }).catch(() => {});
+  }
+  document.addEventListener("click", recordBooking);
+  document.addEventListener("auxclick", recordBooking);
+</script>

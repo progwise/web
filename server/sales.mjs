@@ -3,17 +3,27 @@ import { DateTime } from "luxon";
 import { sources, bookingActions } from "./booking-context.mjs";
 import { reject } from "./bookings.mjs";
 
+import { landingPaths } from "./analytics.mjs";
 const home = {
   "home-top": "Kostenlos Potenzial prüfen",
   "home-company": "Kostenlos Potenzial prüfen",
   "home-developer": "Entwickler und Agenturen · Ablauf besprechen",
 };
-function totals(rows) {
+function totals(rows, views) {
+  const clicks = rows.reduce((sum, r) => sum + r.clicks, 0);
+
   const opens = rows.reduce((sum, r) => sum + r.opens, 0);
   const confirmed = rows.reduce((sum, r) => sum + r.confirmed, 0);
-  return { opens, confirmed, rate: opens ? confirmed / opens : null };
+  return {
+    clicks,
+    views,
+    clickRate: views ? clicks / views : null,
+    opens,
+    confirmed,
+    rate: opens ? confirmed / opens : null,
+  };
 }
-export function report(metrics) {
+function parseCounts(metrics) {
   const counts = new Map();
   if (!Array.isArray(metrics) || metrics.length >= 100) reject(502);
   for (const { x, y } of metrics) {
@@ -25,30 +35,42 @@ export function report(metrics) {
       reject(502);
     counts.set(x, Number(y));
   }
+  return counts;
+}
+export function report(metrics, paths = []) {
+  const counts = parseCounts(metrics);
+  const hits = parseCounts(paths);
   const pages = new Map();
   for (const [id, label] of Object.entries(sources)) {
     const [page, position] = label.split(" · ");
     if (!pages.has(page)) pages.set(page, []);
     const opens = counts.get("booking-open-" + id) ?? 0;
     const confirmed = counts.get("booking-confirmed-" + id) ?? 0;
-    pages
-      .get(page)
-      .push({
-        id,
-        button: bookingActions[id]?.de ?? home[id],
-        position:
-          id === "home-top"
-            ? "Oben"
-            : id.startsWith("home-")
-              ? "Unten"
-              : position,
-        ...totals([{ opens, confirmed }]),
-      });
+    pages.get(page).push({
+      id,
+      button: bookingActions[id]?.de ?? home[id],
+      position:
+        id === "home-top"
+          ? "Oben"
+          : id.startsWith("home-")
+            ? "Unten"
+            : position,
+      clicks: counts.get("booking-click-" + id) ?? 0,
+      opens,
+      confirmed,
+      rate: opens ? confirmed / opens : null,
+    });
   }
   const groups = Array.from(pages, ([page, rows]) => ({
     page,
     rows,
-    ...totals(rows),
+    ...totals(
+      rows,
+      landingPaths[rows[0].id.split("-")[0]].reduce(
+        (sum, path) => sum + (hits.get(path) ?? 0),
+        0,
+      ),
+    ),
   }));
   let otherConfirmed = 0,
     otherOpens = 0;
@@ -58,7 +80,15 @@ export function report(metrics) {
     if (match[1] === "confirmed") otherConfirmed += count;
     else otherOpens += count;
   }
-  return { groups, ...totals(groups), otherConfirmed, otherOpens };
+  return {
+    groups,
+    ...totals(
+      groups,
+      groups.reduce((sum, g) => sum + g.views, 0),
+    ),
+    otherConfirmed,
+    otherOpens,
+  };
 }
 
 const cookie = "__Host-pw-sales";
@@ -127,22 +157,28 @@ export function sales(site, request = fetch) {
     const url = new URL(
       "http://umami:3000/api/websites/" + encodeURIComponent(site) + "/metrics",
     );
-    url.search = new URLSearchParams({
-      type: "event",
-      startAt: String(start.toMillis()),
-      endAt: String(now),
-      limit: "100",
-    });
-    const response = await request(url, {
-      ...options(),
-      headers: { Authorization: "Bearer " + token },
-    });
-    if ([401, 403].includes(response.status)) {
-      sessions.delete(sid);
-      reject(401);
+    async function metrics(type) {
+      const target = new URL(url);
+      target.search = new URLSearchParams({
+        type,
+        startAt: String(start.toMillis()),
+        endAt: String(now),
+        limit: "100",
+      });
+      const response = await request(target, {
+        ...options(),
+        headers: { Authorization: "Bearer " + token },
+      });
+      if ([401, 403].includes(response.status)) {
+        sessions.delete(sid);
+        reject(401);
+      }
+      if (!response.ok) reject(502);
+      return response.json();
     }
-    if (!response.ok) reject(502);
-    const result = report(await response.json());
+    const result = report(
+      ...(await Promise.all([metrics("event"), metrics("path")])),
+    );
     if (login) {
       sessions.delete(sid);
       const key = randomBytes(32).toString("hex");

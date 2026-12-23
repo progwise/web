@@ -6,6 +6,7 @@ const percent = new Intl.NumberFormat("de-DE", {
   maximumFractionDigits: 1,
 });
 const values = (row) => [
+  number.format(row.clicks),
   number.format(row.opens),
   number.format(row.confirmed),
   row.rate === null ? "–" : percent.format(row.rate),
@@ -19,9 +20,15 @@ function add(parent, tag, text) {
 function render(data) {
   el("period").textContent = data.period;
   el("summary").replaceChildren();
-  const totals = values(data);
-  ["Formularaufrufe", "Bestätigte Termine", "Buchungsquote"].forEach(
-    (label, i) => add(add(el("summary"), "div", label), "strong", totals[i]),
+  const totals = [number.format(data.views), ...values(data)];
+  [
+    "Seitenaufrufe",
+    "Buttonklicks",
+    "Formularaufrufe",
+    "Bestätigte Termine",
+    "Buchungsquote",
+  ].forEach((label, i) =>
+    add(add(el("summary"), "div", label), "strong", totals[i]),
   );
   el("other").textContent =
     data.otherConfirmed || data.otherOpens
@@ -35,8 +42,25 @@ function render(data) {
   for (const group of data.groups) {
     const table = add(el("results"), "table", "");
     table.setAttribute("aria-label", group.page);
+    const caption = table.createCaption();
+    add(caption, "strong", group.page);
+    add(
+      caption,
+      "span",
+      number.format(group.views) +
+        " Seitenaufrufe · " +
+        number.format(group.clicks) +
+        " Klicks · Klickrate " +
+        (group.clickRate === null ? "–" : percent.format(group.clickRate)),
+    );
     const head = table.createTHead().insertRow();
-    for (const text of [group.page, "Aufrufe", "Bestätigt", "Quote"])
+    for (const text of [
+      "Button",
+      "Klicks",
+      "Formulare",
+      "Bestätigt",
+      "Buchungsquote",
+    ])
       add(head, "th", text).scope = "col";
     const body = table.createTBody();
     for (const row of group.rows) {

@@ -92,3 +92,37 @@ test("preparation asks a question about a confirmed call without offering earlie
     ready: false,
   });
 });
+
+test("unrelated answers need clarification instead of an invented or failed summary", async () => {
+  const ask = advisor("test", async () =>
+    Response.json({
+      output: [
+        {
+          content: [
+            {
+              type: "output_text",
+              text: JSON.stringify({
+                situation: "",
+                impact: "",
+                solution: "",
+                constraints: "",
+                criteria: "",
+                questions: "",
+              }),
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  const result = await ask({
+    lang: "en",
+    preparationTopic: "AI",
+    turns: ["Weihnachten", "Kirchenbesuche", "Atheismus"].map((answer) => ({
+      answer,
+      question: "What is your goal?",
+    })),
+    summarize: true,
+  });
+  assert.deepEqual(result, { needsContext: true });
+});

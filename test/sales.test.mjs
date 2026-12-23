@@ -31,8 +31,10 @@ test("private dashboard enforces origin, authentication, rate limit and logout",
     assert.equal(options.headers.Authorization, "Bearer private-token");
     assert.match(
       String(url),
-      /^http:\/\/umami:3000\/api\/websites\/production\/metrics\?type=event/,
+      /^http:\/\/umami:3000\/api\/websites\/production\/metrics\?type=(event|path)/,
     );
+    if (url.searchParams.get("type") === "path")
+      return Response.json([{ x: "/", y: 5 }]);
     return Response.json([{ x: "booking-open-home-company", y: 1 }]);
   });
   const server = website({}, origin, null, "public", null, handler);
@@ -71,4 +73,27 @@ test("private dashboard enforces origin, authentication, rate limit and logout",
       401,
     );
   assert.equal((await call("login", login)).status, 429);
+});
+
+test("landing views combine both languages once and distinguish clicks from form loads", () => {
+  const data = report(
+    [
+      { x: "booking-click-wp-demo", y: 2 },
+      { x: "booking-click-wp-footer", y: 1 },
+      { x: "booking-open-wp-demo", y: 4 },
+    ],
+    [
+      { x: "/", y: 5 },
+      { x: "/de/wordpress/", y: 4 },
+      { x: "/wordpress/", y: 6 },
+      { x: "/workshops/", y: 100 },
+    ],
+  );
+  assert.equal(data.views, 15);
+  assert.equal(data.clickRate, 0.2);
+  assert.equal(data.groups[1].views, 10);
+  assert.equal(data.groups[1].clickRate, 0.3);
+  assert.equal(data.groups[1].rows[0].clicks, 2);
+  assert.equal(data.groups[1].opens, 4);
+  assert.equal(data.groups[2].clickRate, null);
 });
