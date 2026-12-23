@@ -1,0 +1,14 @@
+---
+import LegalFooter from "./LegalFooter.astro";
+interface Props { lang: "de" | "en" }
+const de = Astro.props.lang === "de";
+---
+<small>
+  © {new Date().getFullYear()} Progwise Ltd.
+  <a href={de ? "/de/impressum/" : "/legal-notice/"}>{de ? "Impressum" : "Legal notice"}</a>
+  <a href={de ? "/de/datenschutz/" : "/privacy/"}>{de ? "Datenschutz" : "Privacy"}</a>
+</small>
+<style>
+  small { display:flex; flex-wrap:wrap; align-items:center; gap:0 1.25em }
+  a { display:inline-flex; align-items:center; min-height:44px }
+</style>

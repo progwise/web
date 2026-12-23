@@ -1,0 +1,56 @@
+---
+export interface Props { alt: string; pose: "portrait" | "listening" | "explaining" | "relaxed" }
+const { alt, pose } = Astro.props;
+const original = pose === "portrait";
+---
+<div class="portrait" data-pose={pose}>
+  <img src={`/michael-vogt-${pose}.webp`} width={original ? 720 : 600} height={original ? 1279 : 400} alt={alt} />
+</div>
+<style>
+  .portrait {
+    position:relative;
+    flex:none;
+    width:var(--portrait-size);
+    aspect-ratio:1;
+    overflow:hidden;
+    border-radius:50%;
+  }
+  img {
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+  }
+  [data-pose="listening"] img {object-position:32% 50%;transform:scale(1.34)}
+  [data-pose="explaining"] img {object-position:19% 50%;transform:translateY(-11%) scale(1.46)}
+  [data-pose="relaxed"] img {object-position:39% 50%}
+  [data-pose="portrait"] img {
+    object-position:50% 14%;
+    transform:translateX(-6%) scale(1.23);
+  }
+  /* Keep the eyes, hair and hands clear in each circular crop. */
+  .portrait:not([data-pose="portrait"])::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    backdrop-filter:blur(4px);
+    mask-image:var(--background);
+    mask-composite:intersect;
+  }
+  [data-pose="listening"] {
+    --background:
+      radial-gradient(ellipse 32% 45% at 51% 52%,transparent 86%,black 112%),
+      radial-gradient(ellipse 22% 30% at 20% 91%,transparent 80%,black 114%);
+  }
+  [data-pose="explaining"] {
+    --background:
+      radial-gradient(ellipse 30% 43% at 50% 50%,transparent 88%,black 112%),
+      linear-gradient(to top,transparent 4%,black 24%);
+  }
+  [data-pose="relaxed"] {
+    --background:
+      radial-gradient(ellipse 21% 29% at 49% 56%,transparent 88%,black 114%),
+      linear-gradient(to bottom,transparent 30%,black 42% 70%,transparent 85%),
+      linear-gradient(to right,transparent 5%,black 21% 85%,transparent 99%);
+  }
+</style>

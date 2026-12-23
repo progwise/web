@@ -1,0 +1,10 @@
+version: "3.8"
+services:
+  web:
+    networks: [private, stats]
+    environment:
+      UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:?required}
+networks:
+  stats:
+    external: true
+    name: progwise-stats

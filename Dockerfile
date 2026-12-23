@@ -5,6 +5,7 @@ RUN npm ci --no-audit --no-fund
 COPY astro.config.mjs tsconfig.json ./
 COPY public public
 COPY src src
+COPY server/choice.mjs server/booking-context.mjs server/booking-copy.mjs server/
 ENV PUBLIC_DIRECT_BOOKING=true ASTRO_TELEMETRY_DISABLED=1
 RUN npm run build
 

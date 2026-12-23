@@ -1,26 +1,42 @@
 ---
+import LegalFooter from "./LegalFooter.astro";
+import { bookingLink } from "./bookingLink";
 import Header from "./Header.astro";
 interface Props { lang: "en" | "de" }
 const { lang } = Astro.props;
 const de = lang === "de";
 const t = (en: string, german: string) => de ? german : en;
-const direct = import.meta.env.PUBLIC_DIRECT_BOOKING === "true";
-const book = de ? "/de/book/" : "/book/";
-const appointment = t("Book a call with us", "Persönlichen Termin vereinbaren");
-const contactOptions = [
+const primaryBooking = bookingLink(lang, "home-top");
+const actionLabel = t("Explore your options for free", "Kostenlos Potenzial prüfen");
+const callNote = t("20 minutes with Michael Vogt · No obligation", "20 Minuten mit Michael Vogt · Unverbindlich");
+const outcomes = [
+  t("Where does your team lose time and money?", "Wo verliert Ihr Team heute Zeit und Geld?"),
+  t("What can you do with the AI tools you already have?", "Was können Sie mit Ihren KI-Tools selbst erledigen?"),
+  t("When is custom software worth the investment?", "Wann lohnt sich eigene Software für Sie?"),
+];
+
+const cases = [
   {
-    audience: t("For companies", "Für Unternehmen"),
-    action: direct ? t("Book a call about your software","Termin zur eigenen Software vereinbaren") : t("Book a 20-minute software consultation", "Softwareberatung buchen (20 Min.)"),
-    url: direct ? book + "?type=company" : "https://calendar.app.google/w7JfMXiJ8gQmty3e7",
+    problem: t("We need our agency for every website edit.", "Für jede Textänderung auf der Website brauchen wir die Agentur."),
+    action: t("Watch the WordPress comparison", "WordPress-Vergleich ansehen"),
+    href: de ? "/de/wordpress/" : "/wordpress/",
+    icon: "M3 5h26v22H3z M3 11h26 M8 8h.1 M12 8h.1 M8 16h7 M8 21h4 M18 24l1-4 6-6 3 3-6 6z",
   },
   {
-    audience: t("For independent developers and agencies", "Für selbstständige Entwickler und Agenturen"),
-    action: direct ? t("Book a call about your development process","Termin zum Entwicklungsprozess vereinbaren") : t("Book a 20-minute call about our process", "Gespräch zum Entwicklungsprozess buchen (20 Min.)"),
-    url: direct ? book + "?type=developer" : "https://calendar.app.google/3a7qJ7EpvBw3h9hp7",
+    problem: t("Every new feature has to wait for our vendor.", "Wir warten seit Wochen auf eine neue Funktion."),
+    action: t("See how to add it yourself", "So setzt Ihr Team sie selbst um"),
+    href: de ? "/de/pforte/" : "/pforte/",
+    icon: "M4 4h10v10H4z M18 4h10v10H18z M4 18h10v10H4z M18 23h10 M23 18v10",
+  },
+  {
+    problem: t("Is ChatGPT enough or do we need custom software?", "Reicht ChatGPT oder brauchen wir eigene Software?"),
+    action: t("Find out in five questions", "In fünf Fragen zur Einschätzung"),
+    href: de ? "/de/software-oder-tool/" : "/software-or-tool/",
+    icon: "M3 4h12v8H3z M17 20h12v8H17z M9 12v12h4 M21 8h2v8 M20 13l3 3 3-3",
   },
 ];
-const headline = t("Professional software engineering.", "Professionelle Softwareentwicklung.");
-const promise = t("You’re in control.", "In Ihrer Hand.");
+const headline = t("Good ideas shouldn’t", "Gute Ideen sollten");
+const promise = t("have to wait for developers.", "nicht auf Entwickler warten.");
 const title = headline + " " + promise + " | Progwise";
 const description = t(
   "Custom software for complex systems. Progwise combines architecture, AI-assisted development and independent review. You control the project from day one.",
@@ -66,52 +82,133 @@ const questions = [
 <body>
   <Header lang={lang} />
   <main id="main">
-    <section class="intro">
-      <h1>{headline} <em>{promise}</em></h1>
-      <p>{t("We design complex software around your business. From day one, you control the code, the infrastructure and who works on it.",
-        "Wir richten die Architektur Ihrer Software an Ihren Geschäftsabläufen aus. Vom ersten Tag an kontrollieren Sie den Code und die Infrastruktur. Sie entscheiden, wer an Ihrer Software arbeitet.")}</p>
-      {direct && <p>{t(
-        "Let’s take 20 minutes to work out your next step. Choose a time that suits you.",
-        "In 20 Minuten klären wir gemeinsam den nächsten Schritt. Wählen Sie einfach einen passenden Termin."
-      )}</p>}
-      <div class="contact-options" id="appointments">
-        {contactOptions.map(({ audience, action, url }) => (
-          <div>
-            <h2>{audience}</h2>
-            <a href={url} aria-label={direct ? audience + " – " + action : undefined} target={direct ? undefined : "_blank"} rel="noopener">
-              {action} <span aria-hidden="true">{direct ? "→" : "↗"}</span>
-            </a>
-          </div>
-        ))}
-      </div>
-      <p id="sessions"><a href="/workshops/#sessions">{t("Live workshops on software development with AI", "Live-Workshops zur Softwareentwicklung mit KI")} →</a></p>
-    </section>
-    <section class="story" id="process">
-      <h2>{t("How we work", "Unser Vorgehen")}</h2>
+    <section class="hero">
       <div>
-        <p>{t("Before implementation, we agree with you on what should change and how to verify it. We document design decisions, automate tests and have each change independently reviewed. Going live requires separate approval.",
-          "Vor der Umsetzung klären wir mit Ihnen, was sich ändern soll und wie wir das Ergebnis prüfen. Wir dokumentieren Architekturentscheidungen, automatisieren Tests und lassen jede Änderung unabhängig prüfen. Der Einsatz im laufenden Betrieb erfordert eine eigene Freigabe.")}</p>
-        <p>{t("AI agents work within defined responsibilities. The same tests and reviews apply to their work.",
-          "KI-Agenten übernehmen klar definierte Aufgaben. Für ihre Arbeit gelten dieselben Tests und Prüfungen.")}</p>
+        <h1>{headline} <em>{promise}</em></h1>
+        <p>{t("Your employees know best what they need. With AI, they can now build it themselves. We make that possible with professional software engineering and automated quality assurance.",
+          "Ihre Mitarbeiter wissen am besten, was sie brauchen. Mit KI können sie es heute selbst umsetzen. Wir schaffen die technischen Voraussetzungen dafür – mit professioneller Softwareentwicklung und automatisierter Qualitätssicherung.")}</p>
+        <a class="primary" data-booking href={primaryBooking}>{actionLabel}</a>
+        <small>{callNote}</small>
+      </div>
+      <div class="cases">
+        <h2>{t("Which sounds familiar?", "Kennen Sie das?")}</h2>
+        {cases.map(({problem,action,href,icon}) => (
+          <a class="case" href={href}>
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d={icon} /></svg>
+            <span>
+              <span class="problem">{problem}</span>
+              <span class="next">{action} <span aria-hidden="true">→</span></span>
+            </span>
+          </a>
+        ))}
       </div>
     </section>
     <section class="story" id="independence">
-      <h2>{t("What keeps you independent", "Was Sie unabhängig macht")}</h2>
+      <div class="experience">
+        <img src="/michael-vogt-portrait.webp" alt="Michael Vogt" width="720" height="1279" />
+        <div>
+          <h2>{t("Show me what’s slowing your team down.", "Zeigen Sie mir, was Ihr Team ausbremst.")}</h2>
+          <p>{t("Bring a screenshot or an open ticket. Together we’ll look at what your team can do with AI and where I can help with development.",
+            "Ein Screenshot oder ein offenes Ticket genügt. Gemeinsam schauen wir, was Ihr Team mit KI selbst lösen kann und wo ich bei der Entwicklung helfen kann.")}</p>
+          <p class="signature"><strong>Michael Vogt</strong> · {t("Founder of Progwise", "Gründer von Progwise")}</p>
+        </div>
+      </div>
       <div>
-        <p>{t("Your Git repository holds the complete source code, business rules, tests, AI instructions and deployment guides. You can continue with us, bring in another team or use your own AI tools without a Progwise subscription.",
-          "In Ihrem Git-Repository liegen der vollständige Quellcode, die Geschäftsregeln, Tests, KI-Anweisungen und Anleitungen für den Betrieb. Sie können mit uns weiterarbeiten, ein anderes Team beauftragen oder Ihre eigenen KI-Werkzeuge nutzen. Dafür brauchen Sie kein Progwise-Abo.")}</p>
         <details>
-          <summary>{t("Costs, AI tools and software rights","Kosten, KI-Werkzeuge und Nutzungsrechte")}</summary>
-          {questions.map(([question, answer]) => <Fragment><h3>{question}</h3><p>{answer}</p></Fragment>)}
+          <summary>{t("How do I stay independent?", "Wie bleibe ich unabhängig?")}</summary>
+          <p>{t("From day one, your Git repository holds the source code, history, tests, documentation and AI instructions. You control access, infrastructure and data exports. You choose who runs and develops your software.",
+            "Quellcode, Änderungshistorie, Tests, Dokumentation und KI-Anweisungen liegen von Anfang an in Ihrem Git-Repository. Sie kontrollieren Zugänge, Infrastruktur und Datenexporte. Sie entscheiden, wer Ihre Software betreibt und weiterentwickelt.")}</p>
         </details>
+        <details id="process">
+          <summary>{t("How do we check each change?", "Wie prüfen wir Änderungen?")}</summary>
+          <p>{t("We agree on requirements and acceptance criteria with you before development. We document architecture decisions. AI works on assigned tasks under the same checks as people. Every change goes through automated tests and independent review. You approve deployment separately from acceptance.",
+            "Vor der Umsetzung stimmen wir Anforderungen und Abnahmekriterien mit Ihnen ab. Wir dokumentieren Architekturentscheidungen. Die KI übernimmt klar abgegrenzte Aufgaben. Für jede Änderung gelten dieselben automatisierten Tests und eine unabhängige Prüfung. Sie geben den Einsatz im Betrieb getrennt von der Abnahme frei.")}</p>
+        </details>
+        {questions.map(([question, answer]) => <details><summary>{question}</summary><p>{answer}</p></details>)}
       </div>
     </section>
   </main>
   <footer id="contact">
-    <p>{t("We want you to stay because you value our work.", "Wir möchten, dass Sie bei uns bleiben, weil unsere Arbeit Sie überzeugt.")}</p>
-    <a href="#appointments">{direct ? appointment : t("Choose a Google Meet appointment", "Termin per Google Meet auswählen")} ↑</a>
-    <a class="language" href={de ? "/" : "/de/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
-    <small>© {new Date().getFullYear()} Progwise Ltd.</small>
+    <section id="appointments">
+      <div>
+        <h2>{t("What could your team do on its own tomorrow?", "Was könnte Ihr Team morgen schon selbst erledigen?")}</h2>
+        <p>{t("Let’s spend 20 minutes on three questions.", "Im Erstgespräch klären wir gemeinsam drei Fragen.")}</p>
+        <ul>
+          {outcomes.map(question => <li><span aria-hidden="true">✓</span>{question}</li>)}
+        </ul>
+      </div>
+      <div class="actions">
+        <a class="primary" data-booking href={bookingLink(lang, "home-company")}>{actionLabel}</a>
+        <small>{callNote}</small>
+        <a class="developer" data-booking href={bookingLink(lang, "home-developer")}>{t("Developers and agencies · Discuss your process", "Entwickler und Agenturen · Ablauf besprechen")}</a>
+      </div>
+    </section>
+    <div class="meta">
+      <a class="language" href={de ? "/" : "/de/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
+      <LegalFooter lang={lang} />
+    </div>
   </footer>
 </body>
 </html>
+<style>
+  .hero {display:grid;grid-template-columns:1.04fr 1fr;gap:7%;align-items:center;padding:clamp(40px,4vw,60px) 0}
+  .hero > div {min-width:0}
+  .hero > div:first-child {container-type:inline-size}
+  .hero h1 {font-size:min(7.7cqi,57px);line-height:1.13;text-wrap:initial}
+  .hero h1 em {text-wrap:balance}
+  .hero p {font-size:clamp(19px,1.55vw,22px);line-height:1.46;max-width:45ch;margin:22px 0 26px;text-wrap:pretty}
+  .primary {display:inline-flex;align-items:center;justify-content:center;gap:18px;padding:14px 21px;color:white;background:var(--blue);font-weight:600;line-height:1.35;border-radius:8px}
+  main small,.actions small {display:block;font-size:15px;margin-top:8px}
+  .cases h2 {font-size:clamp(24px,2.1vw,30px);margin-bottom:16px}
+  .case {display:grid;grid-template-columns:34px 1fr;gap:16px;border-top:1px solid #e8eaed;padding:15px 0;align-items:start}
+  .case:last-child {border-bottom:1px solid #e8eaed}
+  .case svg {color:var(--blue);margin-top:3px}
+  .problem {display:block;font-size:clamp(20px,1.7vw,24px);font-weight:600;line-height:1.22;letter-spacing:-.02em;margin:3px 0 6px;text-wrap:pretty}
+  .next {color:var(--blue);font-size:16px;font-weight:500}
+  .case:hover {text-decoration:none}
+  .case:hover .next,.primary:hover {text-decoration:underline;text-underline-offset:4px}
+  .story,footer {padding-block:clamp(28px,3.4vw,48px)}
+  .story,#appointments {grid-template-columns:1.04fr 1fr;gap:24px 7%}
+  .story h2,footer h2 {font-size:clamp(28px,2.7vw,38px)}
+  .story {grid-template-columns:59% 1fr;column-gap:5%;align-items:start}
+  .experience {display:grid;grid-template-columns:35% 1fr;align-items:center;gap:clamp(18px,2.4vw,32px)}
+  .experience img {display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;object-position:50% 20%;border-radius:18px}
+  .story .experience h2 {font-size:clamp(24px,2.4vw,34px)}
+  details {margin:0;border-bottom:1px solid #e8eaed}
+  summary {padding:11px 0}
+  details p {padding-bottom:18px}
+  footer p {font:inherit;letter-spacing:normal;max-width:65ch;margin:12px 0 0;text-wrap:pretty}
+  .story .signature {margin-top:16px}
+  #appointments {display:grid;align-items:center;margin-bottom:32px}
+  #appointments ul {list-style:none;padding:0;margin:16px 0 0}
+  #appointments li {display:flex;gap:10px;padding:4px 0}
+  #appointments li::before,#appointments li::after {content:none}
+  #appointments li span {color:var(--blue);font-weight:600}
+  .actions {display:flex;flex-direction:column;align-items:flex-start}
+  .actions small {color:var(--ink);font-family:inherit}
+  .developer {margin-top:16px;padding:10px 0;font-size:16px}
+  .meta {display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;border-top:1px solid #e8eaed;padding-top:16px;font-size:16px}
+  .meta a {display:flex;align-items:center;min-height:44px;margin:0}
+  .meta :global(small) {margin:0 0 0 auto}
+  @media(max-width:940px) {
+    .story,#appointments {grid-template-columns:1fr;gap:16px}
+    .hero {grid-template-columns:1fr;gap:36px;padding:32px 0}
+    .hero p {max-width:58ch}
+  }
+  @media(max-width:620px) {
+    .experience {grid-template-columns:39% 1fr;gap:16px}
+    .experience > div {display:contents}
+    .experience p {grid-column:1/-1}
+    .story .experience p {margin:0}
+    .story .experience h2 {font-size:clamp(19px,5.6vw,27px);text-wrap:pretty}
+    .hero {gap:20px;padding:22px 0}
+    .hero p {font-size:17px;margin:12px 0 16px}
+    main small,.actions small {font-size:14px}
+    .primary {width:100%;font-size:16px;gap:8px;padding:13px 10px}
+    .case {gap:10px;padding:12px 0;grid-template-columns:27px 1fr}
+    .case svg {width:26px;height:26px}
+    .cases h2 {margin-bottom:8px}
+    .problem {font-size:18px;margin:0 0 3px}
+    .next {font-size:15px}
+  }
+</style>

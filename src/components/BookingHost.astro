@@ -1,0 +1,25 @@
+---
+import MichaelPortrait, { type Props as PortraitProps } from "./MichaelPortrait.astro";
+interface Props { portrait: PortraitProps["pose"]; lang: "de" | "en"; compact?: boolean }
+const { lang, compact, portrait } = Astro.props;
+---
+<div class:list={["host", { compact }]}>
+  <MichaelPortrait pose={portrait} alt="" />
+  <div>
+    <span>Michael Vogt · Google Meet</span>
+    <slot />
+    <span class="terms">{lang === "de" ? "20 Minuten · Kostenlos · Unverbindlich" : "20 minutes · Free · No obligation"}</span>
+  </div>
+</div>
+<style>
+  .host {display:flex;align-items:center;gap:clamp(12px,1.4vw,20px);color:var(--ink);container-type:inline-size}
+  .host {--portrait-size:clamp(56px,20cqi,92px)}
+  .compact {gap:12px;--portrait-size:clamp(56px,20cqi,68px)}
+  span {display:block;font:500 15px/1.35 "DM Sans",sans-serif;margin-bottom:7px;text-wrap:pretty}
+  .terms {margin:6px 0 0;font-weight:400;text-wrap:balance}
+  .host :global(a[data-booking]) {margin:0;max-width:100%;text-align:center;justify-content:center;text-wrap:balance}
+  @container (max-width:440px) {
+    span {font-size:14px}
+    .host :global(a[data-booking]) {font-size:15px;padding:10px;gap:4px}
+  }
+</style>

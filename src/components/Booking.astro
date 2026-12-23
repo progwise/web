@@ -1,4 +1,7 @@
 ---
+import LegalFooter from "./LegalFooter.astro";
+import "../styles/time-picker.css";
+import Appointment from "./Appointment.astro";
 import Header from "./Header.astro";
 interface Props { lang:"en"|"de" }
 const {lang}=Astro.props;
@@ -19,14 +22,15 @@ const title=t("Book a call","Gespräch buchen");
 <body>
   <Header lang={lang}/>
   <main id="main">
-    <section class="intro">
-      <h1>{title}</h1>
+    <Appointment lang={lang}/>
+    <section id="booking-intro" class="intro">
+      <h1 id="booking-title">{title}</h1>
       <p id="audience"></p>
     </section>
-    <section class="story">
+    <section id="booking-story" class="story">
       <div>
         <h2 id="step">{t("Choose a time","Termin wählen")}</h2>
-        <p>{t("20 minutes via Google Meet.","20 Minuten per Google Meet.")}</p>
+        <p>{t("20 minutes via Google Meet · Free, no obligation","20 Minuten per Google Meet · Kostenlos und unverbindlich")}</p>
         <p id="selection"></p>
         <p id="spoken"></p>
         <p id="context"></p>
@@ -35,8 +39,8 @@ const title=t("Book a call","Gespräch buchen");
         <noscript>{t("Please enable JavaScript to book.","Bitte aktivieren Sie JavaScript für die Buchung.")}</noscript>
         <p role="status" tabindex="-1" id="status"></p>
         <form id="choose" hidden>
-          <label><span id="timezone"></span><select name="start" required></select></label>
-          <div id="fields">
+          <div id="times"></div>
+          <fieldset id="fields" hidden disabled>
             <label>{t("Project type","Art des Projekts")}
               <select name="project" required>
                 <option value="">{t("Select a starting point","Bitte auswählen")}</option>
@@ -55,23 +59,25 @@ const title=t("Book a call","Gespräch buchen");
             <label>{t("Full name","Vor- und Nachname")}<input name="name" autocomplete="name" required maxlength="120"/></label>
             <label>{t("Email","E-Mail-Adresse")}<input name="email" type="email" autocomplete="email" required maxlength="254"/></label>
             <label>{t("Company or trading name","Unternehmen oder Geschäftsname")}<input name="company" autocomplete="organization" required maxlength="160"/></label>
-            <label>{t("Company or professional website","Unternehmenswebsite oder Portfolio")}<input name="website" type="url" autocomplete="url" placeholder="https://" required maxlength="300"/></label>
+            <label>{t("Position (optional)","Position (optional)")}<input name="position" autocomplete="organization-title" maxlength="120"/></label>
+            <div id="contact-memory"></div>
+            <p id="check-notice" hidden>{t("Your selections from the AI tool check will be included to help us prepare.", "Ihre Auswahl aus dem KI-Tool-Check wird zur Gesprächsvorbereitung mitgeschickt.")}</p>
+            <label id="website-field"><span id="website-label">{t("Company or professional website","Unternehmenswebsite oder Portfolio")}</span><input name="website" type="url" autocomplete="url" placeholder="https://" required maxlength="300"/></label>
             <label><span id="goal-label">{t("What would you like to achieve by talking to us?","Was möchten Sie mit dem Gespräch erreichen?")}</span><textarea name="goal" rows="3" maxlength="900" required></textarea></label>
-            <p>{t("Cloudflare Turnstile checks the request for spam. We’ll email you a code to verify your address. The time is reserved only after confirmation.","Cloudflare Turnstile prüft die Anfrage auf Spam. Wir senden Ihnen einen Code per E-Mail. Erst mit der Bestätigung ist der Termin reserviert.")}</p>
-          </div>
-          <button id="submit">{t("Send verification code","Bestätigungscode senden")}</button>
+            <p>{t("OpenAI can use your answer to draft the confirmation email and calendar invitation before you confirm. Please leave out confidential information.", "Schon vor Ihrer Bestätigung kann OpenAI aus Ihrer Antwort Texte für die E-Mail und die Kalendereinladung formulieren. Bitte lassen Sie vertrauliche Angaben weg.")}</p>
+            <label class="no-ai"><input type="checkbox" name="skipAI" value="yes" />{t("Use standard messages without AI", "Standardtexte ohne KI verwenden")}</label>
+            <p>{t("Cloudflare Turnstile checks for spam. Your booking is complete once you confirm by email.", "Cloudflare Turnstile prüft die Anfrage auf Spam. Erst mit Ihrer Bestätigung per E-Mail ist der Termin gebucht.")} <a href={de ? "/de/datenschutz/" : "/privacy/"} target="_blank" rel="noopener">{t("Privacy notice", "Datenschutzerklärung")}</a></p>
+          </fieldset>
+          <button id="submit" hidden>{t("Email me a confirmation link","Bestätigungslink per E-Mail erhalten")}</button>
         </form>
-        <form id="verify" hidden novalidate>
+        <button id="finish" type="button" hidden>{t("Confirm appointment","Termin bestätigen")}</button>
+        <div id="verify" hidden>
           <p id="recipient"></p>
-          <label>{t("Six-digit code","Sechsstelliger Code")}<input name="code" inputmode="numeric" aria-describedby="feedback" autocomplete="one-time-code" required/></label>
           <p id="feedback" role="status" aria-live="polite" tabindex="-1"></p>
-          <button type="submit" id="confirm">{t("Confirm booking","Termin bestätigen")}</button>
-          <button type="button" class="link" id="resend">{t("Send a new code","Neuen Code senden")}</button>
-          <button type="button" class="link" id="back">{t("Change details","Angaben ändern")}</button>
-        </form>
-        <div id="manage" hidden>
-          <button id="move">{t("Reschedule","Verschieben")}</button>
-          <button class="link" id="cancel">{t("Cancel appointment","Termin absagen")}</button>
+          <div class="email-actions">
+            <button type="button" class="link" id="resend">{t("Resend link","Link erneut senden")}</button>
+            <button type="button" class="link" id="back">{t("Change details","Angaben ändern")}</button>
+          </div>
         </div>
         <button id="retry" hidden>{t("Reload availability","Verfügbarkeit neu laden")}</button>
       </div>
@@ -79,12 +85,15 @@ const title=t("Book a call","Gespräch buchen");
   </main>
   <footer>
     <a id="language" lang={de?"en":"de"} href={de?"/book/":"/de/book/"}>{de?"English":"Deutsch"}</a>
-    <small>© {new Date().getFullYear()} Progwise Ltd.</small>
+    <LegalFooter lang={lang} />
   </footer>
   <script src="./booking.ts"></script>
 </body>
 </html>
 <style>
+  .intro:has(#audience:not(:empty)) {padding-block:clamp(24px,3vw,44px)}
+  #booking-title {font-size:clamp(30px,4vw,54px)}
+  #audience {margin-top:14px;font-size:clamp(18px,1.6vw,22px)}
   form, label { display:grid; gap:8px; min-width:0 }
   [hidden], p:empty {display:none}
   label { margin-bottom:18px; font-weight:500 }
@@ -94,10 +103,16 @@ const title=t("Book a call","Gespräch buchen");
   button:disabled {opacity:.6; cursor:wait}
   #status, #feedback, #recipient { overflow-wrap:anywhere; margin:0 0 12px }
   #feedback { font-weight:600; color:var(--blue) }
-  #verify button { margin-top:4px }
+  .email-actions {display:flex;flex-wrap:wrap;gap:10px 24px}
+  #verify button { margin:0 }
   #selection {font-weight:600; color:var(--blue)}
-  #fields {min-width:0}
+  #fields {min-width:0;padding:0;border:0;margin:0}
   #fields .language-note {margin:-10px 0 20px; font-size:.94em}
   .story {grid-template-columns:minmax(0, 36%) minmax(0, 1fr)}
   @media(max-width:900px){.story{grid-template-columns:minmax(0,1fr)}}
+  .no-ai {grid-template-columns:auto 1fr;align-items:center;margin-block:8px}
+  .no-ai input {width:20px;min-height:20px;margin:0}
+  #contact-memory {margin-bottom:18px}
+  #contact-memory :global(button) {margin:0;padding:6px 0;min-height:44px;width:fit-content;border:none;background:transparent;color:var(--blue);font:inherit;font-size:16px;cursor:pointer}
+  #contact-memory :global(button:hover) {text-decoration:underline}
 </style>

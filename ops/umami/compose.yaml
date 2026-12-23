@@ -1,0 +1,36 @@
+name: progwise-analytics
+services:
+  db:
+    image: postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: umami
+      POSTGRES_DB: umami
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    volumes: [stats:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "umami"]
+      interval: 5s
+      retries: 12
+  umami:
+    image: ghcr.io/umami-software/umami@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://umami:${DB_PASSWORD:?required}@db:5432/umami
+      APP_SECRET: ${APP_SECRET:?required}
+      DISABLE_BOT_CHECK: "1"
+      DISABLE_TELEMETRY: "1"
+      DISABLE_UPDATES: "1"
+      SKIP_LOCATION_HEADERS: "1"
+    ports: ["127.0.0.1:3344:3000"]
+    networks: [default, stats]
+    mem_limit: 1g
+networks:
+  stats:
+    external: true
+    name: progwise-stats
+volumes:
+  stats:

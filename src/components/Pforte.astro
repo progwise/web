@@ -1,0 +1,227 @@
+---
+import LegalFooter from "./LegalFooter.astro";
+import { bookingActions } from "../../server/booking-context.mjs";
+import BookingHost from "./BookingHost.astro";
+import { bookingLink } from "./bookingLink";
+import Header from "./Header.astro";
+interface Props { lang: "de" | "en" }
+const { lang } = Astro.props;
+const de = lang === "de";
+const t = (en: string, german: string) => de ? german : en;
+const url = new URL(Astro.url.pathname, Astro.site);
+const title = t("Improve existing software with AI", "Bestehende Software mit KI verbessern") + " | Progwise";
+const description = t("Professional software engineering. You’re in control. See how your team can use AI to implement, test and approve changes to existing software.",
+  "Professionelle Softwareentwicklung. In Ihrer Hand. So kann Ihr Team Änderungen an bestehender Software mit KI selbst umsetzen, prüfen und freigeben.");
+const request = t("After I save a user, take me back to the same row. Keep my filters, sort order and page.",
+  "Bring mich nach dem Speichern zur selben Zeile zurück. Behalte meine Filter, die Sortierung und die Seite bei.");
+const stages = [
+  [t("Employee", "Mitarbeiter"), t("Describe the change", "Änderung beschreiben"), request, t("Send", "Senden")],
+  [t("AI", "KI"), t("Propose a test", "Test vorschlagen"), t("Open a person on page 3 of the Hamburg list. Save and return. The same row should still be in view.", "Eine Person auf Seite 3 der Hamburger Liste öffnen, speichern und zurückgehen. Dieselbe Zeile muss wieder sichtbar sein."), ""],
+  [t("Employee", "Mitarbeiter"), t("Confirm the requirement", "Anforderung bestätigen"), t("That’s right. Keep the sort order and the number of people per page, too.", "Genau. Auch die Sortierung und die Anzahl der Einträge pro Seite müssen gleich bleiben."), t("Confirm", "Bestätigen")],
+  [t("AI · Test environment", "KI · Testumgebung"), t("Implement and test", "Umsetzen und testen"), t("AI updates the code in a test environment. Automated tests check the return path after a successful or failed save.", "Die KI ändert den Code in einer Testumgebung. Tests prüfen den Rückweg nach erfolgreichem und fehlgeschlagenem Speichern."), ""],
+  [t("Independent review", "Unabhängiges Review"), t("Catch an exception", "Sonderfall erkennen"), t("What if the filters can’t load? The list must never silently show people from other locations.", "Was passiert, wenn die Filter nicht geladen werden können? Die Liste darf dann nicht unbemerkt Personen anderer Standorte anzeigen."), ""],
+  [t("AI and independent review", "KI und unabhängige Prüfung"), t("Fix and recheck", "Korrigieren und nachprüfen"), t("A clear message replaces the incorrect list. Tests pass and the independent review confirms the fix.", "Statt einer falschen Liste erscheint ein Hinweis. Die Tests bestehen und die unabhängige Prüfung bestätigt die Korrektur."), ""],
+  [t("Employee", "Mitarbeiter"), t("Try the change", "Änderung ausprobieren"), t("In the preview, I edit Lena’s name on page 3 of the Hamburg list.", "In der Vorschau ändere ich auf Seite 3 der Hamburger Liste den Nachnamen von Lena Berg."), t("Save and return", "Speichern und zurück")],
+  [t("Employee", "Mitarbeiter"), t("Check the preview", "Vorschau prüfen"), t("Check the filter, page and highlighted row.", "Stimmen Filter, Seite und markierte Zeile?"), t("Approve", "Freigeben")],
+  [t("Authorised employee", "Berechtigter Mitarbeiter"), t("Publish separately", "Separat veröffentlichen"), t("Approved. The team still uses the previous version until you publish.", "Die Freigabe liegt vor. Bis Sie veröffentlichen, arbeitet Ihr Team mit der bisherigen Version."), t("Publish", "Veröffentlichen")],
+  [t("Team", "Team"), t("Change published", "Änderung veröffentlicht"), t("Everyone on the team can now return to the same place in the list.", "Jetzt kann das ganze Team an derselben Stelle in der Liste weiterarbeiten."), ""],
+];
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:image" content={new URL("/progwise.png", Astro.site)} />
+  <meta property="og:url" content={url} />
+  <link rel="canonical" href={url} />
+  <link rel="alternate" hreflang="en" href={new URL("/pforte/", Astro.site)} />
+  <link rel="alternate" hreflang="de" href={new URL("/de/pforte/", Astro.site)} />
+  <link rel="icon" href="/favicon.svg" />
+</head>
+<body>
+  <Header lang={lang} />
+  <main id="main">
+    <section id="workflow">
+      <h1>{t("Your employee knows the solution.", "Ihr Mitarbeiter kennt die Lösung.")} <em>{t("Why are they still filing a ticket?", "Warum schreibt er noch ein Ticket?")}</em></h1>
+      <p class="lead">{t("We set up your existing software so your employees can make changes themselves with AI. Every change goes through automated tests, independent review and clearly defined approvals.",
+        "Wir richten Ihre bestehende Software so ein, dass Ihre Mitarbeiter Änderungen mit KI selbst umsetzen können. Mit automatisierten Tests, unabhängiger Prüfung und klaren Freigaben.")}</p>
+      <div class="paths">
+        <div class="context" id="comparison">
+          <h2>{t("An example from user management", "Ein Beispiel aus der Benutzerverwaltung")}</h2>
+          <p class="product"><a href="https://pforte.dev/" target="_blank" rel="noopener">Pforte</a> {t("manages user accounts and sign-ins across applications.", "verwaltet Benutzerkonten und Anmeldungen für mehrere Anwendungen.")}</p>
+          <blockquote>{t("“I filter users by Hamburg. Every time I save, I’m back on page one and the filter is gone.”", "„Ich filtere nach Hamburg. Nach dem Speichern bin ich wieder auf Seite eins und der Filter ist weg.“")}</blockquote>
+          <h3>{t("When only the vendor can make changes", "Wenn nur der Anbieter den Code ändern kann")}</h3>
+          <p>{t("Your employee knows the solution but has to file a ticket and wait.", "Ihr Mitarbeiter kennt die Lösung. Trotzdem muss er ein Ticket schreiben und warten.")}</p>
+          <h3>{t("What Progwise sets up", "Was Progwise dafür einrichtet")}</h3>
+          <p>{t("We give the AI your business and architecture rules. Your team can try changes in a preview with automated tests. You decide who approves and publishes.", "Wir hinterlegen Ihre Geschäfts- und Architekturregeln für die KI. Ihr Team erhält eine Vorschau und automatische Tests. Sie bestimmen, wer freigibt und veröffentlicht.")}</p>
+          <div class="offer">
+            <BookingHost portrait="explaining" lang={lang}>
+              <a class="cta" data-booking href={bookingLink(lang, "pforte-top")}>{bookingActions["pforte-top"][lang]}</a>
+            </BookingHost>
+            <p>{t("Bring an open ticket to the call.", "Bringen Sie ein offenes Ticket mit.")}</p>
+          </div>
+        </div>
+        <div class="film">
+          <h2>{t("Your employee takes it from here", "So löst Ihr Mitarbeiter das Problem")}</h2>
+          <p class="note">{t("Simulation · Planned workflow with AI and verQ", "Simulation · Geplanter Ablauf mit KI und verQ")}</p>
+          <div class="player" hidden>
+            <button class="toggle" type="button" data-play={t("Play","Abspielen")} data-pause="Pause">Pause</button>
+            <progress value="0" max="1" aria-label={t("Progress","Fortschritt")}></progress>
+            <button class="replay" type="button">↻ {t("Replay","Wiederholen")}</button>
+          </div>
+          <div class="scene">
+            {stages.map(([role,label,copy,button],i) => <div hidden={i!==0} class="stage">
+              <strong>{role}</strong><h3>{label}</h3>
+              <p>{copy}</p>
+              {i === 6 && <div class="sample">
+                <div>{t("Preview · Hamburg · Page 3","Vorschau · Hamburg · Seite 3")}</div>
+                <div>Lena Berg <span>→ Lena Berger</span></div>
+              </div>}
+              {i === 7 && <div class="sample">
+                <div>Hamburg · {t("Page 3", "Seite 3")}</div>
+                <div>Lena Berger <span>✓ {t("Saved", "Gespeichert")}</span></div>
+                <div>Tom Fischer <span>›</span></div>
+              </div>}
+              {button && <button class="advance" type="button">{button} →</button>}
+            </div>)}
+            <div class="cursor" hidden></div>
+          </div>
+          <div class="steps">{stages.map(([,label],i) => <button type="button" title={label} aria-label={`${i+1}. ${label}`} aria-pressed={i===0?"true":"false"}><span>{i+1}</span></button>)}</div>
+        </div>
+      </div>
+    </section>
+    <section class="story" id="setup">
+      <h2>{t("How we work together", "So arbeiten wir zusammen")}</h2>
+      <ol>
+        <li>
+          <h3>{t("Analyse your source code", "Analyse Ihres Quellcodes")}</h3>
+          <p>{t("We identify the code and tests relevant to your request.", "Wir prüfen den Code und die Tests, die für Ihre Änderung relevant sind.")}</p>
+        </li>
+        <li>
+          <h3>{t("Agree on the rules", "Festlegung der Regeln")}</h3>
+          <p>{t("We agree on business rules and which modules may access each other.", "Wir klären die Geschäftsregeln und legen fest, welche Module aufeinander zugreifen dürfen.")}</p>
+        </li>
+        <li>
+          <h3>{t("Define the workflow", "Definition des Ablaufs")}</h3>
+          <p>{t("Which checks run automatically? Who approves the change and who publishes it?", "Welche Prüfungen laufen automatisch? Wer gibt die Änderung frei und wer veröffentlicht sie?")}</p>
+        </li>
+        <li>
+          <h3>{t("Choose the support you need", "Begleitung nach Wunsch")}</h3>
+          <p>{t("We can guide your first changes or answer questions as needed.", "Auf Wunsch begleiten wir die ersten Änderungen oder helfen bei Fragen.")}</p>
+        </li>
+      </ol>
+    </section>
+    <section class="story">
+      <h2>{t("What do you need?", "Was brauchen Sie dafür?")}</h2>
+      <div>
+        <p>{t("We first check whether a setting or supported extension is enough. To change the code, you need access and permission to edit it.", "Wir prüfen zuerst, ob eine Einstellung oder Erweiterung genügt. Für Codeänderungen brauchen Sie Zugriff auf den Quellcode und das Recht, ihn zu ändern.")}</p>
+        <p>{t("Your team works independently within agreed limits. Consult an expert before changing permissions or the database.", "Im vereinbarten Rahmen arbeitet Ihr Team selbstständig. Vor Änderungen an Zugriffsrechten oder der Datenbank ziehen Sie einen Experten hinzu.")}</p>
+        <p>{t("Code, tests, documentation and AI instructions stay in your repository. You can switch tools or teams without a Progwise subscription.", "Code, Tests, Dokumentation und KI-Anweisungen bleiben bei Ihnen. Sie können Werkzeuge und Team frei wählen, auch ohne Progwise-Abo.")}</p>
+      </div>
+    </section>
+    <section class="story">
+      <h2>{t("What changed in Pforte?", "Was hat sich bei Pforte geändert?")}</h2>
+      <div>
+        <p>{t("Pforte now remembers filters, page and position. Developers used Claude Code. Codex caught a filter issue during review. The team did not use verQ. The report and names are illustrative.", "Pforte merkt sich jetzt Filter, Seite und Position. Entwickler setzten die Änderung mit Claude Code um. Codex entdeckte im Review einen Filterfehler. verQ kam dabei nicht zum Einsatz. Meldung und Namen sind beispielhaft.")}</p>
+        <p><a href="https://github.com/progwise/pforte/issues/136" target="_blank" rel="noopener">{t("Original request", "Ursprüngliche Anforderung")}</a> · <a href="https://github.com/progwise/pforte/pull/138" target="_blank" rel="noopener">{t("Implementation and review", "Umsetzung und Review")}</a></p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <p>{t("Which feature are you waiting for?", "Auf welche Funktion warten Sie noch?")}</p>
+    <BookingHost portrait="listening" lang={lang}>
+      <a class="cta" data-booking href={bookingLink(lang, "pforte-footer")}>{bookingActions["pforte-footer"][lang]}</a>
+    </BookingHost>
+    <a class="language" href={de ? "/pforte/" : "/de/pforte/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
+    <LegalFooter lang={lang} />
+  </footer>
+</body>
+</html>
+<script>
+  import "./pforteDemo";
+</script>
+<style>
+  body > :global(header) {padding-block:14px}
+  #workflow {padding:clamp(22px,3vh,40px) 0 36px}
+  h1 {font-size:clamp(31px,3.4vw,47px)}
+  #workflow p {margin:0;text-wrap:pretty;line-height:1.42}
+  #workflow .lead {max-width:96ch;margin:12px 0 26px;font-size:clamp(18px,1.55vw,22px)}
+  .paths {display:grid;grid-template-columns:1fr 1.08fr;gap:6%}
+  .paths > div {min-width:0}
+  #workflow h2 {font-size:clamp(21px,1.85vw,27px);line-height:1.2}
+  .film h2,.stage strong {color:var(--blue)}
+  blockquote {margin:14px 0 20px;padding:4px 0 4px 16px;border-left:3px solid var(--blue);font-size:clamp(18px,1.55vw,22px);line-height:1.36}
+  .context h3 {margin:18px 0 6px;font-size:19px}
+  .context p,.offer p {font-size:17px}
+  #workflow .product {margin-top:8px;order:0}
+  .product a {color:var(--blue);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+  #workflow .note {font-size:15px;margin-top:6px}
+  .scene {position:relative;overflow:hidden;padding:clamp(16px,2vw,28px);background:#084aca0b;border-radius:12px;border:1px solid #d5dae0;min-height:346px;display:grid;align-items:center}
+  .stage h3 {margin:6px 0 12px;font-size:clamp(23px,2vw,30px);overflow-wrap:anywhere}
+  #workflow .stage p {min-height:6em;margin-bottom:12px}
+  #workflow .stage:has(.sample) p {min-height:0}
+  .advance,.cta {display:inline-block;background:var(--blue);color:white;border-radius:8px;line-height:1.35;padding:12px 18px;font-weight:600;min-height:44px}
+  .steps {display:grid;grid-template-columns:repeat(10,1fr);margin-top:5px}
+  .steps span {display:grid;place-items:center;margin:auto;border:1px solid #d5dae0;border-radius:50%;font-size:14px;width:26px;height:26px}
+  .steps [aria-pressed=true] span {color:white;background:var(--blue);border-color:var(--blue)}
+  .steps .complete span {color:#08743c;border-color:currentColor;font-size:0}
+  .steps .complete span::after {content:"✓";font-size:15px}
+  .offer {margin-top:18px}
+  #workflow .offer p {font-size:15px;margin-top:6px}
+  @media(min-width:901px) and (max-height:820px) {
+    #workflow {padding-top:15px}
+    #workflow .lead {margin:8px 0 18px;font-size:18px;max-width:none}
+    .context p {font-size:16px}
+    blockquote {margin:10px 0;font-size:19px}
+    .context h3 {margin-top:12px}
+    .cta {font-size:16px}
+  }
+  .player:not([hidden]) {display:flex;align-items:center;gap:14px;margin:6px 0 10px}
+  button {min-height:44px;background:white;border:none;padding:0;cursor:pointer;font:inherit;color:var(--blue);font-size:16px;font-weight:600}
+  button:hover {text-decoration:underline;text-underline-offset:4px}
+  .toggle {min-width:5.5em;text-align:left}
+  progress {min-width:0;flex:1;height:5px;border:none;border-radius:4px;background:#e8eaed;accent-color:var(--blue)}
+  progress::-webkit-progress-bar {background:#e8eaed}
+  progress::-webkit-progress-value {background:var(--blue)}
+  .cursor {position:absolute;top:0;left:0;pointer-events:none;filter:drop-shadow(0 2px 2px #0004)}
+  .cursor::after {content:"";display:block;width:24px;height:31px;background:var(--ink);clip-path:polygon(0 0,100% 58%,55% 60%,81% 94%,59% 100%,36% 67%,0 87%);transform-origin:top left}
+  .cursor::before {content:"";position:absolute;inset:-18px auto auto -18px;width:32px;height:32px;border:2px solid white;box-shadow:0 0 0 3px var(--blue);border-radius:50%;opacity:0}
+  .cursor.press::after {transform:scale(.75)}
+  .cursor.press::before {opacity:1}
+  .sample {margin-bottom:14px;border:1px solid #d5dae0;border-radius:8px;overflow:hidden;font-size:15px;background:white}
+  .sample div {display:flex;justify-content:space-between;padding:5px 10px}
+  .sample div:first-child {background:var(--blue);color:white}
+  .sample div:nth-child(2) {color:var(--blue);font-weight:600;background:#084aca0b}
+  @media(max-width:900px) {
+    .paths {grid-template-columns:1fr;gap:22px}
+    .context {display:contents}
+    .context h2,.context blockquote {order:0}
+    .film {order:1}
+    .context h3,.context p {order:2}
+    .paths {gap:10px}
+    .film {margin-top:10px}
+    .context h3 {margin:10px 0 0}
+    blockquote {margin:0}
+    .offer {order:3}
+    .cta {justify-self:start}
+    body > :global(header) {padding:4px 0}
+    #workflow {padding-top:14px}
+    #workflow h1 {font-size:clamp(24px,6.6vw,34px)}
+    #workflow h2 {font-size:19px}
+    #workflow .lead {font-size:16px}
+    blockquote {font-size:16px}
+    .stage h3 {font-size:21px}
+    .stage p {font-size:16px}
+    #workflow .lead {margin:8px 0 14px}
+    .scene {min-height:340px}
+    .steps span {font-size:13px;width:24px;height:24px}
+    .stage strong,.sample {font-size:14px}
+    .player button {font-size:14px}
+    .player:not([hidden]) {margin:0}
+  }
+</style>

@@ -1,4 +1,6 @@
 ---
+import LegalFooter from "../components/LegalFooter.astro";
+import { linkAttributes } from "../components/linkAttributes.mjs";
 import Header from "../components/Header.astro";
 import { sessionDay } from "../data/sessionDay";
 import { series, sessions } from "../data/sessions";
@@ -62,7 +64,7 @@ const listed = sessions.map((session) => ({
         <div>
           <h2>{series.season}</h2>
           <p>More sessions follow from 14 January 2027.
-            <a href={series.calendarUrl}>Subscribe to the series</a> to hear when registration opens.
+            <a href={series.calendarUrl} {...linkAttributes(series.calendarUrl, Astro.site)}>Subscribe to the series</a> to hear when registration opens.
           </p>
         </div>
         <ol class="sessions" role="list">
@@ -78,7 +80,7 @@ const listed = sessions.map((session) => ({
                 {session.past ? (
                   <p>Session ended.</p>
                 ) : session.registrationUrl ? (
-                  <a data-upcoming={session.date} href={session.registrationUrl}>
+                  <a data-upcoming={session.date} href={session.registrationUrl} {...linkAttributes(session.registrationUrl, Astro.site)}>
                     {session.action}
                   </a>
                 ) : (
@@ -125,9 +127,9 @@ const listed = sessions.map((session) => ({
     </main>
     <footer id="contact">
       <p>Join a live workshop.</p>
-      <a href={series.calendarUrl}>View workshops on Luma ↗</a>
+      <a href={series.calendarUrl} {...linkAttributes(series.calendarUrl, Astro.site)}>View workshops on Luma</a>
       <a class="language" href="/de/" lang="de">Zur deutschen Startseite</a>
-      <small>© {new Date().getFullYear()} Progwise Ltd.</small>
+      <LegalFooter lang="en" />
     </footer>
     <script>
       import { sessionDay } from "../data/sessionDay";

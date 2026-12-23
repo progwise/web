@@ -1,10 +1,20 @@
+import {
+  displayAppointment,
+  setupPreparation,
+  noteRecipient,
+} from "./appointment";
+import { timePicker } from "./time-picker.mjs";
+import { markRequest, requestedHere } from "./booking-confirmation.mjs";
+import { bookingCopy } from "../../server/booking-copy.mjs";
+import { offerContactMemory } from "./contact-memory.mjs";
+import { entryContext } from "../../server/booking-context.mjs";
 import { challenge } from "./turnstile.js";
 const de = document.documentElement.lang === "de";
 const t = (en: string, german: string) => (de ? german : en);
 const el = (id: string) => document.getElementById(id)!;
+const defaultTitle = el("booking-title").textContent;
 const choose = el("choose") as HTMLFormElement;
-const verify = el("verify") as HTMLFormElement;
-const select = choose.querySelector<HTMLSelectElement>('select[name="start"]')!;
+const verify = el("verify");
 const language = el("language") as HTMLAnchorElement;
 const formatter = new Intl.DateTimeFormat(de ? "de-DE" : "en-GB", {
   weekday: "short",
@@ -20,11 +30,16 @@ let type =
 const project = choose.querySelector<HTMLSelectElement>(
   'select[name="project"]',
 )!;
+const entry = entryContext(location.search, location.hash);
+const copy = bookingCopy(entry, de ? "de" : "en");
+const websiteCheck = entry.source?.startsWith("wp-");
 const goalLabel = el("goal-label");
 const defaultGoal = goalLabel.textContent;
 function updateGoal() {
   const company = type === "company";
-  if (project.value === "existing") {
+  if (copy) {
+    goalLabel.textContent = copy.question + (quick ? " (optional)" : "");
+  } else if (project.value === "existing") {
     goalLabel.textContent = company
       ? t(
           "What would you like to change in your software, and what’s stopping you?",
@@ -52,13 +67,58 @@ function updateGoal() {
   } else goalLabel.textContent = defaultGoal;
 }
 project.addEventListener("change", updateGoal);
-let secret = location.hash.slice(1);
-let id = "";
+
+const confirmation = /^#confirm=([a-f0-9]{40})[.]([a-f0-9]{40})$/.exec(
+  location.hash,
+);
+let secret =
+  confirmation || location.hash.startsWith("#check=")
+    ? ""
+    : location.hash.slice(1);
+const quick = !!copy && !websiteCheck;
+if (quick && !secret) {
+  project.disabled = true;
+  project.closest("label")!.hidden = true;
+  el("website-field").remove();
+  const answer = choose.querySelector("textarea")!;
+  answer.name = "initialAnswer";
+  answer.required = false;
+  answer.maxLength = 600;
+}
+if (copy && !secret) {
+  if (copy.notice) {
+    el("check-notice").textContent = copy.notice;
+    el("check-notice").hidden = false;
+  }
+  if (entry.source?.startsWith("pforte-")) project.value = "existing";
+  updateGoal();
+}
+const rememberContact =
+  confirmation || secret
+    ? null
+    : offerContactMemory(choose, el("contact-memory"));
+if (websiteCheck && !secret) {
+  const field = el("website-field");
+  const input = field.querySelector("input")!;
+  choose.prepend(field);
+  el("website-label").textContent = t(
+    "Which website should we review together?",
+    "Welche Website sollen wir gemeinsam prüfen?",
+  );
+  input.placeholder = t("https://example.com", "https://beispiel.de");
+  input.addEventListener("change", () => {
+    const address = input.value.trim();
+    if (/^[^\s/:?#@]+\.[^\s/:?#@]+(?:[/?#]|$)/.test(address))
+      input.value = "https://" + address;
+  });
+  project.value = "existing";
+}
 let start = 0;
 let callLanguage = "";
 let working = false;
 function render(step: string, heading: string, status = "", when = 0) {
-  for (const name of ["choose", "verify", "manage", "retry"])
+  el("booking-intro").hidden = el("booking-story").hidden = step === "manage";
+  for (const name of ["choose", "verify", "manage", "retry", "finish"])
     el(name).hidden = name !== step;
   el("step").textContent = heading;
   el("status").textContent = status;
@@ -87,8 +147,12 @@ function render(step: string, heading: string, status = "", when = 0) {
           "Our development process for independent developers and agencies",
           "Unser Entwicklungsprozess für selbstständige Entwickler und Agenturen",
         );
+  const pageTitle = el("booking-title");
+  pageTitle.textContent = copy && !secret ? copy.title : defaultTitle;
+  if (copy && !secret) el("audience").textContent = copy.intro;
   language.search = "?type=" + type;
-  language.hash = secret;
+  if (!secret && entry.source) language.search += "&source=" + entry.source;
+  language.hash = secret || (entry.check ? "check=" + entry.check : "");
 }
 async function api(action: string, body: object = {}) {
   const res = await fetch("/api/" + action, {
@@ -117,54 +181,43 @@ async function run(fn: () => Promise<void>) {
       else showFeedback(message);
       return;
     }
-    if (!verify.hidden && [403, 410, 429].includes(Number(status))) {
-      showFeedback(
-        status === 410
-          ? expired
-          : status === 429
-            ? t(
-                "Too many requests. Please try again later.",
-                "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
-              )
-            : t(
-                "That code doesn’t match. Enter the latest six-digit code.",
-                "Der Code stimmt nicht. Geben Sie den neuesten sechsstelligen Code ein.",
-              ),
-      );
-      if (status === 403) codeInput.select();
-      return;
-    }
     const message =
-      status === 409
+      status === 410
         ? t(
-            "That time has just become unavailable. Please choose another.",
-            "Dieser Termin ist inzwischen belegt. Bitte wählen Sie einen anderen.",
+            "This link has expired or was already used. Check your inbox for an invitation before booking again.",
+            "Der Link ist abgelaufen oder wurde schon verwendet. Bitte prüfen Sie vor einer neuen Buchung, ob Sie bereits eine Einladung erhalten haben.",
           )
-        : status === 403
+        : status === 409
           ? t(
-              "Please reload this page and try again.",
-              "Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.",
+              "That time has just become unavailable. Please choose another.",
+              "Dieser Termin ist inzwischen belegt. Bitte wählen Sie einen anderen.",
             )
-          : status === 429
+          : status === 403
             ? t(
-                "Too many requests. Try again later.",
-                "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
+                "Please reload this page and try again.",
+                "Bitte laden Sie die Seite neu und versuchen Sie es noch einmal.",
               )
-            : status === 400
+            : status === 429
               ? t(
-                  "Please check your details. Include https:// in the website address.",
-                  "Bitte prüfen Sie Ihre Angaben und geben Sie die Website mit https:// an.",
+                  "Too many requests. Try again later.",
+                  "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
                 )
-              : status === 404
+              : status === 400
                 ? t(
-                    "This booking link is no longer valid.",
-                    "Dieser Buchungslink ist nicht mehr gültig.",
+                    "Please check your details. Include https:// in the website address.",
+                    "Bitte prüfen Sie Ihre Angaben und geben Sie die Website mit https:// an.",
                   )
-                : t(
-                    "Could not verify the booking status. Check your email before retrying.",
-                    "Der Buchungsstatus konnte nicht geprüft werden. Prüfen Sie vor einem erneuten Versuch Ihre E-Mails.",
-                  );
+                : status === 404
+                  ? t(
+                      "This booking link is no longer valid.",
+                      "Dieser Buchungslink ist nicht mehr gültig.",
+                    )
+                  : t(
+                      "Could not verify the booking status. Check your email before retrying.",
+                      "Der Buchungsstatus konnte nicht geprüft werden. Prüfen Sie vor einem erneuten Versuch Ihre E-Mails.",
+                    );
     if (
+      (confirmation && !secret) ||
       !verify.hidden ||
       status === 409 ||
       status === 404 ||
@@ -175,8 +228,6 @@ async function run(fn: () => Promise<void>) {
     el("status").focus();
   } finally {
     working = false;
-    el("confirm").textContent = t("Confirm booking", "Termin bestätigen");
-    verify.removeAttribute("aria-busy");
     buttons.forEach((b) => b.removeAttribute("disabled"));
   }
 }
@@ -195,133 +246,104 @@ async function times() {
     );
     return;
   }
-  select.replaceChildren(
-    new Option(t("Select a time", "Termin auswählen"), ""),
-  );
-  for (const time of slots)
-    select.add(new Option(formatter.format(time), String(time)));
-  el("timezone").textContent =
-    t("Your local time", "Ihre Ortszeit") +
-    " · " +
-    formatter.resolvedOptions().timeZone;
+  const picker = el("times");
+  timePicker(picker, slots);
+  function updateFields() {
+    const waiting = !picker.querySelector("input:checked");
+    const fields = choose.querySelector<HTMLFieldSetElement>("#fields");
+    if (fields) fields.hidden = fields.disabled = waiting;
+    el("submit").hidden = waiting;
+  }
+  picker.onchange = updateFields;
+  updateFields();
   if (secret) {
+    document.getElementById("website-field")?.remove();
     document.getElementById("fields")?.remove();
     el("submit").textContent = t("Confirm new time", "Neuen Termin bestätigen");
   }
   render("choose", t("Choose a time", "Termin wählen"));
 }
-function manage(message: string) {
-  history.replaceState(null, "", "#" + secret);
-  render("manage", t("Your appointment", "Ihr Termin"), message, start);
-}
-async function load() {
-  if (!secret) return times();
-  const info = await api("info", { secret });
+type Details = Parameters<typeof displayAppointment>[0] & { project?: string };
+let appointment: Details;
+function manage(info: Details) {
+  appointment = info;
   start = info.start;
   type = info.type;
   callLanguage = info.callLanguage;
   project.value = info.project ?? "";
-  manage("");
+  history.replaceState(null, "", "#" + secret);
+  render("manage", "");
+  displayAppointment(info);
+}
+async function load() {
+  if (!secret) return times();
+  manage(await api("info", { secret }));
 }
 function confirmed(result: { secret: string; start: number }) {
   secret = result.secret;
-  start = result.start;
-  manage(
-    t(
-      "Confirmed. Your calendar invitation includes the Google Meet link and a link to reschedule or cancel.",
-      "Ihr Termin ist bestätigt. In der Kalendereinladung finden Sie den Google-Meet-Link und einen Link zum Verschieben oder Absagen.",
-    ),
-  );
+  manage({ ...appointment, ...result });
 }
-const codeInput = verify.querySelector("input")!;
-const feedback = el("feedback");
-const expired = t(
-  "This code has expired or can no longer be used. Request a new code below.",
-  "Dieser Code ist abgelaufen oder nicht mehr gültig. Fordern Sie unten einen neuen Code an.",
+setupPreparation(
+  (turns, summarize = false) =>
+    api("prepare", { secret, lang: de ? "de" : "en", turns, summarize }),
+  async (notes) => {
+    await api("share-notes", { secret, notes });
+    appointment.notesShared = true;
+    noteRecipient(appointment.hostName ?? "Michael Vogt", true);
+  },
 );
-let expiryTimer: number | undefined;
+const feedback = el("feedback");
 function showFeedback(message: string) {
   feedback.textContent = message;
   feedback.scrollIntoView({ block: "nearest" });
 }
-async function sendCode() {
+async function sendLink() {
   const fields = Object.fromEntries(new FormData(choose));
-  if (!verify.hidden)
-    showFeedback(t("Sending a new code…", "Neuer Code wird gesendet …"));
-  else
-    el("status").textContent = t("Sending your code…", "Code wird gesendet …");
-  const captcha = await challenge(
-    api,
-    "code",
-    verify.hidden ? el("status") : feedback,
-  );
+  const progress = verify.hidden ? el("status") : feedback;
+  progress.textContent = t("Sending link…", "Link wird gesendet …");
+  const captcha = await challenge(api, "code", progress);
   const response = await api("code", {
     captcha,
     ...fields,
+    ...entry,
+    quick,
     start,
     type,
     lang: de ? "de" : "en",
+    confirmByLink: true,
+    zone: formatter.resolvedOptions().timeZone,
   });
-  id = response.id;
+  markRequest(response.id);
+  if (verify.hidden) rememberContact?.(fields);
   callLanguage = String(fields.callLanguage);
-  verify.reset();
   feedback.textContent = "";
   el("recipient").textContent = t(
-    "Enter the code sent to " + fields.email + ". It expires in 10 minutes.",
-    "Geben Sie den Code aus der E-Mail an " +
+    "Open the email sent to " +
       fields.email +
-      " ein. Er gilt 10 Minuten.",
+      " and click “Confirm appointment” within 10 minutes. The time remains available to others until then.",
+    "Öffnen Sie die E-Mail an " +
+      fields.email +
+      " und klicken Sie innerhalb von 10 Minuten auf „Termin bestätigen“. Bis dahin bleibt die Zeit für andere verfügbar.",
   );
   render("verify", t("Check your email", "E-Mails prüfen"), "", start);
-  codeInput.focus();
-  window.clearTimeout(expiryTimer);
-  expiryTimer = window.setTimeout(() => {
-    if (!verify.hidden && !working) showFeedback(expired);
-  }, 600000);
+  el("status").focus();
 }
 choose.onsubmit = (e) => {
   e.preventDefault();
   run(async () => {
-    start = Number(select.value);
+    start = Number(new FormData(choose).get("start"));
     if (secret) return confirmed(await api("move", { secret, start }));
-    await sendCode();
+    await sendLink();
   });
 };
-verify.onsubmit = (e) => {
-  e.preventDefault();
-  run(async () => {
-    const code = codeInput.value.replace(/\s/g, "");
-    if (!/^[0-9]{6}$/.test(code)) {
-      showFeedback(
-        t(
-          "Enter all six digits from the email.",
-          "Geben Sie alle sechs Ziffern aus der E-Mail ein.",
-        ),
-      );
-      codeInput.focus();
-      return;
-    }
-    const progress = t("Confirming your booking…", "Termin wird bestätigt …");
-    el("confirm").textContent = progress;
-    verify.setAttribute("aria-busy", "true");
-    showFeedback(
-      t(
-        "Checking availability and creating your invitation…",
-        "Verfügbarkeit wird geprüft und die Einladung erstellt …",
-      ),
-    );
-    const result = await api("confirm", { id, code });
-    window.clearTimeout(expiryTimer);
-    confirmed(result);
-    el("status").focus();
-  });
-};
-el("resend").onclick = () => run(sendCode);
-el("back").onclick = () => {
-  window.clearTimeout(expiryTimer);
+el("resend").onclick = () => run(sendLink);
+el("back").onclick = () =>
   render("choose", t("Choose a time", "Termin wählen"));
+el("retry").onclick = () => {
+  if (confirmation && !secret)
+    location.replace(location.pathname + "?type=" + type);
+  else run(load);
 };
-el("retry").onclick = () => run(load);
 el("move").onclick = () => run(times);
 el("cancel").onclick = () =>
   run(async () => {
@@ -332,5 +354,29 @@ el("cancel").onclick = () =>
     secret = "";
     render("", t("Appointment cancelled", "Termin abgesagt"));
   });
-run(load);
+if (confirmation) {
+  const [, id, code] = confirmation;
+  const redeem = async () => {
+    render("", t("Confirming your appointment…", "Termin wird bestätigt …"));
+    const result = await api("confirm", { id, code, confirmByLink: true });
+    confirmed(result);
+  };
+  render(
+    "finish",
+    t("Confirm your appointment", "Termin bestätigen"),
+    t(
+      "Click below to book the time shown in your email.",
+      "Mit einem Klick buchen Sie den Termin aus Ihrer E-Mail.",
+    ),
+  );
+  language.hash = location.hash;
+  el("finish").onclick = () => run(redeem);
+  function whenVisible() {
+    if (document.visibilityState !== "visible") return;
+    document.removeEventListener("visibilitychange", whenVisible);
+    if (requestedHere(id)) void run(redeem);
+  }
+  document.addEventListener("visibilitychange", whenVisible);
+  whenVisible();
+} else run(load);
 export {};

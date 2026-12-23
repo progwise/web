@@ -1,0 +1,41 @@
+---
+interface Props { lang: "de" | "en"; date: "dec1" | "dec24" | "dec28" | "jan2" }
+const { lang, date } = Astro.props;
+const de = lang === "de";
+const regular = date === "dec1" || date === "jan2";
+const closed = de ? "geschlossen" : "closed";
+const hours = regular ? [
+  [de ? "Mo – Sa" : "Mon – Sat", "07:00–19:00"],
+  [de ? "Sonntag" : "Sunday", "08:00–14:00"],
+] : [
+  [de ? "24. Dezember" : "24 December", "07:00–13:00"],
+  [de ? "25. und 26. Dez." : "25–26 December", closed],
+  [de ? "31. Dezember" : "31 December", "07:00–15:00"],
+  [de ? "1. Januar" : "1 January", closed],
+].slice(date === "dec28" ? 2 : 0);
+---
+<div class:list={["schedule", regular ? "regular" : "holiday"]} data-date={date}>
+  <div class="caption">
+    {date === "dec24" && <svg viewBox="0 0 28 36" width="25" aria-hidden="true">
+      <path d="M14 28v8" stroke="#c0663a" stroke-width="4"/>
+      <path fill="#4b5a2a" d="M14 4L4 16h5L2 23h6L0 31h28l-8-8h6l-7-7h5z"/>
+      <path fill="#f2c230" d="M14 0l1.5 4H20l-4 3 1.5 4L14 8l-3.5 3L12 7 8 4h4.5z"/>
+      <circle cx="10" cy="21" r="1.6" fill="#f2c230"/><circle cx="17" cy="26" r="2" fill="#c0663a"/>
+    </svg>}
+    {regular ? (de ? "Öffnungszeiten" : "Opening hours") :
+      date === "dec28" ? (de ? "Zum Jahreswechsel" : "New Year’s hours") :
+      (de ? "Über die Feiertage" : "Holiday hours")}
+  </div>
+  {hours.map(([day, time]) => <div class="row"><span>{day}</span><b class:list={{closed: time === closed}}>{time}</b></div>)}
+</div>
+<style>
+  .schedule {background:#fbf6ec;color:#2b2b2b;margin:auto;width:min(100%,360px);padding:1.15em 1.4em;border-radius:12px;border-top:6px solid #f2c230;font-size:clamp(14px,3cqw,17px)}
+  .caption {display:flex;align-items:center;justify-content:center;gap:8px;font:bold 1.35em Georgia,serif;color:#4b5a2a;margin-bottom:12px;text-align:center}
+  .row {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 4px;line-height:1.75;font-variant-numeric:tabular-nums}
+  b {font-weight:600}
+  .closed {color:#99401e}
+  @container (max-width:390px) {
+    .schedule {padding:1em .75em}
+    .caption {font-size:1.23em}
+  }
+</style>

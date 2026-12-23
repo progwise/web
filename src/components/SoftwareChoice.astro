@@ -1,0 +1,328 @@
+---
+import LegalFooter from "./LegalFooter.astro";
+import { bookingActions } from "../../server/booking-context.mjs";
+import BookingHost from "./BookingHost.astro";
+import { bookingLink } from "./bookingLink";
+import Header from "./Header.astro";
+interface Props { lang: "de" | "en" }
+const { lang } = Astro.props;
+const de = lang === "de";
+const t = (en: string, german: string) => de ? german : en;
+const title = t("AI tools or custom software?", "KI-Tools oder eigene Software?") + " | Progwise";
+const description = t("Five questions help you decide whether to work in ChatGPT or Claude, review changes to AI instructions or develop a dedicated application.",
+  "Fünf Fragen helfen bei der Entscheidung. Reicht ein Projekt in ChatGPT oder Claude? Brauchen Ihre KI-Anweisungen Reviews? Wann lohnt sich eine eigene Anwendung?");
+const questions = [
+  [t("What do you need the solution for?", "Wofür brauchen Sie die Lösung?"), [
+    ["internal", t("We want to make work easier for our team or partners", "Wir wollen unserem Team oder unseren Partnern die Arbeit erleichtern")],
+    ["managed", t("We provide a personal service to each client", "Wir betreuen jeden Kunden persönlich")],
+    ["serve", t("We sell a digital service customers use on their own", "Wir verkaufen einen digitalen Dienst, den Kunden selbst nutzen")],
+  ]],
+  [t("How do people want to work?", "Wie möchten die Nutzer arbeiten?"), [
+    ["dialog", t("Refine the task in conversation with AI", "Im Dialog mit KI ausprobieren, was am besten hilft")],
+    ["report", t("Simply receive a finished report or list", "Einfach einen fertigen Bericht oder eine Liste erhalten")],
+    ["guided", t("Use a dedicated interface that suggests next steps", "In einer eigenen Oberfläche durch die nächsten Schritte geführt werden")],
+  ]],
+  [t("Who can see which data?", "Wer darf welche Daten sehen?"), [
+    ["existing", t("Our existing tools already enforce the right permissions", "Die Zugriffsrechte unserer Tools reichen aus")],
+    ["restricted", t("The solution must enforce new rules for each person or role", "Die Lösung muss den Zugriff je nach Person oder Status selbst regeln")],
+  ]],
+  [t("What if an error goes unnoticed?", "Was passiert, wenn ein Fehler unbemerkt bleibt?"), [
+    ["minor", t("We can correct it at a reasonable cost", "Wir können ihn mit vertretbarem Aufwand korrigieren")],
+    ["serious", t("We could suffer a substantial financial loss", "Uns droht ein erheblicher finanzieller Verlust")],
+  ]],
+  [t("How do you handle changes to the rules?", "Wie sichern Sie Änderungen an den Regeln ab?"), [
+    ["document", t("We document the steps and check the results", "Wir dokumentieren den Ablauf und prüfen die Ergebnisse")],
+    ["audit", t("We need a version history, tests and independent review before approval", "Wir brauchen eine Versionshistorie, Tests und eine unabhängige Prüfung vor der Freigabe")],
+  ]],
+] as const;
+const outcomes = [
+  ["tool", t("Start with an AI project", "Probieren Sie es zuerst im KI-Tool"),
+    t("Try a typical task and an exception. Document the instructions so a colleague can repeat the process.", "Probieren Sie einen typischen Fall und eine Ausnahme aus. Halten Sie die Anweisungen so fest, dass ein Kollege den Ablauf wiederholen kann.")],
+  ["repo", t("Keep the tool and review the instructions", "KI-Tool behalten, Anweisungen absichern"),
+    t("Keep instructions and test cases in a Git repository you control. Test each change, have it reviewed independently and record which approved version is in use.", "Speichern Sie Anweisungen und Testfälle in Ihrem eigenen Git-Repository. Testen Sie jede Änderung, lassen Sie sie unabhängig prüfen und halten Sie fest, welche freigegebene Version im Tool aktiv ist.")],
+  ["build", t("Consider a dedicated application", "Eine eigene Anwendung kann sich lohnen"),
+    t("What would a dedicated application save you each year? Include time saved, losses avoided and potential additional earnings. Compare that benefit with the cost of building, running and maintaining it.", "Was bringt Ihnen eine eigene Anwendung pro Jahr? Schätzen Sie, wie viel Arbeitszeit Sie sparen, welche Schäden Sie vermeiden und was Sie zusätzlich verdienen können. Vergleichen Sie diesen Nutzen mit den Kosten für Entwicklung, Betrieb und Wartung.")],
+];
+const custom = t("Custom software needed", "Eigene Software nötig");
+const examples = [
+  { id: "shop", name: t("Electronics store · Checking product details", "Elektronik-Webshop · Artikel prüfen"),
+    verdict: t("An AI tool may be enough", "Ein KI-Tool kann reichen"),
+    reason: t("Two people run a soldering supplies store. They could use ChatGPT to compare Shopify listings with manufacturers’ specifications. They can check the suggested changes themselves and refine the instructions as they go.", "Zwei Mitarbeiter eines Shops für Löttechnik könnten mit ChatGPT ihre Shopify-Artikel mit den Herstellerangaben abgleichen. Sie können die Vorschläge selbst prüfen und die Anweisungen im Dialog verfeinern."),
+    status: t("Proposed approach only. The work was never carried out.", "Lösungsvorschlag, nicht umgesetzt.") },
+  { id: "shopReview", name: t("Same store · Testing the rules", "Derselbe Webshop · Regeln testen"),
+    verdict: t("AI tool with tests and reviews", "KI-Tool mit Tests und Reviews"),
+    reason: t("ChatGPT should ignore “60W” versus “60 W” but flag “80 W” instead of “60 W”. We keep the instructions and test cases in the store’s Git repository. Each change runs through automated tests and an independent review before approval.", "ChatGPT soll „60W“ und „60 W“ gleich behandeln, aber „80 W“ statt „60 W“ melden. Wir pflegen die Anweisungen und Testfälle im Git-Repository des Shops. Wir testen jede Änderung automatisch und lassen sie vor der Freigabe unabhängig prüfen."),
+    status: t("The team still works in ChatGPT. No custom app required.", "Das Team arbeitet weiter in ChatGPT. Eine eigene Anwendung ist dafür nicht nötig.") },
+  { id: "agency", name: t("Marketing agency", "Marketingagentur"),
+    verdict: custom,
+    reason: t("The agency wanted to sell analyses by subscription. Clients had to be able to run them without assistance. The software must keep each client’s data separate and show how it calculated the results.", "Die Agentur wollte Auswertungen im Abo verkaufen. Kunden sollten sie ohne persönliche Betreuung erstellen können. Die Software muss Kundendaten trennen und jede Berechnung nachvollziehbar machen."),
+    status: t("The planned SaaS product never launched.", "Das geplante SaaS-Produkt kam nicht auf den Markt.") },
+  { id: "partners", name: t("Network marketing in healthcare", "Netzwerkmarketing in der Gesundheitsbranche"),
+    verdict: custom,
+    reason: t("The app must show each of 1,900 partners only their own sales and commissions, without asking AI. A data warehouse would bring together data from legacy systems and a heavily customised Navision installation for the app and fast, reliable management reports.", "Die App muss 1.900 Partnern jeweils nur die eigenen Umsätze und Provisionen zeigen, ohne KI-Dialog. Ein Data Warehouse soll Daten aus Altsystemen und dem stark angepassten Navision für die App und schnelle, verlässliche Berichte der Geschäftsführung bündeln."),
+    status: t("“Just €100 in sales to your next bonus.”", "„Noch 100 Euro Umsatz bis zum nächsten Bonus.“") },
+];
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:image" content={new URL("/progwise.png", Astro.site)} />
+  <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+  <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+  <link rel="alternate" hreflang="en" href={new URL("/software-or-tool/", Astro.site)} />
+  <link rel="alternate" hreflang="de" href={new URL("/de/software-oder-tool/", Astro.site)} />
+  <link rel="icon" href="/favicon.svg" />
+</head>
+<body>
+  <Header lang={lang} />
+  <main id="main">
+    <section class="hero">
+      <div class="pitch">
+        <h1>{t("We make a living building software.", "Wir verdienen Geld mit Softwareentwicklung.")} <em>{t("And sometimes we advise against it.", "Und raten Ihnen manchmal davon ab.")}</em></h1>
+        <p>{t("With ChatGPT, Claude and other AI tools, your team can now automate tasks that used to require a developer. Answer five questions to see if custom software is worth the investment.",
+          "Mit ChatGPT, Claude und anderen KI-Tools kann Ihr Team heute Aufgaben automatisieren, für die Sie früher Entwickler brauchten. Finden Sie mit fünf Fragen heraus, ob sich eigene Software für Sie lohnt.")}</p>
+        <div class="coach">
+          <div class="portrait"><img src="/patricia-winkler-portrait.webp" width="800" height="720" alt="" /></div>
+          <p><a class="training" href="https://aivory.club/#pat" target="_blank" rel="noopener">Patricia Winkler · aivory.club</a><br />
+            {t("In her workshops, Patricia shows your team how to automate everyday tasks with AI tools, using examples from your own work.",
+              "In ihren Trainings und Workshops zeigt Patricia Ihrem Team an eigenen Beispielen, wie es mit KI-Tools alltägliche Aufgaben automatisiert.")}</p>
+        </div>
+        <BookingHost portrait="listening" lang={lang}>
+          <a class="cta" data-booking href={bookingLink(lang, "choice-top")}>{bookingActions["choice-top"][lang]}</a>
+        </BookingHost>
+      </div>
+      <div id="check" aria-label={t("Decision guide","Entscheidungshilfe")} role="region">
+        <div class="top"><strong>{t("5 questions about your workflow", "5 Fragen zu Ihrem Ablauf")}</strong><span id="counter"></span></div>
+        <progress value="1" max={questions.length} aria-label={t("Progress","Fortschritt")}></progress>
+        <p class="origin" hidden></p>
+        {questions.map(([question,answers],index) => (
+          <section class="question" hidden={index!==0}>
+            <h2 tabindex="-1">{question}</h2>
+            <div class="answers">
+              {answers.map(([value,label]) => <button type="button" data-value={value} aria-pressed="false">{label}<span aria-hidden="true">→</span></button>)}
+            </div>
+          </section>
+        ))}
+        <section id="result" hidden>
+          {outcomes.map(([key,heading,tip]) => <div data-outcome={key} hidden>
+            <h2 tabindex="-1">{heading}</h2>
+            <p class="reason"></p>
+            <p>{tip}</p>
+          </div>)}
+          <details>
+            <summary>{t("Review my answers", "Antworten ansehen und ändern")}</summary>
+            {questions.map(([label],i) => <button class="edit" type="button" data-index={i}><span>{label}</span><b></b></button>)}
+          </details>
+          <BookingHost portrait="explaining" lang={lang} compact>
+            <a class="cta" data-booking href={bookingLink(lang, "choice-result")}>{bookingActions["choice-result"][lang]}</a>
+          </BookingHost>
+        </section>
+        <div class="controls">
+          <button type="button" id="back" hidden>← {t("Back","Zurück")}</button>
+          <span id="hint">{t("No email required", "Ohne E-Mail")}</span>
+          <a id="compare" href="#examples">{t("See examples","Beispiele ansehen")} ↓</a>
+          <button type="button" id="reset" hidden>{t("Start over","Neu starten")} ↻</button>
+        </div>
+        <noscript><p>{t("Enable JavaScript for the check or read the examples below.", "Aktivieren Sie JavaScript für den Check oder lesen Sie die Beispiele.")}</p></noscript>
+      </div>
+    </section>
+    <section class="examples" id="examples">
+      <h2>{t("When is an AI tool enough in practice?", "Wann reicht ein KI-Tool in der Praxis?")}</h2>
+      <p>{t("Compare the two store examples. The task stays the same. What changes is how the team checks new AI instructions.", "Beim Webshop bleibt die Aufgabe gleich. Der Unterschied liegt darin, wie das Team neue KI-Anweisungen prüft.")}</p>
+      <div class="cases">
+        {examples.map(({id,name,verdict,reason,status}) => <article>
+          <strong>{verdict}</strong>
+          <h3>{name}</h3>
+          <p>{reason}</p>
+          <small>{status}</small>
+          <button type="button" data-example={id} data-name={name}>{t("Try this example", "Beispiel im Check öffnen")} ↑</button>
+        </article>)}
+      </div>
+    </section>
+    <section class="story">
+      <h2>{t("What would we try first?", "Was würden wir zuerst ausprobieren?")}</h2>
+      <div>
+        <p>{t("Show us a task your team did yesterday. We’ll look at what your current tools can do and where they fall short. If training is enough, we’ll tell you.", "Zeigen Sie uns eine Aufgabe, die Ihr Team gestern erledigt hat. Wir klären, wie weit Sie mit Ihren vorhandenen Tools kommen und wo deren Grenzen liegen. Wenn eine Schulung reicht, sagen wir Ihnen das.")}</p>
+        <p>{t("If custom software is worth the investment, Progwise designs the architecture and sets up automated tests and independent reviews. You control the source code, documentation and AI instructions from day one. You choose who develops the software and decide separately on acceptance and deployment.", "Lohnt sich eine eigene Anwendung, entwirft Progwise die Architektur und richtet automatisierte Tests und unabhängige Reviews ein. Sie kontrollieren von Anfang an Quellcode, Dokumentation und KI-Anweisungen. Sie wählen, wer die Software weiterentwickelt, und entscheiden getrennt über Abnahme und Veröffentlichung.")}</p>
+        <p>{t("The check is a starting point. If you request a booking, your selections help us prepare for the call.", "Der Check gibt eine erste Orientierung. Bei einer Terminanfrage nutzen wir Ihre Auswahl zur Gesprächsvorbereitung.")}</p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <p>{t("Which task would you like to stop doing by hand?", "Welche Aufgabe möchten Sie endlich abgeben?")}</p>
+    <div>{t("Bring one example. We’ll use 20 minutes to identify the smallest useful test.", "Bringen Sie ein Beispiel mit. In 20 Minuten klären wir, was Sie zuerst ausprobieren sollten.")}</div>
+    <BookingHost portrait="relaxed" lang={lang}>
+      <a class="cta" data-booking href={bookingLink(lang, "choice-footer")}>{bookingActions["choice-footer"][lang]}</a>
+    </BookingHost>
+    <a class="language" href={de ? "/software-or-tool/" : "/de/software-oder-tool/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
+    <LegalFooter lang={lang} />
+  </footer>
+</body>
+</html>
+<script>
+  import { assess, examples } from "../../server/choice.mjs";
+
+  const de = document.documentElement.lang === "de";
+  const t = (en: string, german: string) => de ? german : en;
+  const check = document.querySelector<HTMLElement>("#check")!;
+  const questions = [...check.querySelectorAll<HTMLElement>(".question")];
+  const result = check.querySelector<HTMLElement>("#result")!;
+  const back = check.querySelector<HTMLButtonElement>("#back")!;
+  const reset = check.querySelector<HTMLButtonElement>("#reset")!;
+  const origin = check.querySelector<HTMLElement>(".origin")!;
+  const answers: string[] = [];
+  let index = 0;
+  let example = "";
+  let exampleId = "own";
+  let edited = false;
+
+  const reasons: Record<string, string> = {
+    dialog: t("Your team can refine the task and correct mistakes. Even a nightly run can work this way if you can trace the changes.", "Ihr Team kann die Aufgabe selbst verfeinern und Fehler korrigieren. Auch ein nächtlicher Lauf ist so denkbar, wenn Sie die Änderungen nachvollziehen können."),
+    report: t("Try delivering the report automatically. A team member can maintain the instructions so recipients never have to use the AI tool.", "Testen Sie den automatischen Versand. Eine Person im Team pflegt die Anweisungen, die Empfänger bekommen den fertigen Bericht ganz ohne KI-Dialog."),
+    audit: t("You need to know which instructions were tested and approved. That alone doesn’t require a new application.", "Sie müssen wissen, welche Anweisungen getestet und freigegeben wurden. Dafür allein brauchen Sie keine eigene Anwendung."),
+    service: t("Customers need reproducible results without personal support.", "Kunden müssen ohne persönliche Betreuung nachvollziehbare Ergebnisse erhalten."),
+    access: t("The application must enforce access rules for each person.", "Die Anwendung muss für jede Person die Zugriffsrechte durchsetzen."),
+    guided: t("Users need to see the next step without having to ask.", "Nutzer sollen den nächsten Schritt sehen, ohne danach fragen zu müssen."),
+    impact: t("An undetected error could cause serious financial loss.", "Ein unbemerkter Fehler kann erheblichen finanziellen Schaden anrichten."),
+  };
+
+  function display(next: number, focus = true) {
+    index = next;
+    const complete = index === questions.length;
+    const step = Math.min(index+1, questions.length);
+    check.querySelector("progress")!.value = step;
+    check.querySelector("#counter")!.textContent = complete ? t("Your result","Ihre Einschätzung") : step + " / " + questions.length;
+    origin.hidden = !example;
+    origin.textContent = t("Example assumptions · ", "Beispielannahmen · ") + example + (edited ? t(" (edited)", " (angepasst)") : "");
+    back.hidden = !index;
+    reset.hidden = !answers.length;
+    check.querySelector<HTMLElement>("#compare")!.hidden = !!answers.length;
+    check.querySelector<HTMLElement>("#hint")!.hidden = !!answers.length;
+    questions.forEach((question,i) => {
+      question.hidden = i !== index;
+      question.querySelectorAll<HTMLButtonElement>("button").forEach(button =>
+        button.setAttribute("aria-pressed", String(button.dataset.value === answers[i])));
+    });
+    document.querySelectorAll<HTMLAnchorElement>("a[data-booking]").forEach(link => {
+      link.hash = answers.length ? "check=" + [exampleId, ...answers].join(".") : "";
+    });
+    result.hidden = !complete;
+    if (complete) {
+      const {outcome, reasons: keys} = assess(answers);
+      result.querySelectorAll<HTMLElement>("[data-outcome]").forEach(panel => {
+        panel.hidden = panel.dataset.outcome !== outcome;
+        if (!panel.hidden) panel.querySelector(".reason")!.textContent = keys.map(key => reasons[key]).join(" ");
+      });
+      result.querySelector("details")!.open = false;
+      result.querySelectorAll(".edit b").forEach((label,i) => {
+        label.textContent = questions[i].querySelector('[aria-pressed="true"]')!.firstChild!.textContent;
+      });
+    }
+    if (focus) {
+      check.querySelector<HTMLElement>(complete ? "[data-outcome]:not([hidden]) h2" : ".question:not([hidden]) h2")!.focus({preventScroll:true});
+      const box = check.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > innerHeight) check.scrollIntoView({block:"start"});
+    }
+  }
+
+  questions.forEach(question => question.querySelectorAll("button").forEach(button => {
+    button.onclick = () => {
+      if (example && answers[index] !== button.dataset.value) edited = true;
+      answers[index] = button.dataset.value!;
+      display(answers.length === questions.length ? questions.length : index+1);
+    };
+  }));
+  back.onclick = () => display(index-1);
+  reset.onclick = () => {
+    answers.length = 0;
+    example = "";
+    exampleId = "own";
+    edited = false;
+    display(0);
+  };
+  result.querySelectorAll<HTMLButtonElement>(".edit").forEach((button,i) => button.onclick = () => display(i));
+  document.querySelectorAll<HTMLButtonElement>("[data-example]").forEach(button => {
+    button.onclick = () => {
+      example = button.dataset.name!;
+      exampleId = button.dataset.example!;
+      edited = false;
+      answers.splice(0,answers.length,...examples[button.dataset.example as keyof typeof examples]);
+      display(questions.length);
+    };
+  });
+  display(0,false);
+</script>
+<style>
+  .cases {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 4%}
+  .hero {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7%}
+  .hero {align-items:start;padding:clamp(34px,4vw,60px) 0}
+  .training {color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+  .pitch h1 {font-size:clamp(32px,3.1vw,43px);text-wrap:balance}
+  .pitch p {font-size:clamp(19px,1.55vw,22px);line-height:1.46;max-width:45ch;margin:16px 0 20px;text-wrap:pretty}
+  .cta {display:inline-flex;justify-content:center;align-items:center;padding:14px 20px;min-height:48px;background:var(--blue);color:white;border-radius:8px;font-weight:600;line-height:1.3}
+  .cta:hover,button:hover {text-decoration:underline;text-underline-offset:4px}
+  .hero small,article small {display:block;font-size:15px;margin-top:10px}
+  #check {padding:clamp(20px,2.4vw,36px);background:#084aca08;border:1px solid #d5dae0;border-radius:14px;scroll-margin-top:16px}
+  .top,.controls,.answers button,.edit {display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .top {font-size:16px;color:var(--blue)}
+  strong,b {font-weight:600}
+  progress {display:block;width:100%;height:5px;border:none;border-radius:8px;overflow:hidden;background:#e8eaed;accent-color:var(--blue);margin:12px 0 24px}
+  progress::-webkit-progress-bar {background:#e8eaed}
+  progress::-webkit-progress-value {background:var(--blue)}
+  #check h2 {font-size:clamp(24px,2.1vw,32px);line-height:1.15;text-wrap:pretty}
+  #check h2:focus {outline:none}
+  .answers {display:grid;gap:9px;margin:20px 0 10px}
+  button {font:inherit;font-weight:500;cursor:pointer;background:none;color:var(--blue);border:0;padding:0;min-height:44px;text-align:left}
+  .answers button {background:white;color:var(--ink);border:1px solid #d5dae0;width:100%;min-height:58px;border-radius:8px;line-height:1.35;padding:12px 16px}
+  .answers button:hover,.answers button[aria-pressed=true] {border-color:var(--blue);color:var(--blue);text-decoration:none}
+  .answers span {color:var(--blue);font-size:21px}
+  .controls {font-size:15px;min-height:44px}
+  #compare {color:var(--blue);font-weight:500;padding-block:10px}
+  .controls [hidden] {display:none}
+  .origin {font-size:15px;margin-top:0}
+  #result p {font-size:17px;margin:12px 0}
+  #result details {margin:14px 0;font-size:16px}
+  #result summary {min-height:44px;padding-block:8px}
+  .edit {width:100%;border-top:1px solid #d5dae0;font-size:15px;padding-block:10px}
+  .edit span {color:var(--ink);width:45%;flex:none}
+  #result .cta {font-size:16px}
+  .examples {border-top:1px solid;padding-block:clamp(38px,5vw,72px)}
+  .examples > p {max-width:66ch;margin:16px 0 32px;text-wrap:pretty}
+  article {border-top:1px solid #d5dae0;padding-top:20px;display:flex;flex-direction:column;align-items:flex-start}
+  article strong {color:var(--blue)}
+  article h3 {overflow-wrap:anywhere;font-size:clamp(24px,2.1vw,32px);margin:8px 0 16px}
+  article p {margin:0 0 14px;text-wrap:pretty}
+  article small {margin-top:auto}
+  article button {margin-top:8px;font-weight:600}
+  .coach {display:flex;align-items:center;gap:16px;margin-block:20px}
+  .pitch .coach p {margin:0;font-size:18px}
+  .portrait {position:relative;width:clamp(80px,9vw,112px);flex:none;aspect-ratio:1;border-radius:50%;overflow:hidden}
+  .portrait img {width:100%;height:100%;object-fit:cover;transform:translate(31%,6%) scale(2.45)}
+  @media(max-width:540px) {
+    .coach {display:flow-root}
+    .portrait {float:left;margin:0 12px 4px 0}
+    .pitch .coach p {font-size:17px}
+  }
+  @media(max-width:900px) {
+    .hero,.cases {grid-template-columns:1fr;gap:26px}
+    .hero {padding-block:26px}
+    .pitch h1 {font-size:min(8vw,50px)}
+    .pitch p {font-size:18px;margin:14px 0 18px;max-width:58ch}
+  }
+  @media(max-width:600px) {
+    .cta {width:100%;font-size:16px;text-align:center;padding:12px 8px}
+    .hero small {font-size:14px}
+    .top,.controls {font-size:14px;flex-wrap:wrap;gap:4px}
+    #check {padding:16px}
+    .answers button {padding:10px;min-height:54px;font-size:16px}
+    progress {margin:10px 0 16px}
+    .edit {flex-direction:column;align-items:start;gap:2px}
+    .edit span {width:auto}
+  }
+</style>

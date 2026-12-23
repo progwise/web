@@ -8,7 +8,9 @@ case "${1:-}" in
     : "${SECRET_DIR:?absolute directory of owner-only secret files}"
     [[ $SECRET_DIR == /* ]]
     existing=$(docker secret ls --format '{{.Name}}')
-    for field in CLIENT_ID CLIENT_SECRET REFRESH_TOKEN MAILJET_API_KEY MAILJET_SECRET_KEY TURNSTILE_SECRET_KEY; do
+    fields=(CLIENT_ID CLIENT_SECRET REFRESH_TOKEN MAILJET_API_KEY MAILJET_SECRET_KEY TURNSTILE_SECRET_KEY)
+    if [[ ${ADVISOR_ENABLED:-0} == 1 ]]; then fields+=(OPENAI_API_KEY); fi
+    for field in "${fields[@]}"; do
       ref="SECRET_$field"
       name=${!ref:?missing secret reference}
       [[ $name =~ ^[[:alnum:]][[:alnum:]_.-]*$ ]]
@@ -33,8 +35,10 @@ case "${1:-}" in
       fi
       export PROXY_PEER=127.0.0.1
     fi
-    docker stack config -c production.yml >/dev/null
-    docker stack deploy --with-registry-auth -c production.yml progwise-prod ;;
+    stack=(-c production.yml)
+    if [[ ${ADVISOR_ENABLED:-0} == 1 ]]; then stack+=(-c appointment-ai.yml); fi
+    docker stack config "${stack[@]}" >/dev/null
+    docker stack deploy --with-registry-auth "${stack[@]}" progwise-prod ;;
   monitor)
     cd monitor
     docker stack config -c stack.yml >/dev/null
