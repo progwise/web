@@ -16,7 +16,7 @@ test("source totals weight by opens, separate direct bookings and keep repeated 
   assert.equal(data.rate, 0.2);
   assert.equal(data.groups[1].rate, 0.1);
   assert.equal(data.groups[3].rate, null);
-  assert.equal(data.groups.flatMap((g) => g.rows).length, 16);
+  assert.equal(data.groups.flatMap((g) => g.rows).length, 12);
   assert.throws(() => report([{ x: "wrong", y: "invalid" }]));
 });
 test("private dashboard enforces origin, authentication, rate limit and logout", async (t) => {
@@ -93,7 +93,22 @@ test("landing views combine both languages once and distinguish clicks from form
   assert.equal(data.clickRate, 0.2);
   assert.equal(data.groups[1].views, 10);
   assert.equal(data.groups[1].clickRate, 0.3);
-  assert.equal(data.groups[1].rows.find(r => r.id === "wp-demo").clicks, 2);
+  assert.equal(data.groups[1].rows.find((r) => r.id === "wp-demo").clicks, 2);
   assert.equal(data.groups[1].opens, 4);
   assert.equal(data.groups[2].clickRate, null);
+});
+
+test("retired header sources retain historical counts without empty rows", () => {
+  const data = report([
+    { x: "booking-open-wp-header", y: 2 },
+    { x: "booking-confirmed-wp-header", y: 1 },
+  ]);
+  assert.equal(data.rate, 0.5);
+  assert.deepEqual(
+    data.groups
+      .flatMap((g) => g.rows)
+      .filter((row) => row.id.endsWith("-header"))
+      .map((row) => row.id),
+    ["wp-header"],
+  );
 });
