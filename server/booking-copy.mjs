@@ -53,6 +53,16 @@ const topics = {
       "Where does work on your client project get stuck?",
     ],
   ],
+  "wp-result": [
+    ["Ihr kostenloser Website-Check", "Your free website review"],
+    ["Wir schauen uns Ihre Website an und prüfen, wo Ihr Team bei der Pflege Zeit sparen könnte.", "We’ll review your website and look for ways your team could save time on updates."],
+    ["Welche Änderung kostet Sie auf Ihrer Website immer wieder Zeit?", "Which recurring website update takes up your time?"],
+  ],
+  "pforte-result": [
+    ["Ihr offenes Ticket", "Your open ticket"],
+    ["Wir prüfen an Ihrem Ticket, wie Ihr Team die Änderung selbst umsetzen und testen könnte.", "We’ll use your ticket to explore how your team could make and test the change."],
+    ["Welchen Umweg soll Ihre Software Ihrem Team ersparen?", "Which extra step could your software save your team?"],
+  ],
   "wp-demo": [
     ["Ihr kostenloser Website-Check", "Your free website review"],
     [

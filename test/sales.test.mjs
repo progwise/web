@@ -16,7 +16,10 @@ test("source totals weight by opens, separate direct bookings and keep repeated 
   assert.equal(data.rate, 0.2);
   assert.equal(data.groups[1].rate, 0.1);
   assert.equal(data.groups[3].rate, null);
-  assert.equal(data.groups.flatMap((g) => g.rows).length, 12);
+  const rows = data.groups.flatMap((g) => g.rows);
+  assert.equal(rows.length, 14);
+  for (const id of ["wp-result", "pforte-result"])
+    assert.equal(rows.find(row => row.id === id).position, "Ergebnis der Demo");
   assert.throws(() => report([{ x: "wrong", y: "invalid" }]));
 });
 test("private dashboard enforces origin, authentication, rate limit and logout", async (t) => {

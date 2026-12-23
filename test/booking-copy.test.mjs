@@ -112,7 +112,7 @@ test("only website checks promise a review, with and without AI text", () => {
             : "I’ll review your website before our call.";
         assert.equal(
           description.split(promise).length - 1,
-          ["wp-demo", "wp-footer", "wp-header"].includes(source) ? 1 : 0,
+          ["wp-demo", "wp-result", "wp-footer", "wp-header"].includes(source) ? 1 : 0,
         );
       }
     }
@@ -127,7 +127,7 @@ test("website checks link the submitted URL safely in both languages", () => {
       "https://example.org/manage",
     );
   for (const lang of ["de", "en"]) {
-    for (const source of ["wp-demo", "wp-footer"]) {
+    for (const source of ["wp-demo", "wp-result", "wp-footer"]) {
       const description = render(
         source,
         "https://cafe.example.org/menu?a=1&b=2",

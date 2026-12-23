@@ -874,7 +874,7 @@ test("every landing page button selects its topic in the chosen call language", 
         lang: de ? "en" : "de",
         callLanguage,
       });
-      if (["wp-demo", "wp-footer", "wp-header"].includes(source)) {
+      if (["wp-demo", "wp-result", "wp-footer", "wp-header"].includes(source)) {
         assert.equal(
           title,
           form.company +

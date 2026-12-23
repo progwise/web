@@ -1,3 +1,4 @@
+import { demoPlayer } from "./demoPlayer.mjs";
 import { editorMinutes, promptMinutes, approvalMinutes, aiMinutes } from "./lemoniTime";
 
 const root = document.querySelector<HTMLElement>("#lemoni")!;
@@ -18,9 +19,6 @@ const prompt = chat.querySelector<HTMLElement>(".prompt")!;
 const typed = chat.querySelector<HTMLElement>(".typed")!;
 const message = prompt.textContent!;
 const controls = root.querySelector<HTMLElement>(".playback")!;
-const toggle = controls.querySelector<HTMLButtonElement>("#toggle-demo")!;
-const replay = controls.querySelector<HTMLButtonElement>("#replay-demo")!;
-const progress = controls.querySelector("progress")!;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 const editorTime = root.querySelector<HTMLElement>("#editor-time")!;
@@ -101,7 +99,7 @@ let origin = { x: 0, y: 0 };
 let target = next;
 let current = -1;
 const duration = stepTimes.at(-1)!;
-const endPauseMs = 3000;
+
 function animateEditor(time: number) {
   const index = stepTimes.findLastIndex(start => start <= time);
   if (index !== current) {
@@ -179,9 +177,7 @@ function animateChat(time: number, wallTime: number) {
   if (!reply.hidden) dates[time < stepTimes[9] ? 0 : time < stepTimes[10] ? 1 : 2].checked = true;
 }
 
-// Keep both panels in sync while either panel is visible.
-let elapsed = 0, frame = 0, last = 0;
-const visiblePanels = new Set<Element>();
+// Keep both panels in sync while either panel is at least half visible.
 const playbackMs = publishEnd + (duration - deployMs);
 
 // Both clocks follow the same pace, including the pause for automatic review.
@@ -192,63 +188,33 @@ function workTime(ms: number) {
   if (ms < publishEnd) return approvalMs + (deployMs - approvalMs) * (ms - approvalEnd) / (publishEnd - approvalEnd);
   return deployMs + (ms - publishEnd);
 }
-let playing = false;
-function setPlaying(value: boolean) {
-  playing = value;
-  toggle.disabled = reduced.matches && elapsed >= playbackMs;
-  const state = toggle.disabled ? "done" : value ? "pause" : elapsed ? "resume" : "play";
-  toggle.textContent = toggle.dataset[state]!;
-  schedule();
-}
-
-function schedule() {
-  cancelAnimationFrame(frame);
-  last = 0;
-  if (playing && !document.hidden && (visiblePanels.size > 0))
-    frame = requestAnimationFrame(tick);
-}
-
-function tick(now: number) {
-  const delta = last ? Math.min(100, now - last) : 0;
-  last = now;
-  if (elapsed < playbackMs) {
-    const wallTime = Math.min(playbackMs, elapsed + delta);
-    const time = workTime(wallTime);
+showStep(0);
+showStage(0);
+const player = demoPlayer({
+  panels: [editor, chat], controls, duration: playbackMs, reduced, manual,
+  reset() {
+    current = -1;
+    clearTimeout(reviewTimer);
+    reviewTimer = 0;
+  },
+  render(ms: number) {
+    const time = workTime(ms);
     animateEditor(time);
-    animateChat(time, wallTime);
-    progress.value = wallTime / playbackMs;
-  }
-  elapsed += delta;
-  if (elapsed >= playbackMs && reduced.matches) {
-    setPlaying(false);
-  } else if (elapsed >= playbackMs + endPauseMs) {
-    restart();
-  } else if (visiblePanels.size > 0) {
-    frame = requestAnimationFrame(tick);
-  }
-}
-
-function restart() {
-  elapsed = progress.value = 0;
-  current = -1;
-  clearTimeout(reviewTimer);
-  reviewTimer = 0;
-  animateEditor(0);
-  animateChat(0, 0);
-  setPlaying(true);
-}
+    animateChat(time, ms);
+    chat.toggleAttribute("data-finished", ms === playbackMs);
+  },
+});
 
 // Manual interaction takes precedence. Automatic playback never focuses or scrolls.
 function manual() {
-  elapsed = 0;
-  setPlaying(false);
+  player.stop();
+  chat.removeAttribute("data-finished");
   pointer.hidden = chatPointer.hidden = typed.hidden = true;
   for (const button of [send, approve, deploy]) button.classList.remove("press");
   if (stage === 1 && !reviewTimer) startManualReview();
-  progress.value = 0;
 }
-for (const panel of [editor, chat]) {
-  panel.addEventListener("pointerdown", manual);
+for (const panel of [editor, chat.querySelector(".messages")!]) {
+  panel.addEventListener("click", manual, true);
   panel.addEventListener("focusin", manual);
 }
 next.onclick = () => showStep((Number(editor.dataset.step) + 1) % steps.length);
@@ -286,25 +252,7 @@ reply.querySelector<HTMLButtonElement>(".reset")!.onclick = () => {
   showStage(0);
   send.focus();
 };
-toggle.onclick = () => !playing && !elapsed ? restart() : setPlaying(!playing);
-replay.onclick = restart;
+chat.querySelector<HTMLButtonElement>(".again")!.onclick = player.restart;
 root.querySelectorAll<HTMLElement>(".clock").forEach(clock => clock.hidden = false);
-controls.hidden = false;
-const observer = new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    if (entry.isIntersecting) visiblePanels.add(entry.target);
-    else visiblePanels.delete(entry.target);
-  }
-  schedule();
-});
-for (const list of lists) observer.observe(list);
-observer.observe(editor);
-observer.observe(chat);
-document.addEventListener("visibilitychange", schedule);
-reduced.addEventListener("change", () => { if (reduced.matches) manual(); });
-showStep(0);
-showStage(0);
-if (!reduced.matches) animateChat(0, 0);
-setPlaying(!reduced.matches);
 
 export {};

@@ -26,7 +26,7 @@ const stages = [
   [t("Employee", "Mitarbeiter"), t("Try the change", "Änderung ausprobieren"), t("In the preview, I edit Lena’s name on page 3 of the Hamburg list.", "In der Vorschau ändere ich auf Seite 3 der Hamburger Liste den Nachnamen von Lena Berg."), t("Save and return", "Speichern und zurück")],
   [t("Employee", "Mitarbeiter"), t("Check the preview", "Vorschau prüfen"), t("Check the filter, page and highlighted row.", "Stimmen Filter, Seite und markierte Zeile?"), t("Approve", "Freigeben")],
   [t("Authorised employee", "Berechtigter Mitarbeiter"), t("Publish separately", "Separat veröffentlichen"), t("Approved. The team still uses the previous version until you publish.", "Die Freigabe liegt vor. Bis Sie veröffentlichen, arbeitet Ihr Team mit der bisherigen Version."), t("Publish", "Veröffentlichen")],
-  [t("Team", "Team"), t("Change published", "Änderung veröffentlicht"), t("Everyone on the team can now return to the same place in the list.", "Jetzt kann das ganze Team an derselben Stelle in der Liste weiterarbeiten."), ""],
+  [t("Team", "Team"), t("Change published", "Änderung veröffentlicht"), t("After saving, your team now returns to the same row on page 3, with the Hamburg filter and sort order intact.", "Nach dem Speichern landet Ihr Team wieder in derselben Zeile auf Seite 3. Hamburg-Filter und Sortierung bleiben erhalten."), ""],
 ];
 ---
 <!doctype html>
@@ -73,7 +73,7 @@ const stages = [
           <h2>{t("Your employee takes it from here", "So löst Ihr Mitarbeiter das Problem")}</h2>
           <p class="note">{t("Simulation · Planned workflow with AI and verQ", "Simulation · Geplanter Ablauf mit KI und verQ")}</p>
           <div class="player" hidden>
-            <button class="toggle" type="button" data-play={t("Play","Abspielen")} data-pause="Pause">Pause</button>
+            <button class="toggle" type="button" data-play={t("Play","Abspielen")} data-pause="Pause" data-done={t("Done","Fertig")} data-resume={t("Resume","Fortsetzen")}>Pause</button>
             <progress value="0" max="1" aria-label={t("Progress","Fortschritt")}></progress>
             <button class="replay" type="button">↻ {t("Replay","Wiederholen")}</button>
           </div>
@@ -90,6 +90,7 @@ const stages = [
                 <div>Lena Berger <span>✓ {t("Saved", "Gespeichert")}</span></div>
                 <div>Tom Fischer <span>›</span></div>
               </div>}
+              {i === stages.length - 1 && <a class="cta" data-booking href={bookingLink(lang, "pforte-result")}>{bookingActions["pforte-result"][lang]}</a>}
               {button && <button class="advance" type="button">{button} →</button>}
             </div>)}
             <div class="cursor" hidden></div>

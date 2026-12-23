@@ -14,7 +14,10 @@ import LegalFooter from "../../components/LegalFooter.astro";
 <body>
   <Header lang="de" />
   <main id="main">
-    <h1>Vertriebsdashboard</h1>
+    <div class="dashboard-title">
+      <h1>Vertriebsdashboard</h1>
+      <a href="https://umami.progwise.net/" target="_blank" rel="noopener">Umami-Dashboard öffnen</a>
+    </div>
     <p role="status" id="status">Dashboard wird geladen …</p>
     <form hidden id="login" method="post">
       <h2>Mit Umami anmelden</h2>
@@ -46,7 +49,9 @@ import LegalFooter from "../../components/LegalFooter.astro";
 </html>
 <style is:global>
   #main { margin: 3rem auto; min-height:50vh; font-variant-numeric:tabular-nums }
-  #main h1 {font-size:clamp(1.55rem,5vw,2.7rem); margin:0 0 1.4rem}
+  .dashboard-title {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem 1rem;margin-bottom:1.4rem}
+  .dashboard-title a {display:inline-flex;align-items:center;min-height:44px;font-size:.95rem}
+  #main h1 {font-size:clamp(1.55rem,5vw,2.7rem);margin:0}
   #main h2 {font-size:1.3rem; margin:1.8rem 0 1rem}
   #main p {color:#505962;font-size:.88rem;max-width:85ch}
   #main #status:empty {display:none}
