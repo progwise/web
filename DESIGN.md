@@ -31,8 +31,8 @@ Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weigh
 
 ## Navigation and layout
 
-- Use exactly three main navigation links on every page, in this order — Home, Workshops, verQ. Home opens the homepage in the current language, Workshops opens `/workshops/` and verQ opens [verq.dev](https://verq.dev) in a new tab.
-- Keep all three links visible at every width, grouped on the left in a second row on narrow screens. Keep page-specific links within the content. Keep language switching in the footer. The homepage footer points to the two appointment options. Workshop registration uses Luma.
+- Use the sticky shared header. The logo links home. Solutions lists the three problems, followed by Live Workshops, verQ in a new tab, the language switch and a contextual booking action. Workshops link to Luma for registration. Omit redundant booking actions during booking.
+- Keep the header on one row. On mobile, group the navigation links in the menu and keep the language switch and booking action visible. Keep the header stationary during short page transitions. Respect reduced motion.
 - Keep the skip link, visible keyboard focus and at least 44px of vertical tap area for mobile navigation links.
 - Stack section headings above their content on narrow screens. Allow for longer German words. Avoid clipping, horizontal scrolling and overlapping links.
 

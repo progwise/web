@@ -1,0 +1,167 @@
+---
+import LegalFooter from "./LegalFooter.astro";
+import { linkAttributes } from "./linkAttributes.mjs";
+import Header from "./Header.astro";
+import { sessionDay } from "../data/sessionDay";
+import { series, sessions } from "../data/sessions";
+
+interface Props { lang:"en"|"de" }
+const {lang} = Astro.props;
+const de = lang === "de";
+const t=(en:string,german:string)=>de?german:en;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const [topic, question] = t(series.name,"Code, Review, Release mit KI: Wer entscheidet?").split(": ");
+const title = `progwise — ${topic}: ${question}`;
+const description = de ? "Softwareentwicklung mit KI live erleben. Michael Vogt zeigt in 45 Minuten an einer echten Aufgabe, wie aus einer Idee funktionierende Software wird." :
+  "A series of live sessions on building software with AI, from wish to release. Each session shows one step live on a real task, in 45 minutes.";
+
+const day = new Intl.DateTimeFormat(de?"de-DE":"en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+// What the page says about cost follows the sessions: while none has a price
+// the hero says they are free; once one has, each session says its own.
+const allFree = sessions.every((session) => !session.price);
+const today = sessionDay();
+const listed = sessions.map((session) => ({
+  ...session,
+  title: (de && session.titleDe) || session.title,
+  audience: (de && session.audienceDe) || session.audience,
+  past: session.date < today,
+  day: day.format(new Date(`${session.date}T12:00:00Z`)),
+  cost: allFree ? undefined : (session.price ?? t("Free","Kostenlos")),
+  action: session.price ? t(`Book a seat, ${session.price}`,`Platz buchen, ${session.price}`) : t("Register","Anmelden"),
+}));
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content="https://www.progwise.net/series.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="de" href={new URL("/de/workshops/",Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL("/workshops/",Astro.site)} />
+    <link rel="icon" href="/favicon.svg" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <Header lang={lang} />
+    <main id="main">
+      <section class="intro">
+        <h1>{topic}{question && <>: <em>{question}</em></>}</h1>
+        {de ? <>
+          <p>Wie wird aus einer Idee mit KI funktionierende Software? Live am Donnerstag um {series.time}.</p>
+          <p>Michael Vogt zeigt in 45 Minuten einen Entwicklungsschritt an einer echten Aufgabe. Sie nehmen etwas mit, das Sie direkt ausprobieren können.</p>
+          <p>Der Vortrag ist auf Deutsch, Folien und Code sind auf Englisch. {allFree ? "Die Teilnahme ist kostenlos. Die Plätze sind begrenzt." : "Die Plätze sind begrenzt."}</p>
+        </> : <>
+        <p>A series of live sessions on building software with AI, from wish to release. Thursdays at {series.time}.</p>
+        <p>Each session shows one step live on a real task, in 45 minutes, and leaves you with something to use in your own work the same day.</p>
+        <p>The talk is in German. Slides and code are in English.
+          {allFree ? "Sessions are free, and seats are limited." : "Seats are limited."}
+        </p>
+        </>}
+      </section>
+      <section class="story" id="sessions">
+        <div>
+          <h2>{t(series.season,"Staffel 1")}</h2>
+          <p>{t("More sessions follow from 14 January 2027.","Ab dem 14. Januar 2027 folgen weitere Termine.")}
+            <a href={series.calendarUrl} {...linkAttributes(series.calendarUrl, Astro.site)}>{t("Subscribe to the series","Reihe abonnieren")}</a>{t(" to hear when registration opens."," und erfahren, wann die Anmeldung öffnet.")}
+          </p>
+        </div>
+        <ol class="sessions" role="list">
+          {
+            listed.map((session) => (
+              <li>
+                <div class="session-when">
+                  <time datetime={session.date}>{session.day}</time> ·{" "}
+                  {series.time} · {session.audience}
+                  {session.cost && ` · ${session.cost}`}
+                </div>
+                <h3>{session.title}</h3>
+                {session.past ? (
+                  <p>{t("Session ended.","Termin vorbei.")}</p>
+                ) : session.registrationUrl ? (
+                  <a data-upcoming={session.date} href={session.registrationUrl} {...linkAttributes(session.registrationUrl, Astro.site)}>
+                    {session.action}
+                  </a>
+                ) : (
+                  <p data-upcoming={session.date}>{t("Registration opens soon.","Anmeldung in Kürze.")}</p>
+                )}
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+      <section class="story" id="about">
+        <h2>{t("Why this series","Warum diese Reihe?")}</h2>
+        <div>
+          {de ? <>
+            <p>KI schreibt schnell Code. Menschen legen fest, was entstehen soll, prüfen das Ergebnis und entscheiden über die Freigabe.</p>
+            <p>Wir gehen von der Idee über das Ticket und den Pull Request bis zum Review und zur Veröffentlichung. Was ändert sich dabei für Entwickler, Teams und Kunden?</p>
+            <p>Michael Vogt führt durch die Workshops. Er entwickelt seit 43 Jahren Software.</p>
+          </> : <>
+          <p>
+            AI now writes code faster than people do. What stays with us is saying
+            what is wanted, having the result checked, and deciding.
+          </p>
+          <p>
+            The series walks through that process step by step: from a wish to an
+            issue, from an issue to a pull request, through review, to a release.
+            It also looks at the human side: what changes for the people who used
+            to write the code, and for the teams and customers who rely on it.
+          </p>
+          <p>
+            The sessions are run by Michael Vogt, who has been writing software
+            for 43 years.
+          </p></>}
+        </div>
+      </section>
+      <section class="story" id="verq">
+        <h2>{t("What we are building: verQ","So entwickeln wir verQ")}</h2>
+        <div>
+          <p>
+            {de ? "Mit verQ organisieren wir die Zusammenarbeit von Menschen und KI. In den Workshops sehen Sie, wer welche Aufgabe übernimmt, welche Entscheidungen fallen und wie wir Änderungen prüfen und veröffentlichen." : <>verQ organises how people and AI develop software together: what is
+            wanted, who does what, what was decided, what was reviewed and what is
+            delivered. The sessions show this process at work.</>}
+          </p>
+          <p>
+            {t("verQ is in development at progwise.","Progwise entwickelt verQ.")}
+            <a href="https://verq.dev" target="_blank" rel="noopener">verq.dev</a>
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer id="contact">
+      <p>{t("Join a live workshop.","Seien Sie live dabei.")}</p>
+      <a href={series.calendarUrl} {...linkAttributes(series.calendarUrl, Astro.site)}>{t("View workshops on Luma","Workshops auf Luma ansehen")}</a>
+      <LegalFooter lang={lang} />
+    </footer>
+    <script>
+      import { sessionDay } from "../data/sessionDay";
+
+      // The static page may have been built before a session took place.
+      const today = sessionDay();
+      for (const action of document.querySelectorAll<HTMLElement>("[data-upcoming]")) {
+        if (action.dataset.upcoming && action.dataset.upcoming < today) {
+          const status = document.createElement("p");
+          status.textContent = document.documentElement.lang === "de" ? "Termin vorbei." : "Session ended.";
+          action.replaceWith(status);
+        }
+      }
+    </script>
+  </body>
+</html>

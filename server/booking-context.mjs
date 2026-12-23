@@ -1,6 +1,10 @@
 import { assess } from "./choice.mjs";
 
 export const sources = {
+  "home-header": "Startseite · Kopfzeile",
+  "wp-header": "WordPress · Kopfzeile",
+  "pforte-header": "Pforte · Kopfzeile",
+  "choice-header": "Software oder Tool · Kopfzeile",
   "home-top": "Startseite · Kostenlos Potenzial prüfen (oben)",
   "home-company": "Startseite · Kostenlos Potenzial prüfen (unten)",
   "home-developer": "Startseite · Termin für Entwickler und Agenturen",
@@ -16,6 +20,10 @@ export const sources = {
 };
 const websiteCheck = { de: "Meine Website kostenlos prüfen lassen", en: "Get a free website review" };
 export const bookingActions = {
+  "home-header": { de: "Gespräch buchen", en: "Let’s talk" },
+  "wp-header": { de: "Website prüfen lassen", en: "Get a website review" },
+  "pforte-header": { de: "Ticket besprechen", en: "Discuss a ticket" },
+  "choice-header": { de: "Idee besprechen", en: "Discuss an idea" },
   "wp-demo": websiteCheck,
   "wp-intro": { de: "Möglichkeiten für meine Website besprechen", en: "Discuss options for my website" },
   "wp-cost": { de: "Prüfen, ob sich der Wechsel lohnt", en: "See if switching is worth it" },
@@ -27,7 +35,7 @@ export const bookingActions = {
   "choice-footer": { de: "Unnötige Entwicklungskosten vermeiden", en: "Avoid unnecessary development costs" },
 };
 export function isWebsiteCheck(source) {
-  return bookingActions[source] === websiteCheck;
+  return source === "wp-header" || bookingActions[source] === websiteCheck;
 }
 
 const options = [
