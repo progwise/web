@@ -348,6 +348,7 @@ export function bookings({
           answer: redact(answer),
         })),
       });
+      if (summarize && reply.needsContext) return { needsContext: true };
       if (summarize) return { summary: reply.summary };
       return {
         question: reply.question,
@@ -444,7 +445,8 @@ export function bookings({
       const code = byLink ? key() : String(randomInt(100000, 1000000));
       // Reserve verification capacity before spending model tokens.
       claimMail(true);
-      const emailIntro = body.skipAI === "yes" ? undefined : await personalize(data);
+      const emailIntro =
+        body.skipAI === "yes" ? undefined : await personalize(data);
       // A delivered link can be opened before the sender returns.
       run(
         "INSERT INTO requests VALUES(?,?,?,?,0,?)",

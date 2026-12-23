@@ -89,7 +89,12 @@ export function setupPreparation(
   send: (
     turns: Turn[],
     summarize?: boolean,
-  ) => Promise<{ question?: string; ready?: boolean; summary?: string }>,
+  ) => Promise<{
+    question?: string;
+    ready?: boolean;
+    summary?: string;
+    needsContext?: boolean;
+  }>,
   share: (notes: string) => Promise<void>,
 ) {
   const toggle = el("open-chat"),
@@ -189,6 +194,7 @@ export function setupPreparation(
     review.focus({ preventScroll: true });
   }
   dismiss.onclick = closeReview;
+  let manualAt = -1;
   review.onclick = () => showSummary();
   async function showSummary() {
     if (input.value.trim()) {
@@ -202,7 +208,8 @@ export function setupPreparation(
     shareStatus.textContent = "";
     status.textContent = "";
     const notice = el("draft-notice");
-    const needsDraft = summarizedTurns !== turns.length;
+    const manual = manualAt === turns.length;
+    const needsDraft = !manual && summarizedTurns !== turns.length;
     const retain =
       needsDraft &&
       draft.value &&
@@ -221,14 +228,35 @@ export function setupPreparation(
         "Die KI erstellt Ihre Zusammenfassung …",
       );
       try {
-        const { summary } = await send(turns, true);
-        if (!summary?.trim()) throw Error();
-        generated = draft.value = summary;
-        summarizedTurns = turns.length;
-        notice.textContent = t(
-          "Check the AI draft before sharing. Nothing has been sent to the calendar yet.",
-          "Prüfen Sie den KI-Entwurf vor dem Teilen. Er wurde noch nicht im Kalender gespeichert.",
-        );
+        const { summary, needsContext } = await send(turns, true);
+        if (needsContext && turns.length < 17) {
+          manualAt = turns.length;
+          closeReview();
+          review.textContent = t(
+            "Write my own notes",
+            "Eigene Notizen schreiben",
+          );
+          status.textContent = t(
+            "What would you like to discuss with Michael? Please describe a task or question in one sentence, or write your own notes. Nothing has been shared.",
+            "Was möchten Sie mit Michael besprechen? Beschreiben Sie eine Aufgabe oder Frage in einem Satz oder schreiben Sie eigene Notizen. Es wurde nichts geteilt.",
+          );
+          input.scrollIntoView({ block: "nearest" });
+          return;
+        }
+        if (needsContext) {
+          notice.textContent = t(
+            "There is no clear meeting topic yet. You can write your own notes.",
+            "Das Gesprächsthema ist noch unklar. Sie können eigene Notizen schreiben.",
+          );
+        } else {
+          if (!summary?.trim()) throw Error();
+          generated = draft.value = summary;
+          summarizedTurns = turns.length;
+          notice.textContent = t(
+            "Check the AI draft before sharing. Nothing has been sent to the calendar yet.",
+            "Prüfen Sie den KI-Entwurf vor dem Teilen. Er wurde noch nicht im Kalender gespeichert.",
+          );
+        }
       } catch {
         notice.textContent = t(
           "The AI couldn’t create a new draft. You can write your own notes or go back and try again.",
@@ -236,6 +264,11 @@ export function setupPreparation(
         );
       }
       status.textContent = "";
+    } else if (manual) {
+      notice.textContent = t(
+        "Review your notes before sharing.",
+        "Prüfen Sie Ihre Notizen vor dem Teilen.",
+      );
     } else if (retain) {
       notice.textContent = t(
         "Your edits have been kept. New messages are not included.",
