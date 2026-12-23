@@ -1,3 +1,4 @@
+import { sales } from "./sales.mjs";
 import { analytics } from "./analytics.mjs";
 import { advisor } from "./advisor.mjs";
 import { bookingWriter } from "./booking-writer.mjs";
@@ -78,4 +79,11 @@ setInterval(
   () => service.maintain().catch(() => console.error("Maintenance failed")),
   60000,
 );
-website(service, origin, proxy, "dist", stats).listen(8080);
+website(
+  service,
+  origin,
+  proxy,
+  "dist",
+  stats,
+  sales(env.UMAMI_WEBSITE_ID),
+).listen(8080);

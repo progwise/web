@@ -22,12 +22,27 @@ export function proxyConfig(origin, env, resolve = resolve4) {
     }
   };
 }
-export function website(service, origin, proxy = null, root = "dist", stats) {
+export function website(
+  service,
+  origin,
+  proxy = null,
+  root = "dist",
+  stats,
+  sales,
+) {
   const files = sirv(root, { dev: false, extensions: ["html"] });
   return createServer(async (req, res) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
     if (!req.url.startsWith("/api/")) {
+      if (/^\/de\/vertrieb(?:[/?]|$)/.test(req.url)) {
+        res.setHeader("Cache-Control", "private, no-store");
+        res.setHeader("X-Robots-Tag", "noindex, nofollow");
+        res.setHeader(
+          "Content-Security-Policy",
+          "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+        );
+      }
       if (!["GET", "HEAD"].includes(req.method))
         return res.writeHead(405).end();
       // Links to the retired chat lead to the booking form for the same
@@ -95,6 +110,12 @@ export function website(service, origin, proxy = null, root = "dist", stats) {
         reject();
       }
       if (!body || typeof body !== "object" || Array.isArray(body)) reject();
+      if (req.url.startsWith("/api/sales/")) {
+        if (!sales) reject(404);
+        res.setHeader("Cache-Control", "private, no-store");
+        const data = await sales(req.url.slice(11), body, ip, req.headers, res);
+        return res.end(JSON.stringify(data));
+      }
       const result = await service.request(req.url.slice(5), body, ip);
       res.end(JSON.stringify(result));
     } catch (error) {
