@@ -111,20 +111,12 @@ const questions = [
     <BookingHost portrait="relaxed" lang={lang}>
       <a class="cta" data-booking href={bookingLink(lang, "wp-footer")}>{bookingActions["wp-footer"][lang]}</a>
     </BookingHost>
-    <a class="language" href={t("/de/wordpress/", "/wordpress/")} lang={t("de","en")}>{t("Deutsch","English")}</a>
     <LegalFooter lang={lang} />
   </footer>
   <BookingClicks />
 </body>
 </html>
 <style>
-  @media(min-width:901px) and (max-height:800px) {
-    body > :global(header) {padding-block:16px}
-  }
-  @media(max-width:900px) {
-    body > :global(header) {padding-block:2px;row-gap:0}
-    body > :global(header nav) {width:auto;gap:12px}
-  }
   .lead {border-top:1px solid;display:grid;grid-template-columns:1.04fr 1fr;gap:6%;align-items:center;padding:clamp(44px,6vw,86px) 0}
   .lead > div {min-width:0}
   .eyebrow {font-size:16px;font-weight:500;margin-bottom:22px;text-wrap:pretty}

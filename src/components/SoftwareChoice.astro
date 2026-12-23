@@ -161,13 +161,13 @@ const examples = [
     <BookingHost portrait="relaxed" lang={lang}>
       <a class="cta" data-booking href={bookingLink(lang, "choice-footer")}>{bookingActions["choice-footer"][lang]}</a>
     </BookingHost>
-    <a class="language" href={de ? "/software-or-tool/" : "/de/software-oder-tool/"} lang={de ? "en" : "de"}>{t("Deutsch","English")}</a>
     <LegalFooter lang={lang} />
   </footer>
   <BookingClicks />
 </body>
 </html>
 <script>
+  import { bookingContext } from "../../server/booking-context.mjs";
   import { assess, examples } from "../../server/choice.mjs";
 
   const de = document.documentElement.lang === "de";
@@ -211,7 +211,7 @@ const examples = [
       question.querySelectorAll<HTMLButtonElement>("button").forEach(button =>
         button.setAttribute("aria-pressed", String(button.dataset.value === answers[i])));
     });
-    document.querySelectorAll<HTMLAnchorElement>("a[data-booking]").forEach(link => {
+    document.querySelectorAll<HTMLAnchorElement>("a[data-booking], #language").forEach(link => {
       link.hash = answers.length ? "check=" + [exampleId, ...answers].join(".") : "";
     });
     result.hidden = !complete;
@@ -229,7 +229,7 @@ const examples = [
     if (focus) {
       check.querySelector<HTMLElement>(complete ? "[data-outcome]:not([hidden]) h2" : ".question:not([hidden]) h2")!.focus({preventScroll:true});
       const box = check.getBoundingClientRect();
-      if (box.top < 0 || box.bottom > innerHeight) check.scrollIntoView({block:"start"});
+      if (box.top < 76 || box.bottom > innerHeight) check.scrollIntoView({block:"start"});
     }
   }
 
@@ -258,7 +258,20 @@ const examples = [
       display(questions.length);
     };
   });
-  display(0,false);
+  // Only restore validated choice codes. Never copy other fragments into links.
+  if (location.hash.startsWith("#check=")) {
+    const saved = bookingContext("choice-header", location.hash.slice(7)).check;
+    if (saved) {
+      const [id, ...values] = saved.split(".");
+      answers.push(...values);
+      exampleId = id;
+      if (id !== "own") {
+        example = document.querySelector<HTMLElement>(`[data-example="${id}"]`)?.dataset.name ?? "";
+        edited = values.join(".") !== examples[id as keyof typeof examples].join(".");
+      }
+    }
+  }
+  display(answers.length,false);
 </script>
 <style>
   .cases {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 4%}

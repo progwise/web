@@ -3,6 +3,26 @@ import { assess } from "./choice.mjs";
 
 // Title, purpose of the call and the visitor's editable question.
 const topics = {
+  "home-header": [
+    ["Ihr Vorhaben", "Your project"],
+    ["Wir klären, wie Ihr Team mit KI die nächste Idee umsetzen kann.", "We’ll explore how your team can use AI to put its next idea into practice."],
+    ["Was möchten Sie mit Ihrem Team erreichen?", "What would you like your team to achieve?"],
+  ],
+  "wp-header": [
+    ["Ihr kostenloser Website-Check", "Your free website review"],
+    ["Wir besprechen, welche Änderungen Ihr Team künftig selbst übernehmen könnte.", "Let’s discuss which website updates your team could handle directly."],
+    ["Wo kostet die Pflege Ihrer Website besonders viel Zeit?", "Which website updates take up the most time?"],
+  ],
+  "pforte-header": [
+    ["Ihr Ticket", "Your ticket"],
+    ["Wir prüfen an einem konkreten Ticket, was Ihr Team selbst umsetzen kann und welche Prüfungen es braucht.", "We’ll use a real ticket to identify what your team can implement and which checks it needs."],
+    ["Welche Änderung wartet gerade auf die Umsetzung?", "Which change is waiting to be implemented?"],
+  ],
+  "choice-header": [
+    ["KI-Tool oder eigene Software?", "AI tool or custom software?"],
+    ["Wir prüfen, ob ein KI-Tool für Ihre Idee ausreicht oder sich eigene Software lohnt.", "We’ll assess whether an AI tool can handle your idea or custom software is worth the investment."],
+    ["Was soll Ihre Lösung im Alltag leisten?", "What should your solution do day to day?"],
+  ],
   "home-top": [
     ["Potenzial für Ihr Team", "Your team’s potential"],
     [

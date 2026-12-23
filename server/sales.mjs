@@ -49,8 +49,9 @@ export function report(metrics, paths = []) {
     pages.get(page).push({
       id,
       button: bookingActions[id]?.de ?? home[id],
-      position:
-        id === "home-top"
+      position: id.endsWith("-header")
+        ? position
+        : id === "home-top"
           ? "Oben"
           : id.startsWith("home-")
             ? "Unten"

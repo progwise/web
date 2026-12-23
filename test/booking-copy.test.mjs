@@ -112,7 +112,7 @@ test("only website checks promise a review, with and without AI text", () => {
             : "I’ll review your website before our call.";
         assert.equal(
           description.split(promise).length - 1,
-          ["wp-demo", "wp-footer"].includes(source) ? 1 : 0,
+          ["wp-demo", "wp-footer", "wp-header"].includes(source) ? 1 : 0,
         );
       }
     }

@@ -1,22 +1,67 @@
 ---
 import "../styles/global.css";
-interface Props {
-  lang: "de" | "en";
-}
+import { bookingLink } from "./bookingLink";
+import { bookingActions } from "../../server/booking-context.mjs";
+import { series } from "../data/sessions";
+import { linkAttributes } from "./linkAttributes.mjs";
+interface Props { lang: "de" | "en" }
 const { lang } = Astro.props;
 const de = lang === "de";
-const home = de ? "/de/" : "/";
+const pages = {
+  home: { de:"/de/", en:"/" },
+  wp: { de:"/de/wordpress/", en:"/wordpress/" },
+  pforte: { de:"/de/pforte/", en:"/pforte/" },
+  choice: { de:"/de/software-oder-tool/", en:"/software-or-tool/" },
+  workshops: { de:"/de/workshops/", en:"/workshops/" },
+  book: { de:"/de/book/", en:"/book/" },
+  privacy: { de:"/de/datenschutz/", en:"/privacy/" },
+  legal: { de:"/de/impressum/", en:"/legal-notice/" },
+};
+const path = Astro.url.pathname.replace(/\/?$/, "/");
+const page = Object.values(pages).find(pair => pair[lang] === path);
+const solutions = [
+  [pages.wp, de ? "Website selbst ändern" : "Update your website"],
+  [pages.pforte, de ? "Software selbst weiterentwickeln" : "Improve your own software"],
+  [pages.choice, de ? "KI-Tool oder eigene Software?" : "AI tool or custom software?"],
+] as const;
+const source = page === pages.home ? "home-header" : page === pages.wp ? "wp-header" :
+  page === pages.choice ? "choice-header" : page === pages.pforte ? "pforte-header" : undefined;
+const workshop = page === pages.workshops;
+const href = source ? bookingLink(lang,source) : workshop ? series.calendarUrl : pages.home[lang]+"#appointments";
+const action = source ? bookingActions[source][lang] : workshop ? (de ? "Termine auf Luma" : "Dates on Luma") : (de ? "Gespräch buchen" : "Let’s talk");
 ---
 <a class="skip" href="#main">{de ? "Zum Inhalt" : "Skip to content"}</a>
-<header>
-  <a class="brand" href={home} aria-label={de ? "Progwise Startseite" : "Progwise home"}>
+<header class="site-header">
+  <a class="brand" href={pages.home[lang]} aria-label={de ? "Progwise Startseite" : "Progwise home"}>
     <img src="/planet-progwise.svg" width="28" height="29" alt="" />progwise
   </a>
   <nav aria-label={de ? "Hauptnavigation" : "Main navigation"}>
-    <a href={home} aria-current={Astro.url.pathname === home ? "page" : undefined}>Home</a>
-    {Astro.url.pathname === home
-      ? <a href="#appointments">{de ? "Erstgespräch" : "Free call"}</a>
-      : <a href="/workshops/" aria-current={Astro.url.pathname === "/workshops/" ? "page" : undefined} lang="en">Workshops</a>}
-    {Astro.url.pathname !== home && <a href="https://verq.dev" target="_blank" rel="noopener">verQ</a>}
+    <details class="solutions">
+      <summary>
+        <span class="wide">{de ? "Lösungen" : "Solutions"}</span>
+        <span class="compact">{de ? "Menü" : "Menu"}</span>
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </summary>
+      <div class="panel">
+        <strong class="compact">{de ? "Lösungen" : "Solutions"}</strong>
+        {solutions.map(([pair,label]) => <a href={pair[lang]} aria-current={page === pair ? "page" : undefined}>{label}</a>)}
+        <div class="compact extra">
+          <a href={pages.workshops[lang]} aria-current={workshop ? "page" : undefined}>Live Workshops</a>
+          <a href="https://verq.dev" target="_blank" rel="noopener">verQ</a>
+        </div>
+      </div>
+    </details>
+    <a class="wide" href={pages.workshops[lang]} aria-current={workshop ? "page" : undefined}>Live Workshops</a>
+    <a class="wide" href="https://verq.dev" target="_blank" rel="noopener">verQ</a>
+    {page && <div class="languages">
+      {(["de","en"] as const).map(code => code === lang
+        ? <span aria-current="true" lang={code}>{code.toUpperCase()}</span>
+        : <a id="language" lang={code} hreflang={code} aria-label={code === "de" ? "Deutsch" : "English"} href={page[code]}>{code.toUpperCase()}</a>)}
+    </div>}
+    {page && page !== pages.book && <a class="nav-cta" href={href} data-booking={source ? "" : undefined} {...linkAttributes(href,Astro.site)}>
+      <span class="wide">{action}</span>
+      <span class="compact">{workshop ? "Luma" : de ? "Termin" : "Book"}</span>
+    </a>}
   </nav>
 </header>
+<script is:inline src="/navigation-v1.js" defer></script>
