@@ -1,6 +1,7 @@
 ---
 import { solutionLabels } from "../data/solutions";
 import { bookingActions } from "../../server/booking-context.mjs";
+import { bookingLink } from "./bookingLink";
 import BookingHost from "./BookingHost.astro";
 import { linkAttributes } from "./linkAttributes.mjs";
 import { editorMinutes, promptMinutes, approvalMinutes, deploymentMinutes, aiMinutes } from "./lemoniTime";
@@ -67,7 +68,7 @@ const previewDays = [
   <div class="playback" hidden>
     <button id="toggle-demo" type="button" data-done={t("Done","Fertig")} data-play={t("Play","Abspielen")} data-resume={t("Resume","Fortsetzen")} data-pause={t("Pause","Pause")}></button>
     <progress max="1" value="0" aria-label={t("Demo progress","Fortschritt der Demo")}></progress>
-    <button id="replay-demo" type="button">↻ {t("Replay","Wiederholen")}</button>
+    <button id="replay-demo" class="replay" type="button">↻ {t("Replay","Wiederholen")}</button>
   </div>
   <div class="comparison">
     <div>
@@ -131,6 +132,12 @@ const previewDays = [
       </div>
       <div class="window chat">
         <div class="toolbar"><span>Kafeneio Lemoni</span><span>{t("Website change","Website ändern")}</span></div>
+        <div class="demo-result">
+          <strong>{t(`${total - aiMinutes} minutes saved in this example`, `${total - aiMinutes} Minuten gespart im Beispiel`)}</strong>
+          <span>{t(`Estimated time: ${aiMinutes} instead of ${total} minutes`, `Geschätzter Aufwand: ${aiMinutes} statt ${total} Minuten`)}</span>
+          <a data-booking href={bookingLink(lang, "wp-result")}>{bookingActions["wp-result"][lang]}</a>
+          <button type="button" class="again">↻ {t("Watch again","Nochmal ansehen")}</button>
+        </div>
         <div class="messages">
           <blockquote><span class="prompt">{t(
             "From 10 Dec, show our hours in café colours with a tree icon. Dec 24, 7 am–1 pm. Dec 31, 7 am–3 pm. Closed Dec 25–26 and Jan 1. Hide past dates.",
@@ -385,8 +392,13 @@ const previewDays = [
   .booking {margin-top:10px;padding:12px 16px;background:#084aca0b;border-radius:12px;font-size:15px;line-height:1.35}
   .booking strong {font-size:clamp(18px,1.55vw,22px);letter-spacing:-.02em}
   .booking p {margin:3px 0 10px}
-  .booking a {display:inline-flex;align-items:center;justify-content:center;gap:14px;background:var(--blue);color:white;padding:9px 16px;border-radius:8px;font-size:16px;font-weight:600;text-decoration:none}
-  .booking a:hover {text-decoration:underline;text-underline-offset:4px}
+  .demo-result,.chat[data-finished] :is(.messages,.toolbar) {display:none}
+  .chat[data-finished] .demo-result {display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;flex:1;padding:6px;overflow:auto}
+  .demo-result strong {font-size:clamp(17px,5cqw,24px);line-height:1.15;color:#08743c}
+  .demo-result span {font-size:14px}
+  .demo-result .again {color:var(--blue);min-height:44px}
+  .demo-result a,.booking a {display:inline-flex;align-items:center;justify-content:center;gap:14px;background:var(--blue);color:white;padding:9px 16px;border-radius:8px;font-size:16px;font-weight:600;text-decoration:none}
+  .demo-result a:hover,.booking a:hover {text-decoration:underline;text-underline-offset:4px}
   .expand {display:none}
   .checklists li:has(:checked) label {color:#08743c}
   .checklists h3 {align-items:center;gap:6px;line-height:1.3;font-size:16px;margin-bottom:4px}
@@ -468,7 +480,7 @@ const previewDays = [
     .checklists > div:last-child :is(h3,ol) {order:3}
     .booking {order:-1;background:transparent;padding:0;margin:6px 0 2px}
     .booking p,.booking strong {display:none}
-    .booking a {width:100%;font-size:15px;padding-inline:6px;gap:6px}
+    .demo-result a,.booking a {width:100%;font-size:15px;padding-inline:6px;gap:6px}
     .playback:not([hidden]) {gap:8px;margin:0;border:0}
     .playback button {font-size:14px;min-height:32px}
     h1 {font-size:clamp(19px,6vw,32px);text-wrap:balance}
