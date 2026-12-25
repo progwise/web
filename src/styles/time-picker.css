@@ -19,7 +19,7 @@
   gap: 10px;
 }
 .time-days > div {
-  border: 1px solid #e8eaed;
+  border: 1px solid var(--divider);
   border-radius: 6px;
   padding: 10px;
   display: grid;
@@ -139,7 +139,7 @@
   gap: 0 16px;
   padding: 10px 0;
   margin-top: 12px;
-  border-block: 1px solid #e8eaed;
+  border-block: 1px solid var(--divider);
   scroll-margin-block-start: 24px;
 }
 .time-summary time {

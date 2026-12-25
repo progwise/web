@@ -254,13 +254,13 @@ const previewDays = [
     .heading .clock {font-size:12px}
   }
   .mode {display:inline;margin-left:10px;font-size:14px}
-  .window {margin-top:8px;border:1px solid #d5dae0;border-radius:14px;overflow:hidden;font-size:16px;container-type:inline-size}
+  .window {margin-top:8px;border:1px solid var(--divider);border-radius:14px;overflow:hidden;font-size:16px;container-type:inline-size}
   .toolbar,.buttons,.swatches {display:flex;align-items:center;justify-content:space-between;gap:8px}
   .toolbar {padding:12px 16px;font-weight:500;font-size:14px;background:var(--ink);color:white}
-  .workspace {display:flex;background:#f4f5f7}
+  .workspace {display:flex;background:var(--surface)}
   .panel {flex:0 0 28%;padding:8px;text-align:center;background:white;font-size:13px}
   strong,b {font-weight:600}
-  .panel .widget {display:block;margin:5px auto;padding:2px;border:1px solid #d5dae0;border-radius:5px}
+  .panel .widget {display:block;margin:5px auto;padding:2px;border:1px solid var(--divider);border-radius:5px}
   .panel button {color:var(--ink);font:inherit;width:100%}
   .panel button:disabled {opacity:1}
   .panel button:enabled {color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
@@ -300,7 +300,7 @@ const previewDays = [
   .chat .toolbar {background:var(--blue)}
   .messages:has(#reply[hidden]) {justify-content:center}
   .messages {display:flex;flex-direction:column;gap:8px}
-  blockquote {margin:0 0 0 4%;background:#084aca0b;padding:12px 16px;border-radius:18px 18px 2px 18px;font-size:16px;line-height:1.45;display:grid}
+  blockquote {margin:0 0 0 4%;background:var(--surface);padding:12px 16px;border-radius:18px 18px 2px 18px;font-size:16px;line-height:1.45;display:grid}
   #send-example,.reset {align-self:flex-end}
   #send-example span {margin-left:10px}
   #reply b {color:var(--blue);margin-right:6px}
@@ -308,14 +308,14 @@ const previewDays = [
   legend {font-size:14px;margin-bottom:6px}
   label {flex:1;position:relative}
   fieldset input {position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-  label span {display:grid;place-items:center;min-height:44px;border-radius:6px;border:1px solid #d5dae0}
+  label span {display:grid;place-items:center;min-height:44px;border-radius:6px;border:1px solid var(--divider)}
   input:checked + span {background:var(--blue);color:white}
   input:focus-visible + span {outline:3px solid var(--blue);outline-offset:2px}
   .preview {background:#4b5a2a;padding:14px;border-radius:8px}
   #reply:not(:has([value="dec24"]:checked)) :global([data-date="dec24"]),
   #reply:not(:has([value="dec28"]:checked)) :global([data-date="dec28"]),
   #reply:not(:has([value="jan2"]:checked)) :global([data-date="jan2"]) {display:none}
-  .result {border-top:1px solid #e8eaed;padding-top:24px}
+  .result {border-top:1px solid var(--divider);padding-top:24px}
   .result p {font-size:1.12em;font-weight:500;max-width:68ch;letter-spacing:-.02em}
   details { margin-top: 20px }
   summary { min-height: 44px; padding-block:8px }
@@ -341,12 +341,12 @@ const previewDays = [
     label span {font-size:14px}
   }
   #lemoni {overflow-anchor:none}
-  .playback:not([hidden]) {display:flex;align-items:center;gap:16px;position:sticky;top:0;background:white;z-index:2;padding:0;margin-top:4px;border-bottom:1px solid #e8eaed}
+  .playback:not([hidden]) {display:flex;align-items:center;gap:16px;position:sticky;top:0;background:white;z-index:2;padding:0;margin-top:4px;border-bottom:1px solid var(--divider)}
   .playback button {font-size:16px;font-weight:600;white-space:nowrap}
   #toggle-demo {min-width:5.5em;text-align:left}
   #toggle-demo:disabled {cursor:default;opacity:1}
-  progress {width:100%;min-width:12px;flex:1;height:5px;border:none;border-radius:4px;overflow:hidden;accent-color:var(--blue);background:#e8eaed}
-  progress::-webkit-progress-bar {background:#e8eaed}
+  progress {width:100%;min-width:12px;flex:1;height:5px;border:none;border-radius:4px;overflow:hidden;accent-color:var(--blue);background:var(--divider)}
+  progress::-webkit-progress-bar {background:var(--divider)}
   progress::-webkit-progress-value {background:var(--blue)}
   progress::-moz-progress-bar {background:var(--blue)}
   .window {position:relative;scroll-margin-top:70px}
@@ -363,7 +363,7 @@ const previewDays = [
   .prompt,.typed {grid-area:1/1}
   .prompt:has(+ .typed:not([hidden])) {opacity:0}
   .typed::after {content:"";border-right:2px solid var(--blue)}
-  #send-example.press {transform:scale(.96);box-shadow:0 0 0 5px #084aca22}
+  #send-example.press {transform:scale(.96);box-shadow:0 0 0 5px #005bff22}
   #reply .preview {min-height:158px;display:grid;align-items:center}
   #reply p {font-size:15px}
   .hours :global(.schedule), .preview :global(.schedule) {font-size:14px;padding:8px 12px}
@@ -376,7 +376,7 @@ const previewDays = [
   .checklists h3 span {font-variant-numeric:tabular-nums;color:var(--blue)}
   .checklists ol {list-style:none;padding:0;margin:0}
   .checklists label {display:flex;align-items:baseline;gap:10px;font-size:16px;line-height:1.4;padding:4px 0}
-  .checklists input {width:17px;height:17px;flex:none;margin:0;align-self:center;appearance:none;border:1.5px solid #87909a;border-radius:4px;opacity:1}
+  .checklists input {width:17px;height:17px;flex:none;margin:0;align-self:center;appearance:none;border:1.5px solid #75808e;border-radius:4px;opacity:1}
   .checklists input:checked {background:#08743c;border-color:#08743c}
   .checklists input:checked::after {content:"";display:block;width:5px;height:9px;border:solid white;border-width:0 2px 2px 0;transform:translate(4px,1px) rotate(45deg)}
   .checklists li[aria-current] {color:var(--blue)}
@@ -389,7 +389,7 @@ const previewDays = [
   .checklists li {padding:0;display:flex;justify-content:space-between;align-items:center;gap:12px}
   .checklists li span {font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
   .checklists li:has(:checked) span {color:#08743c}
-  .booking {margin-top:10px;padding:12px 16px;background:#084aca0b;border-radius:12px;font-size:15px;line-height:1.35}
+  .booking {margin-top:10px;padding:12px 16px;background:var(--surface);border-radius:12px;font-size:15px;line-height:1.35}
   .booking strong {font-size:clamp(18px,1.55vw,22px);letter-spacing:-.02em}
   .booking p {margin:3px 0 10px}
   .demo-result,.chat[data-finished] :is(.messages,.toolbar) {display:none}
@@ -443,7 +443,7 @@ const previewDays = [
   .release {display:flex;justify-content:space-between;align-items:center;margin-top:4px}
   .release .reset {margin-left:auto}
   .status {min-height:24px;line-height:1.25}
-  .action.press {transform:scale(.96);box-shadow:0 0 0 5px #084aca22}
+  .action.press {transform:scale(.96);box-shadow:0 0 0 5px #005bff22}
   @media(min-width:951px) {
     #lemoni {display:grid;grid-template-columns:1fr 1fr;column-gap:3%;align-items:center}
     .comparison,.checklists {grid-column:1/-1}

@@ -20,7 +20,12 @@
 }
 
 :root {
-  --blue: #084aca;
+  --blue: #005bff;
+  --blue-hover: #0046d6;
+  --blue-active: #0036ac;
+  --surface: #f7f8fa;
+  --divider: #d4dae1;
+  --muted: #525e6c;
   --ink: #24292f;
   background: #fff;
   color: var(--ink);
@@ -36,7 +41,7 @@ html { scroll-padding-top: 76px }
   z-index: 100;
   height: 64px;
   background: white;
-  border-bottom: 1px solid #e8eaed;
+  border-bottom: 1px solid var(--divider);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -73,12 +78,12 @@ html { scroll-padding-top: 76px }
 .site-header .panel {
   position:absolute; top:calc(100% + 6px); left:-16px;
   background:white; padding:8px; width:min(320px,90vw);
-  border:1px solid #e8eaed; border-radius:12px;
+  border:1px solid var(--divider); border-radius:12px;
   box-shadow:0 12px 32px #24292f1c;
   max-height:calc(100dvh - 76px);overflow:auto;
 }
 .site-header .panel a { padding:8px 12px;border-radius:6px }
-.site-header .panel a:is(:hover,:focus-visible) { background:#f2f6ff;text-decoration:none;color:var(--blue) }
+.site-header .panel a:is(:hover,:focus-visible) { background:var(--surface);text-decoration:none;color:var(--blue) }
 .site-header .languages { gap:8px;font-size:14px }
 .site-header .languages > span { color:var(--blue);font-weight:600 }
 .site-header .languages > :first-child::after { content:"·";margin-left:8px;color:var(--ink) }
@@ -91,7 +96,7 @@ html { scroll-padding-top: 76px }
   .site-header .wide {display:none}
   .site-header .compact {display:block}
   .site-header strong {font-size:13px;color:var(--blue);padding:8px 12px 0}
-  .site-header .extra {border-top:1px solid #e8eaed}
+  .site-header .extra {border-top:1px solid var(--divider)}
 }
 @media(max-width:460px) {
   .site-header nav {gap:14px}
@@ -251,3 +256,9 @@ footer small { display: block; margin-top: 60px; font: 14px ui-monospace,monospa
   accent-color:var(--blue);
 }
 #main .remember-contact + button[hidden] {display:none}
+
+/* Filled actions inherit the matching interaction colour through --blue. */
+:is(a, button):is(.primary, .cta, .advance, .action):hover,
+:is(.booking, .demo-result) a:hover, button[type="submit"]:hover { --blue: var(--blue-hover) }
+:is(a, button):is(.primary, .cta, .advance, .action):active,
+:is(.booking, .demo-result) a:active, button[type="submit"]:active { --blue: var(--blue-active) }

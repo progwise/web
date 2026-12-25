@@ -111,19 +111,19 @@ const questions = [
           <h2>{t("Show me what’s slowing your team down.", "Zeigen Sie mir, was Ihr Team ausbremst.")}</h2>
           <p>{t("Bring a screenshot or an open ticket. Together we’ll look at what your team can do with AI and where I can help with development.",
             "Ein Screenshot oder ein offenes Ticket genügt. Gemeinsam schauen wir, was Ihr Team mit KI selbst lösen kann und wo ich bei der Entwicklung helfen kann.")}</p>
-          <p class="signature"><strong>Michael Vogt</strong> · {t("Founder of Progwise", "Gründer von Progwise")}</p>
+          <p class="signature"><strong>Michael Vogt</strong> · {t("Founder of Progwise", "Gründer von Progwise")} · Remote</p>
         </div>
       </div>
       <div>
         <details>
           <summary>{t("How do I stay independent?", "Wie bleibe ich unabhängig?")}</summary>
-          <p>{t("From day one, your Git repository holds the source code, history, tests, documentation and AI instructions. You control access, infrastructure and data exports. You choose who runs and develops your software.",
-            "Quellcode, Änderungshistorie, Tests, Dokumentation und KI-Anweisungen liegen von Anfang an in Ihrem Git-Repository. Sie kontrollieren Zugänge, Infrastruktur und Datenexporte. Sie entscheiden, wer Ihre Software betreibt und weiterentwickelt.")}</p>
+          <p>{t("From day one, your Git repository holds the source code, history, tests, documentation and AI instructions. You choose where to host it, for example on GitHub or Forgejo. You control access, infrastructure and data exports. You choose who runs and develops your software.",
+            "Quellcode, Änderungshistorie, Tests, Dokumentation und KI-Anweisungen liegen von Anfang an in Ihrem Git-Repository. Sie wählen, wo das Repository liegt, etwa auf GitHub oder Forgejo. Sie kontrollieren Zugänge, Infrastruktur und Datenexporte. Sie entscheiden, wer Ihre Software betreibt und weiterentwickelt.")}</p>
         </details>
         <details id="process">
           <summary>{t("How do we check each change?", "Wie prüfen wir Änderungen?")}</summary>
-          <p>{t("We agree on requirements and acceptance criteria with you before development. We document architecture decisions. AI works on assigned tasks under the same checks as people. Every change goes through automated tests and independent review. You approve deployment separately from acceptance.",
-            "Vor der Umsetzung stimmen wir Anforderungen und Abnahmekriterien mit Ihnen ab. Wir dokumentieren Architekturentscheidungen. Die KI übernimmt klar abgegrenzte Aufgaben. Für jede Änderung gelten dieselben automatisierten Tests und eine unabhängige Prüfung. Sie geben den Einsatz im Betrieb getrennt von der Abnahme frei.")}</p>
+          <p>{t("We agree on requirements and acceptance criteria with you before development. We document architecture decisions. AI works on assigned tasks under the same checks as people. Every change goes through automated tests and independent review. Your team can propose a change from a branch (GitHub Flow) or from its own fork. You approve deployment separately from acceptance.",
+            "Vor der Umsetzung stimmen wir Anforderungen und Abnahmekriterien mit Ihnen ab. Wir dokumentieren Architekturentscheidungen. Die KI übernimmt klar abgegrenzte Aufgaben. Für jede Änderung gelten dieselben automatisierten Tests und eine unabhängige Prüfung. Ihr Team kann Änderungen aus einem Branch (GitHub Flow) oder einem eigenen Fork zur Prüfung einreichen. Sie geben den Einsatz im Betrieb getrennt von der Abnahme frei.")}</p>
         </details>
         {questions.map(([question, answer]) => <details><summary>{question}</summary><p>{answer}</p></details>)}
       </div>
@@ -161,8 +161,8 @@ const questions = [
   .primary {display:inline-flex;align-items:center;justify-content:center;gap:18px;padding:14px 21px;color:white;background:var(--blue);font-weight:600;line-height:1.35;border-radius:8px}
   main small,.actions small {display:block;font-size:15px;margin-top:8px}
   .cases h2 {font-size:clamp(24px,2.1vw,30px);margin-bottom:16px}
-  .case {display:grid;grid-template-columns:34px 1fr;gap:16px;border-top:1px solid #e8eaed;padding:15px 0;align-items:start}
-  .case:last-child {border-bottom:1px solid #e8eaed}
+  .case {display:grid;grid-template-columns:34px 1fr;gap:16px;border-top:1px solid var(--divider);padding:15px 0;align-items:start}
+  .case:last-child {border-bottom:1px solid var(--divider)}
   .case svg {color:var(--blue);margin-top:3px}
   .problem {display:block;font-size:clamp(20px,1.7vw,24px);font-weight:600;line-height:1.22;letter-spacing:-.02em;margin:3px 0 6px;text-wrap:pretty}
   .next {color:var(--blue);font-size:16px;font-weight:500}
@@ -175,7 +175,7 @@ const questions = [
   .experience {display:grid;grid-template-columns:35% 1fr;align-items:center;gap:clamp(18px,2.4vw,32px)}
   .experience img {display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;object-position:50% 20%;border-radius:18px}
   .story .experience h2 {font-size:clamp(24px,2.4vw,34px)}
-  details {margin:0;border-bottom:1px solid #e8eaed}
+  details {margin:0;border-bottom:1px solid var(--divider)}
   summary {padding:11px 0}
   details p {padding-bottom:18px}
   footer p {font:inherit;letter-spacing:normal;max-width:65ch;margin:12px 0 0;text-wrap:pretty}
@@ -188,7 +188,7 @@ const questions = [
   .actions {display:flex;flex-direction:column;align-items:flex-start}
   .actions small {color:var(--ink);font-family:inherit}
   .developer {margin-top:16px;padding:10px 0;font-size:16px}
-  .meta {display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;border-top:1px solid #e8eaed;padding-top:16px;font-size:16px}
+  .meta {display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;border-top:1px solid var(--divider);padding-top:16px;font-size:16px}
   .meta a {display:flex;align-items:center;min-height:44px;margin:0}
   .meta :global(small) {margin:0 0 0 auto}
   @media(max-width:940px) {

@@ -71,7 +71,7 @@ const t = (en:string, german:string) => de ? german : en;
   .host {margin:28px 0;--portrait-size:86px}
   p {margin:0}
   #welcome {font-size:clamp(20px,2.1vw,26px);font-weight:500;line-height:1.28;margin-bottom:4px}
-  .appointment {display:grid;grid-template-columns:1.1fr 1fr;gap:32px;padding:26px 0;border-block:1px solid #e8eaed}
+  .appointment {display:grid;grid-template-columns:1.1fr 1fr;gap:32px;padding:26px 0;border-block:1px solid var(--divider)}
   h2,strong {display:block;font:600 1em/1.4 "DM Sans",sans-serif;letter-spacing:normal;margin-bottom:8px}
   time,#appointment-time {display:block;color:var(--blue);font-size:clamp(20px,2vw,25px);font-weight:600;line-height:1.35}
   #appointment-time {font-size:1.05em}
@@ -89,7 +89,7 @@ const t = (en:string, german:string) => de ? german : en;
   textarea {display:block;width:100%;margin-top:6px;border-color:var(--ink);padding:10px}
   #prep-status,#share-status {margin-top:12px}
   .note-actions {display:flex;align-items:center;gap:4px 20px;flex-wrap:wrap}
-  #share-form {border-top:1px solid #e8eaed;margin-top:12px;padding-top:20px}
+  #share-form {border-top:1px solid var(--divider);margin-top:12px;padding-top:20px}
   #share-form label {font-weight:600}
   #shared-notes {resize:vertical}
   #note-count {text-align:right}

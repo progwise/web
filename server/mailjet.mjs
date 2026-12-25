@@ -9,7 +9,7 @@ function htmlBody(text, action) {
     .split("\n\n")
     .map((line) =>
       line === action.url
-        ? '<p><a style="display:inline-block;background:#084aca;color:white;padding:12px 20px;border-radius:4px;text-decoration:none" href="' +
+        ? '<p><a style="display:inline-block;background:#005bff;color:white;padding:12px 20px;border-radius:4px;text-decoration:none" href="' +
           escape(line) +
           '">' +
           escape(action.label) +

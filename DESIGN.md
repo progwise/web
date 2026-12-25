@@ -16,7 +16,7 @@ Use the [shared header](src/components/Header.astro) everywhere. The logo links 
 | Colour | `#24292f` on white |
 | Alignment | Vertically centred with 9px between planet and wordmark |
 
-Keep the planet artwork and its colours intact. Avoid extra spacing, artificial bolding, stretching or a hover underline on the wordmark. When the lettering looks wrong, check whether Outfit has loaded before adjusting sizes or spacing.
+Preserve the planet geometry. Use brand blue (#005bff) on white. Avoid extra spacing, artificial bolding, stretching or a hover underline on the wordmark. When the lettering looks wrong, check whether Outfit has loaded before adjusting sizes or spacing.
 
 The homepage share image uses the unchanged blue planet centred on a white 1200 × 630 canvas. Workshops keeps its own series image.
 
@@ -25,8 +25,8 @@ The homepage share image uses the unchanged blue planet centred on a white 1200 
 Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weights 400, 500 and 600 and Outfit at 600. Use a generic sans-serif fallback while fonts load.
 
 - Use DM Sans for headings, body copy, navigation, lists and links. Reserve Outfit for the wordmark.
-- Use white (`#ffffff`) for the page and header, dark grey (`#24292f`) for text and blue (`#084aca`) for emphasis, actions and keyboard focus.
-- Use a light grey (`#e8eaed`) divider under the header. Keep the same heading hierarchy, spacing and section rules across pages.
+- Use white (`#ffffff`) for the page and header, dark grey (`#24292f`) for text and blue (`#005bff`) for emphasis, actions and keyboard focus.
+- Use #0046d6 for hovered primary actions, #0036ac for pressed actions, #f7f8fa for panels and #525e6c for secondary text. Use a light grey (`#d4dae1`) divider under the header. Keep the same heading hierarchy, spacing and section rules across pages.
 - Use 18px body text on desktop and 17px on phones. Body text uses weight 400 and headings use 600. Keep long passages to approximately 60 characters per line where space allows.
 
 ## Navigation and layout
