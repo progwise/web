@@ -1,10 +1,12 @@
 ---
+import { pforteFieldNote } from "../data/pforteFieldNote";
 import { solutionLabels } from "../data/solutions";
 import "../styles/global.css";
 interface Props { lang: "de" | "en" }
 const { lang } = Astro.props;
 const de = lang === "de";
 const pages = {
+  pforteFieldNote,
   home: { de:"/de/", en:"/" },
   wp: { de:"/de/wordpress/", en:"/wordpress/" },
   pforte: { de:"/de/pforte/", en:"/pforte/" },

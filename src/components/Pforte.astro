@@ -1,4 +1,5 @@
 ---
+import { pforteFieldNote } from "../data/pforteFieldNote";
 import { solutionLabels } from "../data/solutions";
 import BookingClicks from "./BookingClicks.astro";
 import LegalFooter from "./LegalFooter.astro";
@@ -132,6 +133,7 @@ const stages = [
       <h2>{t("What changed in Pforte?", "Was hat sich bei Pforte geändert?")}</h2>
       <div>
         <p>{t("Pforte now remembers filters, page and position. Developers used Claude Code. Codex caught a filter issue during review. The team did not use verQ. The report and names are illustrative.", "Pforte merkt sich jetzt Filter, Seite und Position. Entwickler setzten die Änderung mit Claude Code um. Codex entdeckte im Review einen Filterfehler. verQ kam dabei nicht zum Einsatz. Meldung und Namen sind beispielhaft.")}</p>
+        <p><a href={pforteFieldNote[lang]}>{t("Read Michael’s field note: The missing filter", "Michaels Praxisnotiz lesen: Der verschwundene Filter")}</a></p>
         <p><a href="https://pforte.dev/">{t("Pforte website and documentation", "Pforte-Website und Dokumentation")}</a> · <a href="https://github.com/progwise/pforte/issues/136" target="_blank" rel="noopener">{t("Original request", "Ursprüngliche Anforderung")}</a> · <a href="https://github.com/progwise/pforte/pull/138" target="_blank" rel="noopener">{t("Implementation and review", "Umsetzung und Review")}</a></p>
       </div>
     </section>

@@ -1,0 +1,64 @@
+---
+import Header from "../components/Header.astro";
+import LegalFooter from "../components/LegalFooter.astro";
+import { pforteFieldNote } from "../data/pforteFieldNote";
+
+interface Props {
+  frontmatter: {
+    lang: "de" | "en";
+    title: string;
+    description: string;
+    imageAlt: string;
+    hook: string;
+  };
+}
+const { lang, title, description, imageAlt, hook } = Astro.props.frontmatter;
+const de = lang === "de";
+const canonical = new URL(pforteFieldNote[lang], Astro.site);
+const image = "/pforte-filter.jpg";
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | Progwise</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {Object.entries(pforteFieldNote).map(([code, path]) => (
+      <link rel="alternate" hreflang={code} href={new URL(path, Astro.site)} />
+    ))}
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL("/pforte-filter-share.jpg", Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <Header lang={lang} />
+    <main id="main">
+      <article>
+        <header>
+          <span class="solution-label">{de ? "Praxisnotiz" : "Field note"} · Michael Vogt</span>
+          <h1>{title}</h1>
+          <p class="hook">{hook}</p>
+        </header>
+        <img src={image} alt={imageAlt} width="1200" height="960" />
+        <slot />
+      </article>
+    </main>
+    <footer><LegalFooter lang={lang} /></footer>
+  </body>
+</html>
+<style>
+  article { max-width: 62ch; margin: auto; padding-block: clamp(32px, 5vw, 72px); }
+  h1 { font-size: clamp(2.1rem, 5vw, 3.5rem); }
+  .hook { font-size: 1.2rem; margin-block: .8em 1.2em; }
+  article img { display: block; width: 100%; height: auto; margin-bottom: 1.6rem; }
+  article :global(h2) { font-size: clamp(1.45rem, 3vw, 2rem); margin-block: 1.4em .5em; }
+  article :global(a) { color: var(--blue); text-decoration: underline; text-underline-offset: .15em; }
+</style>
