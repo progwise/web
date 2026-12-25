@@ -13,6 +13,8 @@ Ich hatte [Pforte](https://pforte.dev/) gerade ausgeliefert und sah meinem Kunde
 
 Mit etwas gutem Zureden beschrieb mein Kunde dem Assistenten in eigenen Worten, was er brauchte. Nach dem Speichern wollte er beim nächsten Konto in derselben Liste weitermachen. Unser Architektur-Agent half bei der Vorbereitung. Codex hielt die Anforderungen im [technischen Ticket](https://github.com/progwise/pforte/issues/136) fest.
 
+Zukünftig wollen wir die Kundenbeschreibung direkt festhalten.
+
 Claude Code legte Suche, Filter und Seitenzahl in der URL ab. Beim Zurückgehen nach dem Speichern war die Auswahl wieder da. Alle Checks waren grün.
 
 ## Grüne Checks, falsche Liste
