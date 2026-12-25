@@ -5,6 +5,7 @@ import { linkAttributes } from "./src/components/linkAttributes.mjs";
 
 const site = new URL("https://www.progwise.net");
 
+// Astro parses raw HTML later, so external <a> tags in Markdown need explicit target="_blank" and rel="noopener".
 /** @returns {import("unified").Transformer<import("hast").Root>} */
 function externalMarkdownLinks() {
   return (tree) => {
