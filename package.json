@@ -19,6 +19,7 @@
   "devDependencies": {
     "@types/node": "^22.13.0",
     "astro": "^5.1.10",
-    "prettier": "^3.10.3"
+    "prettier": "^3.10.3",
+    "unist-util-visit": "5.0.0"
   }
 }

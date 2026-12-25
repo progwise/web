@@ -24,10 +24,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: python3 scripts/check-external-links.py
       - run: node scripts/check-privacy.mjs
       - run: |
           for route in book de/book; do test ! -e "dist/$route"; done
       - run: PUBLIC_DIRECT_BOOKING=true npm run build
+      - run: python3 scripts/check-external-links.py
       - run: node scripts/check-privacy.mjs
       - run: |
           for route in book de/book; do test -f "dist/$route/index.html"; done

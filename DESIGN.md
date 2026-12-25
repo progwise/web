@@ -31,6 +31,8 @@ Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weigh
 
 ## Navigation and layout
 
+Open every external HTTP(S) link in a new tab with `target="_blank"` and `rel="noopener"`. This includes links in article text and links to other Progwise products such as pforte.dev. Internal navigation and language switches stay in the current tab.
+
 - Use the sticky shared header. The logo links home. Solutions lists the three problems, followed by Live Workshops, verQ in a new tab and the language switch. Keep booking actions in the content beside the relevant offer. Workshop registration links to Luma from the workshop page.
 - On solution pages underline the section in blue, check the current item in the menu and repeat its localized label above the main heading. Use the same labels on all screen sizes.
 - Keep the header on one row. On mobile, group the navigation links in the menu and keep the language switch visible. Keep the header stationary during short page transitions. Respect reduced motion.
@@ -39,6 +41,6 @@ Use [global.css](src/styles/global.css) for shared styles. Load DM Sans at weigh
 
 ## Before opening or updating a pull request
 
-1. Run `npm run build` and preview `/`, `/de/` and `/workshops/`.
+1. Run `npm run build`, then run `python3 scripts/check-external-links.py` to check the rendered pages. Preview `/`, `/de/` and `/workshops/`.
 2. Check desktop and phone widths, including 320px. Compare the logo with the approved version at the same zoom after fonts load.
 3. Check section links, language switching, contact and workshop registration destinations. Verify keyboard navigation and readable text at increased zoom.
