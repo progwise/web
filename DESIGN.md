@@ -41,6 +41,6 @@ Open every external HTTP(S) link in a new tab with `target="_blank"` and `rel="n
 
 ## Before opening or updating a pull request
 
-1. Run `npm run build` and preview `/`, `/de/` and `/workshops/`.
+1. Run `npm run build`, then run `python3 scripts/check-external-links.py` to check the rendered pages. Preview `/`, `/de/` and `/workshops/`.
 2. Check desktop and phone widths, including 320px. Compare the logo with the approved version at the same zoom after fonts load.
 3. Check section links, language switching, contact and workshop registration destinations. Verify keyboard navigation and readable text at increased zoom.
