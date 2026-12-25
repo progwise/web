@@ -132,7 +132,7 @@ const stages = [
       <h2>{t("What changed in Pforte?", "Was hat sich bei Pforte geändert?")}</h2>
       <div>
         <p>{t("Pforte now remembers filters, page and position. Developers used Claude Code. Codex caught a filter issue during review. The team did not use verQ. The report and names are illustrative.", "Pforte merkt sich jetzt Filter, Seite und Position. Entwickler setzten die Änderung mit Claude Code um. Codex entdeckte im Review einen Filterfehler. verQ kam dabei nicht zum Einsatz. Meldung und Namen sind beispielhaft.")}</p>
-        <p><a href="https://github.com/progwise/pforte/issues/136" target="_blank" rel="noopener">{t("Original request", "Ursprüngliche Anforderung")}</a> · <a href="https://github.com/progwise/pforte/pull/138" target="_blank" rel="noopener">{t("Implementation and review", "Umsetzung und Review")}</a></p>
+        <p><a href="https://pforte.dev/">{t("Pforte website and documentation", "Pforte-Website und Dokumentation")}</a> · <a href="https://github.com/progwise/pforte/issues/136" target="_blank" rel="noopener">{t("Original request", "Ursprüngliche Anforderung")}</a> · <a href="https://github.com/progwise/pforte/pull/138" target="_blank" rel="noopener">{t("Implementation and review", "Umsetzung und Review")}</a></p>
       </div>
     </section>
   </main>
@@ -164,13 +164,13 @@ const stages = [
   #workflow .product {margin-top:8px;order:0}
   .product a {color:var(--blue);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
   #workflow .note {font-size:15px;margin-top:6px}
-  .scene {position:relative;overflow:hidden;padding:clamp(16px,2vw,28px);background:#084aca0b;border-radius:12px;border:1px solid #d5dae0;min-height:346px;display:grid;align-items:center}
+  .scene {position:relative;overflow:hidden;padding:clamp(16px,2vw,28px);background:var(--surface);border-radius:12px;border:1px solid var(--divider);min-height:346px;display:grid;align-items:center}
   .stage h3 {margin:6px 0 12px;font-size:clamp(23px,2vw,30px);overflow-wrap:anywhere}
   #workflow .stage p {min-height:6em;margin-bottom:12px}
   #workflow .stage:has(.sample) p {min-height:0}
   .advance,.cta {display:inline-block;background:var(--blue);color:white;border-radius:8px;line-height:1.35;padding:12px 18px;font-weight:600;min-height:44px}
   .steps {display:grid;grid-template-columns:repeat(10,1fr);margin-top:5px}
-  .steps span {display:grid;place-items:center;margin:auto;border:1px solid #d5dae0;border-radius:50%;font-size:14px;width:26px;height:26px}
+  .steps span {display:grid;place-items:center;margin:auto;border:1px solid var(--divider);border-radius:50%;font-size:14px;width:26px;height:26px}
   .steps [aria-pressed=true] span {color:white;background:var(--blue);border-color:var(--blue)}
   .steps .complete span {color:#08743c;border-color:currentColor;font-size:0}
   .steps .complete span::after {content:"✓";font-size:15px}
@@ -188,18 +188,18 @@ const stages = [
   button {min-height:44px;background:white;border:none;padding:0;cursor:pointer;font:inherit;color:var(--blue);font-size:16px;font-weight:600}
   button:hover {text-decoration:underline;text-underline-offset:4px}
   .toggle {min-width:5.5em;text-align:left}
-  progress {min-width:0;flex:1;height:5px;border:none;border-radius:4px;background:#e8eaed;accent-color:var(--blue)}
-  progress::-webkit-progress-bar {background:#e8eaed}
+  progress {min-width:0;flex:1;height:5px;border:none;border-radius:4px;background:var(--divider);accent-color:var(--blue)}
+  progress::-webkit-progress-bar {background:var(--divider)}
   progress::-webkit-progress-value {background:var(--blue)}
   .cursor {position:absolute;top:0;left:0;pointer-events:none;filter:drop-shadow(0 2px 2px #0004)}
   .cursor::after {content:"";display:block;width:24px;height:31px;background:var(--ink);clip-path:polygon(0 0,100% 58%,55% 60%,81% 94%,59% 100%,36% 67%,0 87%);transform-origin:top left}
   .cursor::before {content:"";position:absolute;inset:-18px auto auto -18px;width:32px;height:32px;border:2px solid white;box-shadow:0 0 0 3px var(--blue);border-radius:50%;opacity:0}
   .cursor.press::after {transform:scale(.75)}
   .cursor.press::before {opacity:1}
-  .sample {margin-bottom:14px;border:1px solid #d5dae0;border-radius:8px;overflow:hidden;font-size:15px;background:white}
+  .sample {margin-bottom:14px;border:1px solid var(--divider);border-radius:8px;overflow:hidden;font-size:15px;background:white}
   .sample div {display:flex;justify-content:space-between;padding:5px 10px}
   .sample div:first-child {background:var(--blue);color:white}
-  .sample div:nth-child(2) {color:var(--blue);font-weight:600;background:#084aca0b}
+  .sample div:nth-child(2) {color:var(--blue);font-weight:600;background:var(--surface)}
   @media(max-width:900px) {
     .paths {grid-template-columns:1fr;gap:22px}
     .context {display:contents}

@@ -68,9 +68,9 @@ const title=t("Book a call","Gespräch buchen");
             <label class="no-ai"><input type="checkbox" name="skipAI" value="yes" />{t("Use standard messages without AI", "Standardtexte ohne KI verwenden")}</label>
             <p>{t("Cloudflare Turnstile checks for spam. Your booking is complete once you confirm by email.", "Cloudflare Turnstile prüft die Anfrage auf Spam. Erst mit Ihrer Bestätigung per E-Mail ist der Termin gebucht.")} <a href={de ? "/de/datenschutz/" : "/privacy/"} target="_blank" rel="noopener">{t("Privacy notice", "Datenschutzerklärung")}</a></p>
           </fieldset>
-          <button id="submit" hidden>{t("Email me a confirmation link","Bestätigungslink per E-Mail erhalten")}</button>
+          <button id="submit" class="primary" hidden>{t("Email me a confirmation link","Bestätigungslink per E-Mail erhalten")}</button>
         </form>
-        <button id="finish" type="button" hidden>{t("Confirm appointment","Termin bestätigen")}</button>
+        <button id="finish" class="primary" type="button" hidden>{t("Confirm appointment","Termin bestätigen")}</button>
         <div id="verify" hidden>
           <p id="recipient"></p>
           <p id="feedback" role="status" aria-live="polite" tabindex="-1"></p>
@@ -79,7 +79,7 @@ const title=t("Book a call","Gespräch buchen");
             <button type="button" class="link" id="back">{t("Change details","Angaben ändern")}</button>
           </div>
         </div>
-        <button id="retry" hidden>{t("Reload availability","Verfügbarkeit neu laden")}</button>
+        <button id="retry" class="primary" hidden>{t("Reload availability","Verfügbarkeit neu laden")}</button>
       </div>
     </section>
   </main>
