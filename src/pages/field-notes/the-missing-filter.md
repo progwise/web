@@ -13,6 +13,8 @@ I’d just delivered [Pforte](https://pforte.dev/) and was watching my customer 
 
 With a little encouragement, my customer told the assistant what he needed in his own words. After saving, he wanted to move on to the next account in the same list. Our architecture agent helped prepare the change. Codex wrote up the requirements in [the technical ticket](https://github.com/progwise/pforte/issues/136).
 
+Next time, we want to capture the customer’s description in their own words.
+
 Claude Code put the search, filters and page number in the URL. Going back after a save now brought him to the same selection. All checks passed.
 
 ## Green checks, wrong list
