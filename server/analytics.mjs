@@ -6,7 +6,13 @@ export const landingPaths = {
   pforte: ["/pforte/", "/de/pforte/"],
   choice: ["/software-or-tool/", "/de/software-oder-tool/"],
 };
-const pages = new Set([...Object.values(landingPaths).flat(), "/workshops/", "/de/workshops/"]);
+const pages = new Set([
+  ...Object.values(landingPaths).flat(),
+  "/workshops/",
+  "/de/workshops/",
+  "/field-notes/the-missing-filter/",
+  "/de/praxisnotizen/der-verschwundene-filter/",
+]);
 
 function button(source) {
   return typeof source === "string" && Object.hasOwn(sources, source)

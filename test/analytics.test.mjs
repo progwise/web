@@ -55,3 +55,17 @@ test("booking clicks use approved button and landing path only", async () => {
     ],
   );
 });
+
+test("field notes in both languages record a page view without query details", async () => {
+  const events = [];
+  const stats = analytics("site", async (_, opts) => {
+    events.push(JSON.parse(opts.body).payload);
+    return { ok: true };
+  });
+  const paths = [
+    "/field-notes/the-missing-filter/",
+    "/de/praxisnotizen/der-verschwundene-filter/",
+  ];
+  for (const path of paths) await stats.view(path + "?source=linkedin");
+  assert.deepEqual(events.map(({ url, name }) => [url, name]), paths.map(path => [path, undefined]));
+});
