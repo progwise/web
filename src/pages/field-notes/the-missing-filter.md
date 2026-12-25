@@ -3,15 +3,15 @@ layout: ../../layouts/PforteFieldNote.astro
 lang: en
 title: The missing filter
 description: A customer tried to edit several accounts in Pforte. Every save cost him his filter. Here’s what Claude Code changed and what Codex spotted in review.
-imageAlt: A customer points at the user list and asks in German, “Where’s my filter?” A blue filter jumps out of the screen. The developer blushes behind his coffee cup.
+imageAlt: A cartoon customer points at the user list and asks in German, “Where’s my filter?” A blue filter jumps out of the screen. The developer blushes behind his coffee cup.
 hook: Customer clicks. Developer looks sheepish … and turns red.
 ---
 
 I’d just delivered [Pforte](https://pforte.dev/) and was watching my customer use it. He filtered the user list, opened an account, made a change and hit Save. Back at the list, his filter was gone. Next account, same drill.
 
-## The customer files the ticket
+## Where the customer wanted to pick up
 
-With a little encouragement, he wrote up the problem himself. That’s what we’d been tuning the assistant for. He could say what he needed in his own words. Our architecture agent helped prepare the ticket.
+With a little encouragement, my customer told the assistant what he needed in his own words. After saving, he wanted to move on to the next account in the same list. Our architecture agent helped prepare the change. Codex wrote up the requirements in [the technical ticket](https://github.com/progwise/pforte/issues/136).
 
 Claude Code put the search, filters and page number in the URL. Going back after a save now brought him to the same selection. All checks passed.
 
