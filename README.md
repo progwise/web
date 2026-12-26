@@ -16,6 +16,8 @@ Run `npm run build`. The static output is written to `dist/`.
 
 The English (`/`) and German (`/de/`) routes use the shared component src/components/Home.astro and src/styles/global.css. Both pages explain the development process, AI responsibilities and customer independence.
 
+The build writes a sitemap to `dist/sitemap-index.xml`, and `public/robots.txt` points to it. When you mark a page `noindex`, also add its path to `noindex` in `astro.config.mjs`.
+
 ## Appointments
 
 The [booking service](BOOKING.md) runs with the site in Docker. The separate GitHub Pages fallback links to the production booking form. Both builds use Luma for workshop registration.

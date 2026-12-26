@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import sitemap from "@astrojs/sitemap";
 import { visit } from "unist-util-visit";
 import { linkAttributes } from "./src/components/linkAttributes.mjs";
 
@@ -23,7 +24,13 @@ function externalMarkdownLinks() {
   };
 }
 
+// Pages marked noindex stay out of the sitemap.
+const noindex = new Set(["/book/", "/de/book/", "/de/vertrieb/"]);
+
 export default defineConfig({
   site: site.href,
+  integrations: [
+    sitemap({ filter: (page) => !noindex.has(new URL(page).pathname) }),
+  ],
   markdown: { rehypePlugins: [externalMarkdownLinks] },
 });
