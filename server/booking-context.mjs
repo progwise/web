@@ -28,7 +28,7 @@ export const bookingActions = {
   "choice-header": { de: "Idee besprechen", en: "Discuss an idea" },
   "wp-demo": websiteCheck,
   "wp-result": websiteCheck,
-  "wp-intro": { de: "Möglichkeiten für meine Website besprechen", en: "Discuss options for my website" },
+  "wp-intro": { de: "Eine Änderung an meiner Website besprechen", en: "Discuss a change to my website" },
   "wp-cost": { de: "Prüfen, ob sich der Wechsel lohnt", en: "See if switching is worth it" },
   "wp-footer": websiteCheck,
   "pforte-result": { de: "Mein Ticket kostenlos besprechen", en: "Discuss my ticket for free" },
