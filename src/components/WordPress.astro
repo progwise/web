@@ -12,8 +12,8 @@ const t = (en: string, de: string) => lang === "de" ? de : en;
 const url = new URL(Astro.url.pathname, Astro.site);
 const title = solutionLabels.wp[lang] + " | Progwise";
 const description = t(
-  "Professional software engineering. You’re in control. Moving off WordPress lets your team request changes in plain language, review a preview and decide when to publish.",
-  "Professionelle Softwareentwicklung. In Ihrer Hand. Nach dem Wechsel von WordPress beschreibt Ihr Team Änderungen in eigenen Worten, prüft die Vorschau und entscheidet, wann sie online gehen."
+  "Professional software engineering. You’re in control. See how a WordPress site moves to Astro and how one change goes from an AI-assisted issue through review to deployment.",
+  "Professionelle Softwareentwicklung. In Ihrer Hand. Am Café Lemoni sehen Sie den Wechsel von WordPress zu Astro und den Weg vom ersten Issue mit KI bis zur Veröffentlichung."
 );
 ---
 <!doctype html>
@@ -40,22 +40,35 @@ const description = t(
       <span class="solution-label">{solutionLabels.wp[lang]}</span>
       <h1>{t("Professional software engineering.", "Professionelle Softwareentwicklung.")} <em>{t("You’re in control.", "In Ihrer Hand.")}</em></h1>
       <p>{t(
-        "We help you move off WordPress. Your team describes a change in plain language, checks the AI-assisted draft in a preview and decides when to publish.",
-        "Wir helfen Ihnen beim Wechsel von WordPress. Ihr Team beschreibt die gewünschte Änderung in eigenen Worten, prüft den mit KI erstellten Entwurf in der Vorschau und entscheidet, wann er online geht."
+        "How do you move a WordPress site and keep it familiar to visitors? Here’s how we’d migrate Café Lemoni and then give the team a way to change its own opening hours.",
+        "Wie zieht eine WordPress-Website um und bleibt für ihre Besucher vertraut? Am Café Lemoni zeigen wir, wie wir die Website übertragen würden und wie das Team danach seine Öffnungszeiten selbst ändern kann."
       )}</p>
     </div>
+    <section class="migration" aria-labelledby="migration-title">
+      <h2 id="migration-title">{t("First, move the existing site", "Zuerst zieht die bestehende Website um")}</h2>
+      <p>{t(
+        "We use Astro for the café. Your site can use a different framework. We recreate the WordPress pages in your Git repository, then compare the original and the new site side by side on desktop and mobile. We check the text, layout, links and forms. You sign off on the match before we start changing anything.",
+        "Für das Café wählen wir Astro. Für Ihre Website kommt auch ein anderes Framework infrage. Wir bauen die WordPress-Seiten in Ihrem Git-Repository nach. Dann vergleichen wir Original und neue Website auf dem Desktop und dem Handy. Stimmen Texte und Layout? Funktionieren Links und Formulare wie bisher? Erst nach Ihrer Abnahme beginnt die erste Änderung."
+      )}</p>
+    </section>
     <section class="example" aria-labelledby="request-title">
       <div class="request">
-        <h2 id="request-title">{t("A request from Café Lemoni", "Ein Wunsch von Café Lemoni")}</h2>
+        <h2 id="request-title">{t("Then, change the café’s holiday hours", "Dann ändert das Café seine Feiertagszeiten")}</h2>
         <blockquote>{t(
-          "“From 10 December, please show our holiday hours on the homepage. On Christmas Eve we’re open from 7 am to 1 pm, and on New Year’s Eve from 7 am to 3 pm. We’re closed on 25 and 26 December and 1 January. Please hide each date once it’s passed.”",
-          "„Zeigt ab dem 10. Dezember unsere Feiertagszeiten auf der Startseite. An Heiligabend haben wir von 7 bis 13 Uhr geöffnet, an Silvester von 7 bis 15 Uhr. Am 25. und 26. Dezember und an Neujahr ist geschlossen. Blendet vergangene Termine bitte automatisch aus.“"
+          "“On Christmas Eve we’re open from 7 am to 1 pm, on New Year’s Eve from 7 am to 3 pm. We’re closed on 25 and 26 December and 1 January. Show the notice from 10 December and hide each date once it’s passed.”",
+          "„An Heiligabend öffnen wir von 7 bis 13 Uhr, an Silvester von 7 bis 15 Uhr. Am 25. und 26. Dezember und an Neujahr ist geschlossen. Zeigt den Hinweis ab dem 10. Dezember und blendet vergangene Termine aus.“"
         )}</blockquote>
       </div>
       <img class="result" src={`/lemoni-holiday-hours-${lang}.webp`} width="860" height="692" alt={t(
         "Café Lemoni homepage preview with a holiday notice. 24 December, 07:00–13:00. 25–26 December, closed. 31 December, 07:00–15:00. 1 January, closed.",
         "Vorschau der Café-Lemoni-Startseite mit Feiertagshinweis. 24. Dezember, 7 bis 13 Uhr. 25. und 26. Dezember geschlossen. 31. Dezember, 7 bis 15 Uhr. 1. Januar geschlossen."
       )} />
+      <ol class="workflow">
+        <li><strong>{t("Write the issue with AI.", "Das Issue mit KI schreiben.")}</strong> {t("The café team describes the change. AI helps turn it into a task with testable dates and hours. The team approves the wording.", "Das Café beschreibt den Wunsch. Die KI hilft, daraus eine Aufgabe mit prüfbaren Terminen und Uhrzeiten zu machen. Das Team gibt sie frei.")}</li>
+        <li><strong>{t("Implement it with AI.", "Mit KI umsetzen.")}</strong> {t("An AI coding assistant adds the notice and tests when each date appears and disappears. The change goes into a pull request.", "Ein KI-Assistent baut den Hinweis ein und schreibt Tests dafür, wann die Termine erscheinen und verschwinden. Die Änderung landet in einem Pull Request.")}</li>
+        <li><strong>{t("Review the change against the issue.", "Die Umsetzung am Issue prüfen.")}</strong> {t("A separate AI reviewer checks the code and tests. The café team opens the preview and confirms that the hours are right.", "Eine zweite KI prüft unabhängig den Code und die Tests. Das Café kontrolliert in der Vorschau, ob die Öffnungszeiten stimmen.")}</li>
+        <li><strong>{t("Merge and deploy.", "Zusammenführen und veröffentlichen.")}</strong> {t("Once the checks pass and the team accepts the preview, we merge the pull request. The team decides when the change goes live.", "Sind die Prüfungen bestanden und die Vorschau abgenommen, führen wir den Pull Request zusammen. Das Team entscheidet, wann die Änderung online geht.")}</li>
+      </ol>
       <a class="cta" data-booking href={bookingLink(lang, "wp-intro")}>{bookingActions["wp-intro"][lang]}</a>
     </section>
   </main>
@@ -67,17 +80,26 @@ const description = t(
   .opening { padding-block: clamp(32px, 4vw, 56px) }
   .opening h1 { font-size: clamp(30px, 4.1vw, 58px) }
   .opening p { max-width: 62ch; margin: 18px 0 0; text-wrap: pretty }
+  .migration {
+    border-top: 1px solid var(--divider); padding-block: clamp(24px, 3vw, 42px);
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 8%;
+  }
+  .migration p { margin: 0; max-width: 62ch; text-wrap: pretty }
+  .workflow { grid-area: workflow; margin: 0; max-width: 55ch }
+  .workflow li { padding: 0 0 12px 36px }
+  .workflow li:last-child { padding-bottom: 0 }
+  .workflow li::after { display: none }
   .example {
     border-top: 1px solid var(--divider);
     padding-block: clamp(28px, 4vw, 56px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "request result" "action result";
+    grid-template-areas: "request result" "workflow result" "action result";
     gap: 24px 8%;
     align-content: center;
   }
   .request { grid-area: request; align-self: end }
-  .request h2 { font-size: clamp(23px, 2.2vw, 32px) }
+  .migration h2, .request h2 { font-size: clamp(23px, 2.2vw, 32px) }
   blockquote { margin: 16px 0 0; max-width: 48ch; text-wrap: pretty }
   .result { grid-area: result; width: 100%; max-width: 500px; height: auto; align-self: center; border-radius: 12px }
   .cta {
@@ -88,6 +110,7 @@ const description = t(
   footer { padding-block: 16px }
   footer :global(small) { margin-top: 0 }
   @media (max-width: 760px) {
-    .example { grid-template-columns: minmax(0, 1fr); grid-template-areas: "request" "result" "action" }
+    .migration, .example { grid-template-columns: minmax(0, 1fr) }
+    .example { grid-template-areas: "request" "result" "workflow" "action" }
   }
 </style>
